@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.0.1';
   var AI = window.TTTAI;
   var NAMES = { 1: 'X', 2: 'O' };
   var LEVEL_NAMES = { easy: 'Easy', hard: 'Hard' };
@@ -317,7 +317,7 @@
     var p = currentPlayer(), text, mark, sub;
     if (over) {
       mark = over.winner;
-      if (over.winner === 0) text = "It's a draw!";
+      if (over.winner === 0) text = "Cat's game!";
       else if (game.mode === 'cpu') text = over.winner === game.human ? 'You win!' : 'Computer wins';
       else text = NAMES[over.winner] + ' wins!';
     } else {
@@ -331,6 +331,13 @@
     sub = game.mode === 'cpu' ? 'You are ' + NAMES[game.human] + ' · ' + LEVEL_NAMES[game.level] : '2 Players';
 
     el.statusText.textContent = text;
+    if (over && over.winner === 0) {
+      // Separate element so CSS can mirror the cat to face away from the text.
+      var cat = document.createElement('span');
+      cat.className = 'cat';
+      cat.textContent = '🐈';
+      el.statusText.appendChild(cat);
+    }
     el.statusSub.textContent = sub;
     el.statusMark.className = 'mark-icon' + (mark ? ' p' + mark : '') + (thinking ? ' thinking' : '');
     el.statusMark.style.display = mark ? '' : 'none';

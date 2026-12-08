@@ -265,3 +265,6 @@ h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.5px; color: var(--blue
 
 /* The X / O picker shows only the marks, so draw them a little larger. */
 #seg-color .mark-icon { width: 20px; height: 20px; }
+
+/* Draw message: the cat emoji walks left on iPhone, so mirror it to face away from the text. */
+.cat { display: inline-block; margin-left: 0.3em; transform: scaleX(-1); }

@@ -158,7 +158,8 @@ function firstIs(p) { Math.random = function () { Math.random = realRandom; retu
   check('Play Again starts fresh', saved().moves, []);
   check('O can go first', status(), 'O goes first');
   [4, 0, 8, 2, 1, 7, 6, 3, 5].forEach(tap);
-  check('a full board with no line is a draw', status(), "It's a draw!");
+  check('a full board with no line is a draw', status(), "Cat's game!🐈"); // the gap is CSS margin
+  check('the cat is in its own (mirrored) element', $('status-text').children[0].className, 'cat');
 
   // ----- vs computer -----
   $('btn-quit').dispatch('click');
