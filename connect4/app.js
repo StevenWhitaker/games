@@ -537,8 +537,10 @@
   var isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     if (isLocal) {
+      // Only this game's own service worker (its scope is this folder).
+      var ownScope = new URL('./', location.href).href;
       navigator.serviceWorker.getRegistrations().then(function (regs) {
-        regs.forEach(function (r) { r.unregister(); });
+        regs.forEach(function (r) { if (r.scope === ownScope) r.unregister(); });
       }).catch(function () {});
       if (window.caches) {
         caches.keys().then(function (keys) {

@@ -8,7 +8,35 @@ folder and installs as its own home-screen app.
 
 | Folder | Game |
 | --- | --- |
+| `chess/` | Chess |
 | `connect4/` | Connect 4 |
+
+## Chess
+
+Note: This game was created by AI.
+
+- 2 players passing the phone (White always at the bottom), or 1 player vs the computer
+  (Easy / Medium / Hard); against the computer you choose your color and your side is at the bottom
+- Tap a piece to see its moves, then tap where it should go; or drag it (it floats just above your finger)
+- Full rules: castling, en passant, promotion (you choose the piece), check, checkmate, stalemate,
+  and automatic draws (threefold repetition, 50-move rule, not enough pieces to checkmate)
+- **Last Move** button (off by default): highlights the last move's squares and draws an arrow (bent for knights;
+  two arrows for castling; an × marks a pawn taken en passant)
+- Captured pieces are shown beside the board; "Check!" is shown in orange and "Checkmate!" in red
+- One-move Undo (against the computer it takes back your move and the computer's reply)
+- Quit Game asks for confirmation mid-game
+- A game in progress is saved automatically and resumes when you reopen the app
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app |
+| `engine.js` | Rules and computer opponent (the computer runs in a background Web Worker) |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/`, `pieces/` | Home-screen metadata, icons and piece drawings |
+| `tools/make_art.py` | Regenerates the pieces and icons (`python3 chess/tools/make_art.py`) |
+| `tools/test_engine.js` | Rules tests (`node chess/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node chess/tools/test_app.js`) |
+| `tools/match.js` | Plays the levels against each other (`node chess/tools/match.js`) |
 
 ## Connect 4
 
@@ -36,8 +64,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `checkers/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Connect 4 uses `c4.`).
+2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 
