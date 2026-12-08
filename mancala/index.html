@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Mancala</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mancala">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#eaf1fb">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home screen -->
+  <section id="home" class="screen">
+    <div class="home-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Mancala</h1>
+
+      <button id="btn-2p" class="btn primary big" type="button">2 Players</button>
+
+      <div class="card">
+        <h2>vs Computer</h2>
+        <div class="label">Difficulty</div>
+        <div class="seg" id="seg-level">
+          <button type="button" data-value="easy">Easy</button>
+          <button type="button" data-value="medium">Medium</button>
+          <button type="button" data-value="hard">Hard</button>
+        </div>
+        <p class="hint">You are Blue, on the bottom row. Who goes first is random.</p>
+        <button id="btn-cpu" class="btn primary big" type="button">Play vs Computer</button>
+      </div>
+
+      <button id="btn-settings" class="btn" type="button">Settings</button>
+      <button id="btn-rules" class="btn" type="button">How to Play</button>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game" class="screen hidden">
+    <header class="bar">
+      <button id="btn-quit" class="btn small" type="button">Quit Game</button>
+      <button id="btn-last" class="btn small toggle" type="button" aria-pressed="false">Last Move</button>
+      <button id="btn-undo" class="btn small" type="button">Undo</button>
+    </header>
+
+    <div class="status">
+      <div class="status-main"><span id="status-dot" class="dot"></span><span id="status-text"></span></div>
+      <div class="status-sub" id="status-sub"></div>
+    </div>
+
+    <div class="board-area">
+      <div class="counts top" id="counts-top"></div>
+      <div id="board"></div>
+      <div class="counts bottom" id="counts-bottom"></div>
+    </div>
+
+    <div class="footer">
+      <button id="btn-again" class="btn primary big hidden" type="button">Play Again</button>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <div id="settings" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box settings-box">
+      <h3>Settings</h3>
+      <div class="label">Stones in each pit</div>
+      <div class="seg" id="seg-stones">
+        <button type="button" data-value="3"><span class="mini-pit" data-stones="3"></span>3</button>
+        <button type="button" data-value="4"><span class="mini-pit" data-stones="4"></span>4</button>
+        <button type="button" data-value="5"><span class="mini-pit" data-stones="5"></span>5</button>
+      </div>
+      <p class="hint">Fewer stones make a shorter game.</p>
+      <div class="modal-buttons">
+        <button id="settings-ok" class="btn primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to play -->
+  <div id="rules" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box rules-box">
+      <h3>How to Play</h3>
+      <ol>
+        <li>Tap one of the pits on your side. All its stones are dropped one at a time into the next pits, going around to the right, and into your store.</li>
+        <li>Your store is the big pit at your end. Stones never go into the other player's store.</li>
+        <li>If your last stone lands in <b>your store</b>, you go again!</li>
+        <li>If your last stone lands in an <b>empty pit on your side</b>, you capture it, plus all the stones in the pit across from it.</li>
+        <li>When one side has no stones left in its pits, the game is over. The other player puts their leftover stones in their own store.</li>
+        <li>Whoever has the most stones in their store wins!</li>
+      </ol>
+      <div class="modal-buttons">
+        <button id="rules-ok" class="btn primary" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shown when the app reopens with a game in progress; the board shows behind it. -->
+  <div id="resume" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Resume game?</h3>
+      <p>This game wasn't finished.</p>
+      <div class="modal-buttons">
+        <button id="resume-new" class="btn" type="button">New Game</button>
+        <button id="resume-ok" class="btn primary" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quit confirmation -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Quit game?</h3>
+      <p>The current game will be lost.</p>
+      <div class="modal-buttons">
+        <button id="modal-cancel" class="btn" type="button">Cancel</button>
+        <button id="modal-ok" class="btn danger" type="button">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

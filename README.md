@@ -11,6 +11,7 @@ folder and installs as its own home-screen app.
 | `checkers/` | Checkers |
 | `chess/` | Chess |
 | `connect4/` | Connect 4 |
+| `mancala/` | Mancala |
 | `tictactoe/` | Tic-Tac-Toe |
 
 ## Checkers
@@ -103,6 +104,47 @@ Note: This game was created by AI with very little human prompting.
 | `tools/make_icons.py` | Regenerates the icons (`python3 connect4/tools/make_icons.py`) |
 | `tools/test_app.js` | Game-flow test with a simulated page (`node connect4/tools/test_app.js`) |
 
+## Mancala
+
+Note: This game was created by AI.
+
+- 2 players passing the phone (Blue on the bottom row, Orange on the top), or 1 player vs the computer
+  (Easy / Medium / Hard; you are always Blue). Who goes first is random each game
+- 3, 4 or 5 stones in each pit to start (fewer make a shorter game), chosen in **Settings** on the home screen;
+  a **How to Play** button explains the rules
+- Kalah rules: stones are sown counterclockwise, one per pit, into your own store but never the other player's.
+  Last stone in your store: go again ("Go again!" is shown in orange). Last stone in an empty pit of yours:
+  you take it, plus any stones in the pit across. When either row is empty the game ends and the other row's
+  stones go to its owner's store. Most stones wins; equal is a tie
+- Press a pit to see where its stones would go (the places that get one are tinted, the last is ringed);
+  slide to another pit to change it; let go to play it, or let go off your pits to cancel.
+  The pits you can play have a faint white ring
+- Each pit starts with stones of one color: red, orange, yellow, green, blue, purple from each player's own
+  left (so the top row reads purple to red on screen). Stones keep their color as they move around
+- Stones are dropped one at a time, so you can follow each move; captures flash orange before they go to the store
+- Each pit's count is shown on its owner's edge of the board, and the store totals in colored badges
+- **Last Move** button (off by default): highlights the pit played and where its last stone went, with an arrow
+  from one to the other through every place a stone was dropped (so it shows the direction). When the stones go
+  all the way round, the arrow spirals: it starts near the board's edge, and each time it comes back into the row it
+  started on it runs further inside (the second time round, through the middle of the pits), so it never
+  retraces itself
+- One-move Undo (against the computer it takes back your move and all the computer's goes after it)
+- Quit Game asks for confirmation mid-game
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows the board
+  with a "Resume game?" prompt (Resume or New Game); a finished game is not kept, so the app opens
+  on the home screen
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app |
+| `engine.js` | Rules and computer opponent (the computer runs in a background Web Worker) |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.py` | Regenerates the icons (`python3 mancala/tools/make_icons.py`) |
+| `tools/test_engine.js` | Rules tests (`node mancala/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node mancala/tools/test_app.js`) |
+| `tools/match.js` | Plays the levels against each other (`node mancala/tools/match.js`) |
+
 ## Tic-Tac-Toe
 
 Note: This game was created by AI.
@@ -135,8 +177,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`).
+2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 
