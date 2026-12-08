@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Checkers</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Checkers">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#eaf1fb">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home screen -->
+  <section id="home" class="screen">
+    <div class="home-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Checkers</h1>
+
+      <button id="btn-2p" class="btn primary big" type="button">2 Players</button>
+
+      <div class="card">
+        <h2>vs Computer</h2>
+        <div class="label">Difficulty</div>
+        <div class="seg" id="seg-level">
+          <button type="button" data-value="easy">Easy</button>
+          <button type="button" data-value="medium">Medium</button>
+          <button type="button" data-value="hard">Hard</button>
+        </div>
+        <div class="label">Your color</div>
+        <div class="seg" id="seg-color">
+          <button type="button" data-value="1"><img class="seg-piece" src="pieces/bM.svg" alt="">Black</button>
+          <button type="button" data-value="2"><img class="seg-piece" src="pieces/rM.svg" alt="">Red</button>
+        </div>
+        <p class="hint">Black always goes first.</p>
+        <button id="btn-cpu" class="btn primary big" type="button">Play vs Computer</button>
+      </div>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game" class="screen hidden">
+    <header class="bar">
+      <button id="btn-quit" class="btn small" type="button">Quit Game</button>
+      <button id="btn-last" class="btn small toggle" type="button" aria-pressed="false">Last Move</button>
+      <button id="btn-undo" class="btn small" type="button">Undo</button>
+    </header>
+
+    <div class="status">
+      <div class="status-main"><span id="status-dot" class="dot"></span><span id="status-text"></span></div>
+      <div class="status-sub" id="status-sub"></div>
+    </div>
+
+    <div class="board-area">
+      <div class="tray" id="tray-top"></div>
+      <div id="board">
+        <div id="squares"></div>
+        <div id="marks"></div>
+        <div id="pieces"></div>
+        <div id="dots"></div>
+        <svg id="arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>
+        <div id="drag" class="piece hidden"></div>
+      </div>
+      <div class="tray" id="tray-bottom"></div>
+    </div>
+
+    <div class="footer">
+      <button id="btn-again" class="btn primary big hidden" type="button">Play Again</button>
+    </div>
+  </section>
+
+  <!-- Shown when the app reopens with a game in progress; the board shows behind it. -->
+  <div id="resume" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Resume game?</h3>
+      <p>This game wasn't finished.</p>
+      <div class="modal-buttons">
+        <button id="resume-new" class="btn" type="button">New Game</button>
+        <button id="resume-ok" class="btn primary" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quit confirmation -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Quit game?</h3>
+      <p>The current game will be lost.</p>
+      <div class="modal-buttons">
+        <button id="modal-cancel" class="btn" type="button">Cancel</button>
+        <button id="modal-ok" class="btn danger" type="button">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

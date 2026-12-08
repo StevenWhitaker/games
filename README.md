@@ -8,9 +8,48 @@ folder and installs as its own home-screen app.
 
 | Folder | Game |
 | --- | --- |
+| `checkers/` | Checkers |
 | `chess/` | Chess |
 | `connect4/` | Connect 4 |
 | `tictactoe/` | Tic-Tac-Toe |
+
+## Checkers
+
+Note: This game was created by AI.
+
+- 2 players passing the phone (Black always at the bottom), or 1 player vs the computer
+  (Easy / Medium / Hard); against the computer you choose your color and your side is at the bottom
+- American rules: Black moves first; jumping is compulsory (any jump may be chosen, not just the longest)
+  and a multi-jump must be finished; a man reaching the far row is crowned and its move ends there;
+  kings move one square in any diagonal direction
+- Tap a piece to see where it can go, then tap where it should go; or drag it (it floats just above your finger).
+  When a jump is compulsory, "Must jump!" is shown in orange, the squares of the pieces that can jump are
+  highlighted in blue, and the pieces they would take (every one in a multi-jump) in orange
+- Multi-jumps: a dot marks where the jump ends (pick it and the piece makes every hop), and a ring marks the
+  next square along the way (pick it and the piece stops there, with the jumped pieces faded, ready for the rest).
+  If two different jumps end on the same square, that square gets no dot: go through the rings instead.
+  Tapping off the board takes back a half-made jump
+- You lose when you have no pieces left or no legal move. Draws: the same position three times, or 40 moves
+  each without a capture or a man moving
+- **Last Move** button (off by default): highlights the last move's squares and draws an arrow along its path,
+  with an × on each piece it took
+- Captured pieces are shown beside the board
+- One-move Undo (against the computer it takes back your move and the computer's reply)
+- Quit Game asks for confirmation mid-game
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows the board
+  with a "Resume game?" prompt (Resume or New Game); a finished game is not kept, so the app opens
+  on the home screen
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app |
+| `engine.js` | Rules and computer opponent (the computer runs in a background Web Worker) |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/`, `pieces/` | Home-screen metadata, icons and piece drawings |
+| `tools/make_art.py` | Regenerates the pieces and icons (`python3 checkers/tools/make_art.py`) |
+| `tools/test_engine.js` | Rules tests (`node checkers/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node checkers/tools/test_app.js`) |
+| `tools/match.js` | Plays the levels against each other (`node checkers/tools/match.js`) |
 
 ## Chess
 
@@ -94,10 +133,10 @@ Note: This game was created by AI.
 
 Each game shares the site's storage with the others, so keep them apart:
 
-1. Put the game in its own folder (e.g. `checkers/`) with its own `index.html`, `manifest.webmanifest`
+1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`).
+2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 

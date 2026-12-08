@@ -1,0 +1,304 @@
+:root {
+  --bg: #eaf1fb;
+  --text: #1b2a41;
+  --muted: #5d6b82;
+  --blue: #1f5fd1;
+  --blue-dark: #174aa6;
+  --red: #e53935;
+  --card: #ffffff;
+  --light: #f0d9b5;
+  --dark: #b58863;
+  /* Board plus two one-row captured-piece trays (half-square pieces) must fit. */
+  --board: min(calc(100vw - 16px), calc((100vh - 200px) * 0.88), 560px);
+  --cap: calc(var(--board) / 16);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+img { -webkit-user-drag: none; }
+
+.hidden { display: none !important; }
+
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: #dbe5f4;
+  color: var(--blue-dark);
+  cursor: pointer;
+  transition: transform 0.08s, opacity 0.15s, background-color 0.15s, color 0.15s;
+}
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: 0.35; transform: none; cursor: default; }
+.btn.primary { background: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--blue-dark); }
+.btn.danger { background: var(--red); color: #fff; }
+.btn.big { font-size: 19px; padding: 15px 20px; width: 100%; }
+.btn.small { font-size: 15px; padding: 9px 13px; }
+.btn.toggle.on { background: var(--blue); color: #fff; }
+
+/* ---------- Home ---------- */
+
+#home { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.home-inner {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 20px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 4px 14px rgba(20, 60, 140, 0.25); }
+
+h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.5px; color: var(--blue-dark); }
+
+.card {
+  width: 100%;
+  background: var(--card);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 2px 10px rgba(20, 60, 140, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.card h2 { margin: 0 0 4px; font-size: 20px; text-align: center; }
+.label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+.hint { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-align: center; }
+.version { margin: 0; font-size: 12px; color: var(--muted); opacity: 0.7; }
+
+.seg {
+  display: flex;
+  background: #e6edf7;
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg button {
+  flex: 1;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 4px;
+  min-height: 42px;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.seg button.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+.seg-piece { width: 26px; height: 26px; }
+
+.dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex: none;
+}
+.dot.black { background: #3b3b3b; box-shadow: inset 0 0 0 2px #050505; }
+.dot.red { background: #d9362b; box-shadow: inset 0 0 0 2px #4f0e09; }
+.dot.thinking { animation: pulse 0.8s ease-in-out infinite alternate; }
+
+@keyframes pulse {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.45; transform: scale(0.85); }
+}
+
+/* ---------- Game ---------- */
+
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 10px 4px;
+}
+
+.status { text-align: center; padding: 6px 12px 0; min-height: 56px; }
+.status-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 21px;
+  font-weight: 700;
+}
+.label-jump { color: #e67700; }
+.status-sub { font-size: 14px; color: var(--muted); margin-top: 3px; min-height: 17px; }
+
+.board-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.tray {
+  width: var(--board);
+  height: var(--cap);
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+}
+/* Captured pieces: half a board square each, slightly overlapping within a kind.
+   Everything scales with the board, so one row always fits: at most 12 pieces of
+   2 kinds take about 10 of the tray's 16 piece-widths. */
+.tray img { width: var(--cap); height: var(--cap); margin-right: calc(var(--cap) * -0.25); }
+.tray img.gap { margin-left: calc(var(--cap) * 0.4); }
+
+#board {
+  position: relative;
+  width: var(--board);
+  height: var(--board);
+  touch-action: none;
+}
+
+#squares {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(40, 30, 20, 0.3);
+}
+
+.sq, .mark, .piece, .dot-mark {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+}
+.sq.light { background: var(--light); }
+.sq.dark { background: var(--dark); }
+
+#marks, #pieces, #dots, #arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mark.last { background: rgba(255, 214, 0, 0.42); }
+.mark.selected { background: rgba(20, 120, 50, 0.45); }
+.mark.trail { background: rgba(20, 120, 50, 0.22); }
+/* When a jump is compulsory: the pieces that can jump (blue) and the pieces
+   they would take (orange). The whole square is tinted with a strong border,
+   so it shows around the piece. */
+.mark.must { background: rgba(31, 111, 224, 0.6); box-shadow: inset 0 0 0 4px #1f5fd1; }
+.mark.victim { background: rgba(255, 130, 0, 0.6); box-shadow: inset 0 0 0 4px #ef6c00; }
+.mark.drop { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.85); }
+
+.dot-mark::before {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.dot-mark.move::before { inset: 36%; background: rgba(20, 80, 30, 0.38); }
+/* The next square of a multi-jump, to stop on partway. */
+.dot-mark.via::before { inset: 30%; border: 4px solid rgba(20, 80, 30, 0.45); }
+
+.piece {
+  background-size: 100% 100%;
+  will-change: transform;
+}
+.piece.lifted { opacity: 0.3; }
+.piece.taken { opacity: 0.35; }
+#drag {
+  width: 15%;
+  height: 15%;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
+}
+
+.pc-bM { background-image: url(pieces/bM.svg); }
+.pc-bK { background-image: url(pieces/bK.svg); }
+.pc-rM { background-image: url(pieces/rM.svg); }
+.pc-rK { background-image: url(pieces/rK.svg); }
+
+.footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 74px;
+  padding: 6px 20px 16px;
+}
+.footer .btn { max-width: 320px; }
+
+/* ---------- Dialogs ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 40, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 10;
+}
+.modal-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.modal-box h3 { margin: 0 0 6px; font-size: 19px; }
+.modal-box p { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+.modal-buttons { display: flex; gap: 10px; }
+.modal-buttons .btn { flex: 1; }
+
+/* Bottom-sheet dialog with a light backdrop, so the board behind it stays visible. */
+.modal.sheet {
+  align-items: flex-end;
+  background: rgba(10, 20, 40, 0.18);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.modal.sheet .modal-box { max-width: 360px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.3); }
