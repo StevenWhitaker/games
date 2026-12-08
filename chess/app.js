@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.0.1';
   var C = Chess, WHITE = C.WHITE, BLACK = C.BLACK;
   var NAMES = {}; NAMES[WHITE] = 'White'; NAMES[BLACK] = 'Black';
   var LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -598,6 +598,7 @@
       endDrag();
       press = null;
       if (to >= 0 && to !== p.sq && movesBetween(p.sq, to).length) attemptMove(p.sq, to, false);
+      else deselect(); // dropped off the board or on an invalid square: cancel
       return;
     }
     press = null;
@@ -610,6 +611,12 @@
     if (!press || press.id !== e.pointerId) return;
     endDrag();
     press = null;
+  });
+
+  // Tapping anywhere off the board cancels a selected move.
+  el.game.addEventListener('pointerdown', function (e) {
+    if (press || squareAt(e.clientX, e.clientY) >= 0) return;
+    deselect();
   });
 
   // Stop iOS from treating a long press on the board as a text/selection gesture.

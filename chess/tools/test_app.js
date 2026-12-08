@@ -149,6 +149,24 @@ function labelClass() {
   check('knight arrow turns a corner', knightPath.split('L').length, 3);
 
   await tapMove('e1', 'e3'); // illegal: king can't jump
+
+  await tap('d2');
+  check('selecting a piece shows its moves', $('dots').children.length, 2);
+  $('game').dispatch('pointerdown', ev({ clientX: 400, clientY: 900 })); // below the board
+  check('tapping off the board cancels the selection', $('dots').children.length, 0);
+  await tap('d4');
+  check('no move after cancelling', saved().moves, ['e2e4', 'g8f6']);
+
+  await drag('d2', 'd6'); // invalid destination
+  check('drag to an invalid square cancels the selection', $('dots').children.length, 0);
+  await tap('d4');
+  check('no move after a cancelled drag', saved().moves, ['e2e4', 'g8f6']);
+  var d2 = point('d2');
+  $('board').dispatch('pointerdown', ev(d2));
+  $('board').dispatch('pointermove', ev({ clientX: d2.clientX + 20, clientY: d2.clientY + 20 }));
+  $('board').dispatch('pointerup', ev({ clientX: 400, clientY: 1000 })); // off the board
+  await wait(5);
+  check('drag off the board cancels the selection', $('dots').children.length, 0);
   check('illegal move ignored', saved().moves, ['e2e4', 'g8f6']);
 
   $('btn-undo').dispatch('click');
