@@ -10,6 +10,7 @@ folder and installs as its own home-screen app.
 | --- | --- |
 | `chess/` | Chess |
 | `connect4/` | Connect 4 |
+| `tictactoe/` | Tic-Tac-Toe |
 
 ## Chess
 
@@ -58,14 +59,38 @@ Note: This game was created by AI with very little human prompting.
 | `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
 | `tools/make_icons.py` | Regenerates the icons (`python3 connect4/tools/make_icons.py`) |
 
+## Tic-Tac-Toe
+
+Note: This game was created by AI.
+
+- 2 players passing the phone, or 1 player vs the computer (Easy / Hard)
+- Who goes first is random each game; against the computer you choose X or O
+- Easy makes mistakes; Hard plays perfectly and can never be beaten (the best you can do is a draw)
+- Tap a square to play there. While pressing, a faint mark shows where it will go; slide to another
+  square to change it, or onto a taken square or off the board to cancel
+- Winning lines are struck through (two at once if one move makes two)
+- One-move Undo (against the computer it takes back your move and the computer's reply)
+- Quit Game asks for confirmation mid-game
+- A game in progress is saved automatically and resumes when you reopen the app
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app |
+| `ai.js` | Rules and computer opponent |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.py` | Regenerates the icons (`python3 tictactoe/tools/make_icons.py`) |
+| `tools/test_ai.js` | Computer-opponent tests, including that Hard never loses (`node tictactoe/tools/test_ai.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node tictactoe/tools/test_app.js`) |
+
 ## Adding another game
 
 Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `checkers/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`).
+2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 
