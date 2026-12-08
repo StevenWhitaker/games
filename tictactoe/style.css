@@ -268,3 +268,11 @@ h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.5px; color: var(--blue
 
 /* Draw message: the cat emoji walks left on iPhone, so mirror it to face away from the text. */
 .cat { display: inline-block; margin-left: 0.3em; transform: scaleX(-1); }
+
+/* Bottom-sheet dialog with a light backdrop, so the board behind it stays visible. */
+.modal.sheet {
+  align-items: flex-end;
+  background: rgba(10, 20, 40, 0.18);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.modal.sheet .modal-box { max-width: 360px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.3); }

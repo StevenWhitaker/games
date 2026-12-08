@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.1';
+  var APP_VERSION = '1.1.0';
   var AI = window.TTTAI;
   var NAMES = { 1: 'X', 2: 'O' };
   var LEVEL_NAMES = { easy: 'Easy', hard: 'Hard' };
@@ -52,8 +52,11 @@
   function randomFirst() { return Math.random() < 0.5 ? 1 : 2; }
 
   function humanCanMove() {
-    return !!game && !over && !thinking && (game.mode === '2p' || currentPlayer() === game.human);
+    return !!game && !over && !thinking && !resumePending && (game.mode === '2p' || currentPlayer() === game.human);
   }
+
+  // True while the Resume dialog is up: the restored game waits, computer included.
+  var resumePending = false;
 
   function saveGame() { store(SAVE_KEY, game); }
 
@@ -67,6 +70,7 @@
   }
 
   function startGame(g) {
+    resumePending = false;
     game = g;
     resetBoard();
     showScreen('game');
@@ -106,11 +110,16 @@
     showScreen('game');
     saveGame();
     updateUI();
-    maybeComputerTurn();
+    // A finished game, or one with nothing played yet, isn't worth resuming: start on the home screen.
+    if (over || !game.moves.length) { game = null; return false; }
+    resumePending = true;
+    $('resume').classList.remove('hidden');
     return true;
   }
 
   function goHome() {
+    resumePending = false;
+    $('resume').classList.add('hidden');
     cancelComputer();
     endPress();
     game = null;
@@ -288,7 +297,7 @@
   // ---------- Computer opponent ----------
 
   function maybeComputerTurn() {
-    if (!game || over || thinking || game.mode !== 'cpu' || currentPlayer() === game.human) return;
+    if (!game || resumePending || over || thinking || game.mode !== 'cpu' || currentPlayer() === game.human) return;
     thinking = true;
     updateUI();
     thinkTimer = setTimeout(function () {
@@ -393,6 +402,15 @@
     goHome();
   });
 
+  // Resume dialog (shown at start-up when a game was left unfinished).
+  $('resume-ok').addEventListener('click', function () {
+    $('resume').classList.add('hidden');
+    resumePending = false;
+    updateUI();
+    maybeComputerTurn();
+  });
+  $('resume-new').addEventListener('click', goHome);
+
   // Block pinch-zoom on iOS.
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
@@ -407,7 +425,7 @@
 
   $('version').textContent = 'v' + APP_VERSION;
 
-  if (!restoreGame(load(SAVE_KEY))) showScreen('home');
+  if (!restoreGame(load(SAVE_KEY))) { store(SAVE_KEY, null); showScreen('home'); }
 
   // Offline caching. Skipped on this computer (localhost) so edits show up on a
   // normal reload instead of being hidden behind the cache.

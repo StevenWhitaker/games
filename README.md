@@ -26,7 +26,9 @@ Note: This game was created by AI.
 - Captured pieces are shown beside the board; "Check!" is shown in orange and "Checkmate!" in red
 - One-move Undo (against the computer it takes back your move and the computer's reply)
 - Quit Game asks for confirmation mid-game
-- A game in progress is saved automatically and resumes when you reopen the app
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows the board
+  with a "Resume game?" prompt (Resume or New Game); a finished game is not kept, so the app opens
+  on the home screen
 
 | File | Purpose |
 | --- | --- |
@@ -49,7 +51,9 @@ Note: This game was created by AI with very little human prompting.
   release to drop. Drag outside the shaded area before releasing to cancel.
 - One-move Undo (against the computer it takes back your move and the computer's reply)
 - Winning fours are highlighted (several at once if one move makes more than one)
-- A game in progress is saved automatically and resumes when you reopen the app
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows the board
+  with a "Resume game?" prompt (Resume or New Game); a finished game is not kept, so the app opens
+  on the home screen
 
 | File | Purpose |
 | --- | --- |
@@ -58,6 +62,7 @@ Note: This game was created by AI with very little human prompting.
 | `sw.js` | Service worker: caches the game so it works offline |
 | `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
 | `tools/make_icons.py` | Regenerates the icons (`python3 connect4/tools/make_icons.py`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node connect4/tools/test_app.js`) |
 
 ## Tic-Tac-Toe
 
@@ -71,7 +76,9 @@ Note: This game was created by AI.
 - Winning lines are struck through (two at once if one move makes two)
 - One-move Undo (against the computer it takes back your move and the computer's reply)
 - Quit Game asks for confirmation mid-game
-- A game in progress is saved automatically and resumes when you reopen the app
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows the board
+  with a "Resume game?" prompt (Resume or New Game); a finished game is not kept, so the app opens
+  on the home screen
 
 | File | Purpose |
 | --- | --- |

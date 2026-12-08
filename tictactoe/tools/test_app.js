@@ -192,11 +192,48 @@ function firstIs(p) { Math.random = function () { Math.random = realRandom; retu
   check('game restored after reopening', saved().moves, before);
   check('restored on the game screen', $('home').cls.has('hidden'), true);
   check('restored marks drawn', $('cells').children.filter(function (c) { return c.children.length; }).length, 2);
-  check('your turn after restore', status(), 'Your turn');
+  check('reopening asks to resume', $('resume').cls.has('hidden'), false);
+  tap(8);
+  check('board locked until you choose', saved().moves, before);
+  $('resume-ok').dispatch('click');
+  check('Resume closes the dialog', $('resume').cls.has('hidden'), true);
+  check('your turn after resuming', status(), 'Your turn');
+  var free = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(function (i) { return before.indexOf(i) < 0; })[0];
+  tap(free);
+  check('play continues after resuming', saved().moves.length, 3);
+  await wait(700);
 
-  $('btn-quit').dispatch('click');
-  $('modal-ok').dispatch('click');
-  check('quit clears the save', saved(), null);
+  // Closed while it was the computer's turn: it waits for Resume.
+  var mid = saved();
+  mid.moves = mid.moves.slice(0, 3); mid.undoCount = 0;
+  store['ttt.game.v1'] = JSON.stringify(mid);
+  bootApp();
+  await wait(700);
+  check("computer waits while the dialog is up", saved().moves.length, 3);
+  $('resume-ok').dispatch('click');
+  await wait(700);
+  check('computer moves after Resume', saved().moves.length, 4);
+
+  // New Game from the dialog goes to the home screen.
+  bootApp();
+  $('resume-new').dispatch('click');
+  check('New Game goes to the home screen', $('game').cls.has('hidden'), true);
+  check('...and drops the old game', saved(), null);
+
+  // A finished game is not reopened.
+  firstIs(1);
+  $('btn-2p').dispatch('click');
+  [0, 3, 1, 4, 2].forEach(tap);
+  check('game finished', status(), 'X wins!');
+  bootApp();
+  check('a finished game reopens on the home screen', $('game').cls.has('hidden'), true);
+  check('...without asking to resume', !byId.resume || byId.resume.cls.has('hidden'), true);
+  check('...and its save is cleared', saved(), null);
+
+  // An unstarted game is not reopened either.
+  $('btn-2p').dispatch('click');
+  bootApp();
+  check('a game with no moves reopens on the home screen', $('game').cls.has('hidden'), true);
 
   firstIs(2);
   $('btn-cpu').dispatch('click');

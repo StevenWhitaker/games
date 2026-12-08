@@ -223,6 +223,28 @@ function labelClass() {
   bootApp();
   check('restores saved game', saved().moves, before.moves);
   check('restored to game screen', $('game').cls.has('hidden'), false);
+  check('reopening asks to resume', $('resume').cls.has('hidden'), false);
+  await tapMove('h7', 'h6'); // Black to move
+  check('board locked until you choose', saved().moves, before.moves);
+  $('resume-ok').dispatch('click');
+  check('Resume closes the dialog', $('resume').cls.has('hidden'), true);
+  await tapMove('h7', 'h6');
+  check('play continues after resuming', saved().moves.length, before.moves.length + 1);
+
+  bootApp();
+  $('resume-new').dispatch('click');
+  check('New Game goes to the home screen', $('game').cls.has('hidden'), true);
+  check('...and drops the old game', saved(), null);
+
+  // A finished game (fool's mate) is not reopened.
+  $('btn-2p').dispatch('click');
+  for (var mv3 of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) await tapMove(mv3[0], mv3[1]);
+  check('checkmate reached', status(), 'Checkmate! Black wins');
+  bootApp();
+  check('a finished game reopens on the home screen', $('game').cls.has('hidden'), true);
+  check('...without asking to resume', !byId.resume || byId.resume.cls.has('hidden'), true);
+  check('...and its save is cleared', saved(), null);
+  $('btn-2p').dispatch('click'); // the next section quits a game first
 
   // ---- Versus computer as Black (board flipped, computer moves first)
   $('btn-quit').dispatch('click'); $('modal-ok').dispatch('click');
