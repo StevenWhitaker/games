@@ -139,9 +139,11 @@ h2.group { margin: 14px 0 0; padding: 0 18px; font-size: 20px; }
   transition: transform 0.1s;
 }
 .tile:active .frame { transform: scale(0.96); }
-.tile canvas, .tile img { width: 88%; height: 88%; object-fit: contain; image-rendering: auto; }
+.tile canvas, .tile img { position: relative; z-index: 0; width: 88%; height: 88%; object-fit: contain; image-rendering: auto; }
 .tile.pixel canvas, .tile.pixel img { image-rendering: pixelated; }
 .tile .bar-bg {
+  z-index: 1;  /* above the picture, even while the tile is pressed */
+  transform: translateZ(0);
   position: absolute;
   left: 10px;
   right: 10px;
@@ -153,6 +155,8 @@ h2.group { margin: 14px 0 0; padding: 0 18px; font-size: 20px; }
 }
 .tile .bar-fill { height: 100%; background: var(--blue); border-radius: 3px; }
 .tile .check {
+  z-index: 1;
+  transform: translateZ(0);
   position: absolute;
   right: 6px;
   top: 6px;
@@ -445,7 +449,8 @@ h2.group { margin: 14px 0 0; padding: 0 18px; font-size: 20px; }
   align-items: center;
   justify-content: center;
 }
-#gen-canvas { max-width: 94%; max-height: 94%; object-fit: contain; }
+/* Fitted into the preview box; its own pixel size never affects the layout. */
+#gen-canvas { position: absolute; left: 3%; top: 3%; width: 94%; height: 94%; object-fit: contain; }
 .gen-preview .gen-another { position: absolute; right: 8px; bottom: 8px; width: 42px; height: 42px; }
 /* The name box doubles as the dialog's title. */
 .title-input {

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.0.1';
   var KEY = 'cbn.';                 // localStorage prefix (shared site storage)
   var THUMB = 240;                  // thumbnail size, device pixels
 
@@ -476,10 +476,8 @@
     var pic = genState.pic, map = genColorMap();
     pic.palette = genState.orig.map(function (h) { return map[h] || h; });
     renderInto(cv, pic, 'all', 600);
-    // Keep the preview a sensible size on screen (pixel art canvases are tiny).
-    var box = cv.parentNode.getBoundingClientRect(), k = Math.min((box.width || 300) * 0.94 / pic.w, (box.height || 260) * 0.94 / pic.h);
-    cv.style.width = Math.round(pic.w * k) + 'px';
-    cv.style.height = Math.round(pic.h * k) + 'px';
+    // Its on-screen size comes from the CSS (fitted into the preview box), not from
+    // measuring the box, which isn't laid out yet the first time the dialog opens.
     showCounts();
     renderGenColors();
   }
@@ -921,15 +919,21 @@
 
   var anim = null;
   function animateView(target, ms) {
-    var from = { s: view.s, ox: view.ox, oy: view.oy }, t0 = performance.now();
+    // Move the picture point at the middle of the screen in a straight line while the
+    // zoom changes smoothly. (Sliding the picture's corner in a straight line instead
+    // swings the picture far off to one side when zooming a long way out.)
+    var cx = stageW / 2, cy = stageH / 2, t0 = performance.now();
+    var fromS = view.s, fromPx = (cx - view.ox) / view.s, fromPy = (cy - view.oy) / view.s;
+    var toPx = (cx - target.ox) / target.s, toPy = (cy - target.oy) / target.s;
     anim = { cancel: false };
     var me = anim;
     (function step(now) {
       if (me.cancel || !cur) return;
       var t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      view.s = from.s * Math.pow(target.s / from.s, e);
-      view.ox = from.ox + (target.ox - from.ox) * e;
-      view.oy = from.oy + (target.oy - from.oy) * e;
+      view.s = fromS * Math.pow(target.s / fromS, e);
+      view.ox = cx - (fromPx + (toPx - fromPx) * e) * view.s;
+      view.oy = cy - (fromPy + (toPy - fromPy) * e) * view.s;
+      if (t >= 1) { view.s = target.s; view.ox = target.ox; view.oy = target.oy; }
       viewChanged();
       if (t < 1) requestAnimationFrame(step);
     })(t0);

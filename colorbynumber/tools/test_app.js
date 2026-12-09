@@ -242,6 +242,20 @@ function rowOf(key) { return body.querySelector('.row[data-section="' + key + '"
   $('btn-fit').click();
   await wait(400);
   check('the fit button zooms back out', Math.abs(hook.view.s - s0) < 1e-6, true);
+  // Zoomed in at the bottom-right corner, Fit must head straight back: the middle of the
+  // screen stays over the picture the whole way (it used to swing far past the corner).
+  hook.view.s = s0 * 8;
+  hook.view.ox = STAGE.width / 2 - pic.w * 0.95 * hook.view.s;
+  hook.view.oy = STAGE.height / 2 - pic.h * 0.95 * hook.view.s;
+  var worst = 0, poll = setInterval(function () {
+    var v = hook.view, px = (STAGE.width / 2 - v.ox) / v.s, py = (STAGE.height / 2 - v.oy) / v.s;
+    worst = Math.max(worst, px / pic.w, py / pic.h);
+  }, 2);
+  $('btn-fit').click();
+  await wait(420);
+  clearInterval(poll);
+  check('zooming out from a corner doesn\'t swing past it', worst <= 0.951, true);
+  check('...and ends fitted', Math.abs(hook.view.s - s0) < 1e-6, true);
   // Tapping "N left" on a color picks it and zooms to one of its spaces.
   var cLeft = pic.color[rWrong] === 0 ? 1 : 0, swL = $('palette').children[cLeft];
   $('palette').dispatch('click', { target: swL.left });
