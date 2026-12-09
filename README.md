@@ -8,12 +8,53 @@ folder and installs as its own home-screen app.
 
 | Folder | Game |
 | --- | --- |
+| `blockfall/` | Blockfall |
 | `checkers/` | Checkers |
 | `chess/` | Chess |
 | `colorbynumber/` | Color by Number |
 | `fourfall/` | Four Fall |
 | `mancala/` | Mancala |
 | `tictactoe/` | Tic-Tac-Toe |
+
+## Blockfall
+
+Note: This game was created by AI.
+
+- 1 player falling-block puzzle: steer the falling pieces (seven shapes of four blocks) into a 10-wide,
+  20-tall well and fill whole rows to clear them. The game ends when the stack reaches the top
+- Controls (anywhere below the score bar, not only on the well): drag sideways to move the piece; how
+  far depends on how fast the finger moves: a slow drag moves 0.75 columns per cell width (precise), a
+  quick swipe up to 1.25 columns per cell width, blending in between; drag down to move the piece down
+  1.5 rows per cell height (it moves only while your finger moves, so it never runs on by itself). Each
+  drag goes one way only, set by where the finger first heads: mostly down moves the piece down only,
+  otherwise sideways only. Tap anywhere to turn the piece clockwise (a second finger can tap while the
+  first drags). There is deliberately no drop-all-the-way gesture, and a finger still down when a piece
+  lands can't drag the next piece down until it's lifted
+- A ghost shows where the piece will land; turning next to a wall or the stack nudges the piece into
+  room if there is any; a landed piece can still slide or turn for half a second (up to 15 times)
+- Each piece is drawn as one joined shape (a cleared row splits a piece where it crossed it)
+- Shows the next piece. No hold
+- Pieces are random but fair: the longer a piece hasn't come, the likelier it is (weight = (pieces since
+  it last came + 1)²). Repeats happen now and then; a piece practically never stays away more than ~20 pieces
+- A new level every 10 rows. Pieces fall 1 row a second at level 1, then 2 more each level (3, 5, 7, …)
+  up to the top speed, 40 rows a second, from level 21 (200 rows).
+  Scoring: 100 / 300 / 500 / 800 for 1–4 rows at once, times the level, plus 1 point per row you drag a
+  piece down
+- Top-10 high scores on the home screen (a quit game doesn't count)
+- Pause button: hides the well while paused. Leaving the app pauses too
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows a
+  "Resume game?" prompt (Resume or New Game); a finished game is not kept, so the app opens
+  on the home screen
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app (drawing, gestures, pause, high scores) |
+| `engine.js` | Rules: pieces, turning, gravity, landing, clearing rows, scoring, randomizer |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.py` | Regenerates the icons (`python3 blockfall/tools/make_icons.py`) |
+| `tools/test_engine.js` | Rules tests (`node blockfall/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node blockfall/tools/test_app.js`) |
 
 ## Checkers
 
@@ -226,8 +267,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`).
+2. In its `sw.js`, use a unique cache prefix (Blockfall uses `bf-`, Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Blockfall uses `bf.`, Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 
