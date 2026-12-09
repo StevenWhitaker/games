@@ -26,7 +26,7 @@ function Ctx2D() {
   var noop = function () {};
   var self = this;
   ['setTransform', 'fillRect', 'clearRect', 'drawImage', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'fill',
-    'stroke', 'fillText', 'save', 'restore', 'putImageData'].forEach(function (m) { self[m] = noop; });
+    'stroke', 'fillText', 'save', 'restore', 'putImageData', 'rect', 'clip'].forEach(function (m) { self[m] = noop; });
   this.createPattern = function () { return {}; };
   this.createImageData = function (w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; };
 }

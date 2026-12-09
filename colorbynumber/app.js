@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.1';
+  var APP_VERSION = '1.0.2';
   var KEY = 'cbn.';                 // localStorage prefix (shared site storage)
   var THUMB = 240;                  // thumbnail size, device pixels
 
@@ -1013,6 +1013,7 @@
   }
 
   function drawStripes() {
+    if (cur.pic.kind === 'grid') { drawGridStripes(); return; }
     if (cur.maskDirty) { cur.maskCtx.putImageData(cur.maskImg, 0, 0); cur.maskDirty = false; }
     if (!cur.stripeCv) cur.stripeCv = document.createElement('canvas');
     var sc = cur.stripeCv, key = viewKey() + '|' + cur.maskVersion;
@@ -1039,6 +1040,43 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(sc, 0, 0);
     ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.ox, dpr * view.oy);
+  }
+
+  // Pixel art: stripes clipped to the exact squares of the cells left in the selected
+  // color, instead of a stretched mask image. Stretching a tiny image that far, Safari
+  // could put it a fraction of a cell off (depending on where you'd panned), so the
+  // stripes spilled into neighbouring cells.
+  function drawGridStripes() {
+    var pic = cur.pic, v = visibleCells(), s = view.s, T = Math.max(4, Math.round(STRIPE_PX * dpr));
+    function X(x) { return Math.round((view.ox + x * s) * dpr); }
+    function Y(y) { return Math.round((view.oy + y * s) * dpr); }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    var any = false;
+    for (var y = v.y0; y < v.y1; y++) {
+      // One rectangle per run of side-by-side cells.
+      for (var x = v.x0; x < v.x1; x++) {
+        if (!stripeCell(pic, pic.ids[y * pic.w + x])) continue;
+        var x2 = x + 1;
+        while (x2 < v.x1 && stripeCell(pic, pic.ids[y * pic.w + x2])) x2++;
+        ctx.rect(X(x), Y(y), X(x2) - X(x), Y(y + 1) - Y(y));
+        any = true;
+        x = x2 - 1;
+      }
+    }
+    if (any) {
+      ctx.clip();
+      // Stripes fixed to the picture, so they move with it when you pan.
+      var tx = ((dpr * view.ox) % T + T) % T, ty = ((dpr * view.oy) % T + T) % T;
+      ctx.setTransform(1, 0, 0, 1, tx, ty);
+      ctx.fillStyle = stripePattern(ctx);
+      ctx.fillRect(-tx, -ty, canvas.width + T, canvas.height + T);
+    }
+    ctx.restore();
+  }
+  function stripeCell(pic, r) {
+    return r >= 0 && pic.color[r] === cur.selected && !cur.filled[r] && !pic.free[r];
   }
 
   // ---------- Drawing the screen ----------
