@@ -10,6 +10,7 @@ folder and installs as its own home-screen app.
 | --- | --- |
 | `checkers/` | Checkers |
 | `chess/` | Chess |
+| `colorbynumber/` | Color by Number |
 | `connect4/` | Connect 4 |
 | `mancala/` | Mancala |
 | `tictactoe/` | Tic-Tac-Toe |
@@ -80,6 +81,54 @@ Note: This game was created by AI.
 | `tools/test_engine.js` | Rules tests (`node chess/tools/test_engine.js`) |
 | `tools/test_app.js` | Game-flow test with a simulated page (`node chess/tools/test_app.js`) |
 | `tools/match.js` | Plays the levels against each other (`node chess/tools/match.js`) |
+
+## Color by Number
+
+Note: This game was created by AI.
+
+- The home screen has a row of pictures for each kind, scrolled sideways: **Pixel Art** (215 hand-made pictures,
+  in rows: Animals, Food & Treats, Plants & Nature, Things & Toys, Holidays & Seasons, Places & Scenes), then
+  generated ones: **Pixel Creatures**, **Stained Glass**, **Mandalas**, **Flowers** (geometric patterns of
+  overlapping circles, petals and stars), **Quilts** and **Landscapes** (low-poly mountains)
+- Each generated row starts with **Generate New**: it shows a random new picture, with Simple / Medium / Detailed
+  (each showing how many spaces it has) and a ↻ button for another; **Color It!** adds it to the front
+  of that row. Each generated row also has 8 built-in pictures. A generated picture is stored as its seed, so it takes almost no space
+- In Generate New you can also pick the colors: a color set (Pastel, Sunset, Ocean, …, matched dark to dark and
+  light to light). **Remix** picks a different mix from the set, **Shuffle** moves the chosen colors around, and
+  tapping any one of the picture's colors changes just that one (with a way back to the color it had). Tap the
+  title to give it a name (up to 24 letters), shown on its tile and at the top while coloring; **Rename Picture** is
+  in the ••• menu and the long-press menu
+- Pick a color at the bottom (each has a ring showing how much of it is done, how many spaces are left, and a green
+  check when finished), then tap a space with that number to color it, or drag across several (spaces of other
+  numbers are skipped). Tapping a space with a different number points out its color. The spaces still to do in
+  the chosen color are tinted blue and striped. The top shows the percentage done, with a bar under it. Tapping "12 left" under a color zooms to one of its spaces
+- Pinch with two fingers to zoom and move; the numbers appear once there's room for them. The magnifier zooms to
+  the nearest space of the chosen color; the corners button shows the whole picture. On a computer: scroll to
+  zoom, right-drag or Shift-drag to move
+- When a color is finished the next one is picked; when everything is colored, "Finished!" is shown
+- Every picture keeps its own progress (saved as you go), so several can be part-done at once. Tiles show a
+  progress bar, or a check mark when finished, and a small picture of how far you've got (drawn from the saved
+  progress, so a started picture takes under 400 bytes of storage)
+- In a generated row, a thin line separates your own pictures from the built-in ones. Press and hold a tile for
+  **Restart Picture**, and **Delete Picture** for your own
+- The ••• menu has **Restart Picture** and, for pictures you generated, **Delete Picture**. Tapping outside any
+  dialog cancels it
+- Spaces too small to tap start already colored in
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app (home screen rows, coloring screen, Generate New) |
+| `engine.js` | Turns a picture into numbered spaces: draws the shapes onto a grid, finds the separate pieces, places the numbers |
+| `generators.js` | The picture generators, one per generated row (the same seed always makes the same picture) |
+| `pixelart/*.js` | The hand-made pixel art, one file per home-screen row, drawn as rows of letters |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.py` | Regenerates the icons (`python3 colorbynumber/tools/make_icons.py`) |
+| `tools/test_engine.js` | Engine and generator tests over many seeds (`node colorbynumber/tools/test_engine.js`) |
+| `tools/test_app.js` | App-flow test with a simulated page (`node colorbynumber/tools/test_app.js`) |
+| `tools/preview_pixelart.js` | Checks the pixel art and renders it to PNG files to check by eye (`node colorbynumber/tools/preview_pixelart.js OUTDIR [set]`) |
+| `tools/pixel_sets.js` | Loads the pixel art files for the Node tools, in the order index.html lists them |
+| `tools/preview_gen.js` | Renders generated pictures to PNG files (`node colorbynumber/tools/preview_gen.js OUTDIR mandala 1 1-8`) |
 
 ## Connect 4
 
@@ -177,8 +226,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`).
+2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 

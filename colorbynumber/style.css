@@ -1,0 +1,577 @@
+:root {
+  --bg: #eaf1fb;
+  --text: #1b2a41;
+  --muted: #5d6b82;
+  --blue: #1f5fd1;
+  --blue-dark: #174aa6;
+  --red: #e53935;
+  --card: #ffffff;
+  --tile: 128px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.hidden { display: none !important; }
+
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: #dbe5f4;
+  color: var(--blue-dark);
+  cursor: pointer;
+  transition: transform 0.08s, opacity 0.15s, background-color 0.15s, color 0.15s;
+}
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: 0.35; transform: none; cursor: default; }
+.btn.primary { background: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--blue-dark); }
+.btn.danger { background: var(--red); color: #fff; }
+.btn.danger-text { color: var(--red); }
+.btn.small { font-size: 15px; padding: 9px 13px; }
+
+/* ---------- Home ---------- */
+
+#home { overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 16px; }
+
+.home-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 18px 4px;
+}
+.logo { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 3px 10px rgba(20, 60, 140, 0.25); }
+h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; color: var(--blue-dark); }
+
+.section { margin-top: 14px; }
+.section h2 {
+  margin: 0;
+  padding: 0 18px 6px;
+  font-size: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.section h2 small, .section h3 small { font-size: 13px; font-weight: 600; color: var(--muted); }
+/* "Pixel Art" over its rows, each row with a smaller title. */
+h2.group { margin: 14px 0 0; padding: 0 18px; font-size: 20px; }
+.section.sub { margin-top: 6px; }
+.section h3 {
+  margin: 0;
+  padding: 0 18px 5px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* A row of pictures that scrolls sideways. */
+.row {
+  display: flex;
+  /* Tiles line up at the top (a button centers its contents, and only the pictures have a name below). */
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 18px 10px;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 18px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.row::-webkit-scrollbar { display: none; }
+
+.tile {
+  flex: none;
+  width: var(--tile);
+  scroll-snap-align: start;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.tile .frame {
+  position: relative;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 2px 10px rgba(20, 60, 140, 0.12);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s;
+}
+.tile:active .frame { transform: scale(0.96); }
+.tile canvas, .tile img { width: 88%; height: 88%; object-fit: contain; image-rendering: auto; }
+.tile.pixel canvas, .tile.pixel img { image-rendering: pixelated; }
+.tile .bar-bg {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 7px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(20, 40, 80, 0.12);
+  overflow: hidden;
+}
+.tile .bar-fill { height: 100%; background: var(--blue); border-radius: 3px; }
+.tile .check {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #2e9e4f;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.tile .name {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile.new .frame {
+  background: transparent;
+  box-shadow: none;
+  border: 2.5px dashed #9bb3da;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--blue-dark);
+  font-weight: 700;
+  font-size: 15px;
+}
+.tile.new .plus { font-size: 40px; line-height: 1; font-weight: 300; }
+/* Between your generated pictures and the built-in ones. */
+.row .divider {
+  flex: none;
+  align-self: flex-start;
+  width: 2px;
+  height: calc(var(--tile) * 0.66);
+  margin: calc(var(--tile) * 0.17) 2px 0;
+  border-radius: 1px;
+  background: #b9c7dc;
+}
+
+.version { margin: 18px 0 0; font-size: 12px; color: var(--muted); opacity: 0.7; text-align: center; }
+
+/* ---------- Coloring ---------- */
+
+.bar {
+  /* Equal side columns, so the progress sits in the middle of the screen. */
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 6px;
+}
+.bar-btn { width: 84px; }
+#btn-back { justify-self: start; }
+#btn-menu { justify-self: end; }
+.bar-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* The picture's name, then the bar and percentage side by side. */
+.paint-name {
+  max-width: 100%;
+  font-size: 16px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.progress-row { display: flex; align-items: center; gap: 7px; }
+#paint-progress { min-width: 3.2em; text-align: left; }
+/* How much of the picture is done, as a bar. */
+.progress {
+  width: min(110px, 26vw);
+  height: 9px;
+  border-radius: 5px;
+  background: #dfe6f1;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 5px;
+  background: var(--blue);
+  transition: width 0.3s ease-out, background-color 0.3s;
+}
+.progress.instant .progress-fill { transition: none; }
+.progress.finished .progress-fill { background: #2e9e4f; }
+
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #f4f6fa;
+  overflow: hidden;
+  touch-action: none;
+}
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+.stage-buttons {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.round-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--blue-dark);
+  box-shadow: 0 2px 8px rgba(20, 40, 80, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.round-btn:active { transform: scale(0.94); }
+
+.hint-bubble {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  max-width: 88%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(27, 42, 65, 0.88);
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The colors: a row of numbered swatches that scrolls sideways. */
+.palette {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 12px 8px;
+  background: #fff;
+  box-shadow: 0 -2px 10px rgba(20, 40, 80, 0.08);
+  scrollbar-width: none;
+}
+.palette::-webkit-scrollbar { display: none; }
+.swatch {
+  flex: none;
+  width: 60px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.swatch .disc {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  transition: transform 0.12s;
+}
+/* Progress ring round the outside, with a white gap before the color. */
+.swatch .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.swatch .ring circle { fill: none; stroke-width: 4; }
+.swatch .ring .track { stroke: #e3e9f2; }
+.swatch .ring .prog { stroke: var(--blue); }
+.swatch .dot {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(20, 40, 80, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+/* How many are left; on the selected color it's a dark label, which also marks it. */
+.swatch .left {
+  min-height: 18px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.swatch.selected .disc { transform: translateY(-2px) scale(1.08); }
+.swatch.selected .dot { box-shadow: inset 0 0 0 1px rgba(20, 40, 80, 0.15), 0 2px 6px rgba(20, 40, 80, 0.35); }
+.swatch.selected .ring .track { stroke: #c9d5e8; }
+.swatch.selected .left { background: var(--text); color: #fff; }
+.swatch .left:empty { visibility: hidden; }
+/* A finished color: full green ring, faded color, big green check. */
+.swatch.done .ring .prog { stroke: #2e9e4f; }
+.swatch.done .dot { opacity: 0.3; }
+.swatch.done .tick {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.swatch.done .tick::after {
+  content: "";
+  width: 13px;
+  height: 24px;
+  margin-top: -6px;
+  border: solid #2e9e4f;
+  border-width: 0 6px 6px 0;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
+}
+.swatch.pulse .disc { animation: pulse 0.5s ease-out 2; }
+@keyframes pulse {
+  50% { transform: translateY(-6px) scale(1.15); }
+}
+
+/* ---------- Dialogs ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 40, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 10;
+}
+.modal-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.modal-box h3 { margin: 0 0 6px; font-size: 19px; }
+.modal-box p { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+.modal-buttons { display: flex; gap: 10px; }
+.modal-buttons .btn { flex: 1; }
+
+/* Bottom sheet with a light backdrop, so the picture behind stays visible. */
+.modal.sheet {
+  align-items: flex-end;
+  background: rgba(10, 20, 40, 0.18);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.modal.sheet .modal-box { max-width: 360px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.3); }
+.menu-box { display: flex; flex-direction: column; gap: 10px; }
+.menu-box .menu-title { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: var(--text); }
+
+.gen-box { max-width: 380px; display: flex; flex-direction: column; gap: 9px; max-height: 100%; overflow-y: auto; }
+/* Nothing squashes except the preview, which gives up room on short screens. */
+.gen-box > * { flex: none; }
+.gen-box > .gen-preview { flex: 0 1 270px; min-height: 140px; }
+.gen-preview {
+  position: relative;
+  min-height: 0;
+  border-radius: 12px;
+  background: #f4f6fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#gen-canvas { max-width: 94%; max-height: 94%; object-fit: contain; }
+.gen-preview .gen-another { position: absolute; right: 8px; bottom: 8px; width: 42px; height: 42px; }
+/* The name box doubles as the dialog's title. */
+.title-input {
+  font-size: 19px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-color: transparent;
+  background: transparent;
+}
+.title-input::placeholder { color: var(--text); opacity: 1; }
+.title-input:focus::placeholder { color: #9aa7bb; }
+/* Simple / Medium / Detailed, each with how many spaces it has. */
+.seg-detail button { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; padding: 6px 2px; }
+.seg-detail .count { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gen-box .hint { margin: 0; font-size: 13px; color: var(--muted); }
+
+.seg {
+  display: flex;
+  background: #e6edf7;
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg button {
+  flex: 1;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 4px;
+  min-height: 40px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+
+/* Colors in the Generate dialog: color sets, then the picture's own colors. */
+.gen-label { font-size: 13px; font-weight: 700; color: var(--muted); text-align: left; margin-bottom: -4px; }
+.scheme-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 2px 20px 4px;
+  scrollbar-width: none;
+}
+.scheme-row::-webkit-scrollbar { display: none; }
+.scheme {
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #f1f5fb;
+  padding: 5px 7px 4px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.scheme.active { border-color: var(--blue); color: var(--text); background: #fff; }
+.scheme .strip { display: flex; width: 54px; height: 16px; border-radius: 4px; overflow: hidden; }
+.scheme .strip i { flex: 1; }
+.scheme .strip.original { background: conic-gradient(#e63946, #f9c74f, #90be6d, #4d96ff, #9d4edd, #e63946); }
+.gen-colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+.pick-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(20, 40, 80, 0.2);
+}
+.pick-dot.edited, .pick-dot.active { box-shadow: inset 0 0 0 1px rgba(20, 40, 80, 0.2), 0 0 0 2px #fff, 0 0 0 4px var(--blue); }
+.gen-color-buttons { display: flex; gap: 8px; }
+/* Lines above "Colors" and above Cancel / Color It! */
+.gen-box > .modal-buttons,
+.gen-box > .gen-label { margin-top: 6px; padding-top: 14px; border-top: 1px solid #b9c7dc; }
+.gen-color-buttons .btn { flex: 1; }
+
+/* Pick one color. */
+.modal#pick { z-index: 11; }
+.pick-box { max-width: 340px; }
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  justify-items: center;
+  margin: 12px 0 16px;
+}
+.pick-grid .pick-dot { width: 36px; height: 36px; }
+.pick-original { display: flex; align-items: center; gap: 8px; margin: 10px auto 0; }
+.pick-original .pick-dot { width: 24px; height: 24px; cursor: inherit; }
+.pick-custom { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.pick-custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Naming a new picture. 16px stops iPhones zooming in on it. */
+.name-input {
+  font: inherit;
+  font-size: 16px;
+  padding: 9px 12px;
+  border: 2px solid #d5deeb;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.name-input:focus { outline: none; border-color: var(--blue); }
+.name-input::placeholder { color: #9aa7bb; }
+
+.rename-box { display: flex; flex-direction: column; gap: 14px; }
+.rename-box h3 { margin: 0; }

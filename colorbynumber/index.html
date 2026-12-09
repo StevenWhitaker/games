@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Color by Number</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Color by Number">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#eaf1fb">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home screen: one row of pictures per section -->
+  <section id="home" class="screen">
+    <header class="home-head">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Color by Number</h1>
+    </header>
+    <div id="sections"></div>
+    <p class="version" id="version"></p>
+  </section>
+
+  <!-- Coloring screen -->
+  <section id="paint" class="screen hidden">
+    <header class="bar">
+      <button id="btn-back" class="btn small bar-btn" type="button">‹ Back</button>
+      <div class="bar-title">
+        <span id="paint-name" class="paint-name"></span>
+        <div class="progress-row">
+          <div id="progress-bar" class="progress" role="progressbar" aria-label="Picture done" aria-valuemin="0" aria-valuemax="100"><div id="progress-fill" class="progress-fill"></div></div>
+          <span id="paint-progress"></span>
+        </div>
+      </div>
+      <button id="btn-menu" class="btn small bar-btn" type="button" aria-label="More">•••</button>
+    </header>
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+      <div class="stage-buttons">
+        <button id="btn-find" class="round-btn" type="button" aria-label="Find one to color">
+          <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-fit" class="round-btn" type="button" aria-label="Show whole picture">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="hint" class="hint-bubble hidden"></div>
+    </div>
+    <div id="palette" class="palette"></div>
+  </section>
+
+  <!-- Generate a new picture -->
+  <div id="gen" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box gen-box">
+      <!-- The title is the name box: "New Mandala ✎" until you type a name. -->
+      <input id="gen-name" class="name-input title-input" type="text" maxlength="24" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="Name (optional)">
+      <div class="gen-preview">
+        <canvas id="gen-canvas"></canvas>
+        <button id="gen-another" class="round-btn gen-another" type="button" aria-label="Try another picture">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19.8 3.8v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="seg seg-detail" id="seg-detail">
+        <button type="button" data-value="0">Simple<small class="count" id="count-0"></small></button>
+        <button type="button" data-value="1">Medium<small class="count" id="count-1"></small></button>
+        <button type="button" data-value="2">Detailed<small class="count" id="count-2"></small></button>
+      </div>
+      <div class="gen-label">Colors</div>
+      <div class="scheme-row" id="gen-schemes"></div>
+      <div class="gen-colors" id="gen-colors"></div>
+      <div class="gen-color-buttons">
+        <button id="gen-repick" class="btn small" type="button">Remix</button>
+        <button id="gen-shuffle" class="btn small" type="button">Shuffle</button>
+      </div>
+      <div class="modal-buttons">
+        <button id="gen-cancel" class="btn" type="button">Cancel</button>
+        <button id="gen-ok" class="btn primary" type="button">Color It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pick one color -->
+  <div id="pick" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box pick-box">
+      <h3>Pick a Color</h3>
+      <button id="pick-original" class="btn small pick-original hidden" type="button"><span class="pick-dot" id="pick-original-dot"></span>Back to Original</button>
+      <div class="pick-grid" id="pick-grid"></div>
+      <div class="modal-buttons">
+        <button id="pick-cancel" class="btn" type="button">Cancel</button>
+        <label class="btn primary pick-custom">Any Color…<input id="pick-custom" type="color" value="#888888"></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Picture menu -->
+  <div id="menu" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box menu-box">
+      <p class="menu-title" id="menu-title"></p>
+      <button id="menu-rename" class="btn" type="button">Rename Picture</button>
+      <button id="menu-restart" class="btn" type="button">Restart Picture</button>
+      <button id="menu-delete" class="btn danger-text" type="button">Delete Picture</button>
+      <button id="menu-cancel" class="btn primary" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Rename one of your pictures -->
+  <div id="rename" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box rename-box">
+      <h3>Rename Picture</h3>
+      <input id="rename-input" class="name-input" type="text" maxlength="24" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="Name it" aria-label="Name">
+      <div class="modal-buttons">
+        <button id="rename-cancel" class="btn" type="button">Cancel</button>
+        <button id="rename-ok" class="btn primary" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yes/no confirmation -->
+  <div id="confirm" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="confirm-title"></h3>
+      <p id="confirm-text"></p>
+      <div class="modal-buttons">
+        <button id="confirm-cancel" class="btn" type="button">Cancel</button>
+        <button id="confirm-ok" class="btn danger" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finished! -->
+  <div id="done" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Finished!</h3>
+      <p>Every number is colored in.</p>
+      <div class="modal-buttons">
+        <button id="done-stay" class="btn" type="button">Admire It</button>
+        <button id="done-home" class="btn primary" type="button">More Pictures</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="generators.js"></script>
+  <script src="pixelart/animals.js"></script>
+  <script src="pixelart/food.js"></script>
+  <script src="pixelart/nature.js"></script>
+  <script src="pixelart/things.js"></script>
+  <script src="pixelart/holidays.js"></script>
+  <script src="pixelart/places.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
