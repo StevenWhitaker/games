@@ -1,5 +1,5 @@
 /*
- * Connect 4 computer opponent.
+ * Four Fall computer opponent.
  *
  * Loaded two ways:
  *   - as a Web Worker (new Worker('ai.js')) so thinking never freezes the UI;

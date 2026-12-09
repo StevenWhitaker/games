@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Smoke test for app.js without a browser: a minimal fake DOM, then simulated
- * presses on an 800x800 board (7 columns of ~114px). Run:  node connect4/tools/test_app.js
+ * presses on an 800x800 board (7 columns of ~114px). Run:  node fourfall/tools/test_app.js
  * Checks game flow (drops, cancelling, wins, draws, undo, computer, save/resume),
  * not looks: test those in a real browser.
  */
@@ -99,7 +99,7 @@ function bootApp() {
 
 function $(id) { return byId[id]; }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-function saved() { return JSON.parse(store['c4.game.v1'] || 'null'); }
+function saved() { return JSON.parse(store['ff.game.v1'] || 'null'); }
 function status() { return $('status-text').textContent; }
 function shown(id) { return !!byId[id] && !byId[id].cls.has('hidden'); }
 
@@ -228,7 +228,7 @@ var DRAW = [3, 6, 0, 1, 2, 4, 0, 4, 4, 5, 1, 3, 2, 1, 0, 6, 3, 0, 6, 2, 0, 6, 0,
   await wait(700);
 
   // Closed while the computer was to move: it waits for Resume.
-  store['c4.game.v1'] = JSON.stringify({ mode: 'cpu', level: 'easy', human: 1, first: 1, moves: [3], undoCount: 1 });
+  store['ff.game.v1'] = JSON.stringify({ mode: 'cpu', level: 'easy', human: 1, first: 1, moves: [3], undoCount: 1 });
   bootApp();
   await wait(700);
   check('computer waits while the dialog is up', saved().moves, [3]);
@@ -255,7 +255,7 @@ var DRAW = [3, 6, 0, 1, 2, 4, 0, 4, 4, 5, 1, 3, 2, 1, 0, 6, 3, 0, 6, 2, 0, 6, 0,
   bootApp();
   check('a game with no moves reopens on the home screen', shown('home') && !shown('game'), true);
 
-  store['c4.game.v1'] = '{"mode":"nonsense"';
+  store['ff.game.v1'] = '{"mode":"nonsense"';
   bootApp();
   check('a damaged save is ignored', shown('home') && !shown('resume'), true);
 

@@ -2,8 +2,8 @@
  * Service worker: caches the whole app so it works offline.
  * When you change any file, bump CACHE_VERSION so phones pick up the update.
  */
-var CACHE_PREFIX = 'c4-';
-var CACHE_VERSION = CACHE_PREFIX + 'v1.1.0';
+var CACHE_PREFIX = 'ff-';
+var CACHE_VERSION = CACHE_PREFIX + 'v1.0.0';
 var ASSETS = [
   './',
   './index.html',

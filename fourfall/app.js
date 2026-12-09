@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '1.0.0';
   var COLS = 7, ROWS = 6;
   var NAMES = { 1: 'Red', 2: 'Yellow' };
   var LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-  var SAVE_KEY = 'c4.game.v1';
-  var SETTINGS_KEY = 'c4.settings.v1';
+  var SAVE_KEY = 'ff.game.v1';
+  var SETTINGS_KEY = 'ff.settings.v1';
   var MIN_THINK_MS = 450; // so the computer never answers unnaturally fast
 
   function $(id) { return document.getElementById(id); }
@@ -562,7 +562,7 @@
       }).catch(function () {});
       if (window.caches) {
         caches.keys().then(function (keys) {
-          keys.forEach(function (k) { if (k.indexOf('c4-') === 0) caches.delete(k); });
+          keys.forEach(function (k) { if (k.indexOf('ff-') === 0) caches.delete(k); });
         }).catch(function () {});
       }
     } else {

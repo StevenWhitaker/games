@@ -11,7 +11,7 @@ folder and installs as its own home-screen app.
 | `checkers/` | Checkers |
 | `chess/` | Chess |
 | `colorbynumber/` | Color by Number |
-| `connect4/` | Connect 4 |
+| `fourfall/` | Four Fall |
 | `mancala/` | Mancala |
 | `tictactoe/` | Tic-Tac-Toe |
 
@@ -130,7 +130,7 @@ Note: This game was created by AI.
 | `tools/pixel_sets.js` | Loads the pixel art files for the Node tools, in the order index.html lists them |
 | `tools/preview_gen.js` | Renders generated pictures to PNG files (`node colorbynumber/tools/preview_gen.js OUTDIR mandala 1 1-8`) |
 
-## Connect 4
+## Four Fall
 
 Note: This game was created by AI with very little human prompting.
 
@@ -150,8 +150,8 @@ Note: This game was created by AI with very little human prompting.
 | `ai.js` | Computer opponent (runs in a background Web Worker) |
 | `sw.js` | Service worker: caches the game so it works offline |
 | `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
-| `tools/make_icons.py` | Regenerates the icons (`python3 connect4/tools/make_icons.py`) |
-| `tools/test_app.js` | Game-flow test with a simulated page (`node connect4/tools/test_app.js`) |
+| `tools/make_icons.py` | Regenerates the icons (`python3 fourfall/tools/make_icons.py`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node fourfall/tools/test_app.js`) |
 
 ## Mancala
 
@@ -226,8 +226,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Connect 4 uses `c4-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Connect 4 uses `c4.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`).
+2. In its `sw.js`, use a unique cache prefix (Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 

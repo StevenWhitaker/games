@@ -1,6 +1,6 @@
 {
-  "name": "Connect 4",
-  "short_name": "Connect 4",
+  "name": "Four Fall",
+  "short_name": "Four Fall",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
