@@ -17,6 +17,7 @@ folder and installs as its own home-screen app.
 | `fourfall/` | Four Fall |
 | `mancala/` | Mancala |
 | `meltingsnowman/` | Melting Snowman |
+| `snake/` | Snake |
 | `tictactoe/` | Tic-Tac-Toe |
 
 ## Blockfall
@@ -374,6 +375,45 @@ Note: This game was created by AI.
 | `tools/test_engine.js` | Rules, word-list and drawing tests (`node meltingsnowman/tools/test_engine.js`) |
 | `tools/test_app.js` | Game-flow test with a simulated page (`node meltingsnowman/tools/test_app.js`) |
 
+## Snake
+
+Note: This game was created by AI.
+
+- 1 player: steer a snake around a 15-wide, 20-tall board, eating apples to grow one square longer each. The
+  game ends when the snake runs into a wall or itself; filling the whole board (length 300) wins
+- Controls: swipe anywhere below the score bar to turn the snake that way (18 px of finger movement makes a
+  swipe). A swipe starts over from where the finger is, so one drag can make several turns (up, then left)
+  without lifting. Up to 2 turns wait for the next moves, so a quick double swipe makes a U-turn. Turning
+  straight back is ignored. A computer keyboard works too: arrow keys or WASD, P or Escape to pause
+- A new game waits for the first swipe ("Swipe to start"). After a pause, Resume carries straight on the
+  way the snake was going
+- Options on the home screen (kept for next time):
+  - Speed: Slow (a move every 300 ms), Normal (125 ms) or Fast (50 ms). The speed doesn't change during a game
+  - Snake color: red, orange, yellow, green (the default), teal, blue, purple or pink. Each choice shows a
+    little snake drawn just like the one in the game. A red snake gets golden apples instead of red ones
+- Score is the snake's length (it starts at 3). Each speed has its own top-10 high scores, shown on the home
+  screen for the chosen speed, each with a little snake (drawn as in the game) in that game's color; a full board is marked
+  "Full board!". A game where the snake never ate, or a quit game, doesn't count
+- Looks: the board is a soft checkerboard inside a solid wall (square inside corners, so there's plainly no
+  wrap-around and the corner squares are part of the board); the snake is one joined body with a round head
+  whose eyes look the way it's going; the apple (two shoulders, a stem and a leaf) pulses gently. A crash flashes the snake (with X eyes) before Game Over; a full
+  board shines before "You Win!"
+- Pause button. Leaving the app pauses too. Quit Game (on the pause panel) asks for confirmation only once
+  an apple has been eaten
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows a
+  "Resume game?" prompt (Resume carries straight on, or New Game); a finished game, or one where the snake never moved, is not
+  kept, so the app opens on the home screen
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app (drawing, swipes, options, pause, high scores) |
+| `engine.js` | Rules: moving, turning, eating, growing, crashing, winning |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.js` | Regenerates the icons (`node snake/tools/make_icons.js`) |
+| `tools/test_engine.js` | Rules tests (`node snake/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node snake/tools/test_app.js`) |
+
 ## Tic-Tac-Toe
 
 Note: This game was created by AI.
@@ -406,8 +446,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Blockfall uses `bf-`, Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`, Color Land `cl-`, Melting Snowman `ms-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Blockfall uses `bf.`, Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`, Color Land `cl.`, Melting Snowman `ms.`).
+2. In its `sw.js`, use a unique cache prefix (Blockfall uses `bf-`, Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`, Color Land `cl-`, Melting Snowman `ms-`, Codebreaker `cb-`, Snake `sn-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Blockfall uses `bf.`, Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`, Color Land `cl.`, Melting Snowman `ms.`, Codebreaker `cb.`, Snake `sn.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 
