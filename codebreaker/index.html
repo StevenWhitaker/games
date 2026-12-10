@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Codebreaker</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Codebreaker">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#eaf1fb">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home screen -->
+  <section id="home" class="screen">
+    <div class="home-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Codebreaker</h1>
+      <p class="tagline">Crack the secret color code!</p>
+
+      <div class="card">
+        <div class="label">Slots</div>
+        <div class="seg" id="seg-slots">
+          <button type="button" data-value="4">4</button>
+          <button type="button" data-value="5">5</button>
+          <button type="button" data-value="6">6</button>
+        </div>
+        <div class="label">Difficulty</div>
+        <div class="seg" id="seg-level">
+          <button type="button" data-value="easy">Easy</button>
+          <button type="button" data-value="hard">Hard</button>
+        </div>
+        <p class="hint left" id="level-desc"></p>
+      </div>
+
+      <div class="card">
+        <h2>1 Player</h2>
+        <p class="hint">The computer picks a secret code for you to crack.</p>
+        <button id="btn-1p" class="btn primary big" type="button">Play</button>
+      </div>
+
+      <div class="card">
+        <h2>2 Players</h2>
+        <p class="hint">One player picks a secret code, the other cracks it.</p>
+        <button id="btn-2p" class="btn primary big" type="button">Pick a Code</button>
+      </div>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- 2 players: picking the secret code -->
+  <section id="setup" class="screen hidden">
+    <header class="bar">
+      <button id="setup-back" class="btn small" type="button">Back</button>
+      <span id="setup-info" class="game-info"></span>
+    </header>
+    <div class="setup-inner">
+      <h2>Pick a secret code</h2>
+      <p class="hint">Don't let the guesser see! Drag colors into the slots. Colors can repeat.</p>
+      <div class="setup-code">
+        <div id="setup-row" class="code-row"></div>
+        <button id="setup-eye" class="btn small" type="button">Show</button>
+      </div>
+      <div id="setup-palette" class="palette"></div>
+      <div class="action-row">
+        <button id="setup-clear" class="btn big" type="button">Clear</button>
+        <button id="setup-go" class="btn primary big" type="button">Start Guessing</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game" class="screen hidden">
+    <header class="bar">
+      <button id="btn-quit" class="btn small" type="button">Quit Game</button>
+      <span id="game-info" class="game-info"></span>
+    </header>
+
+    <div id="board" class="board">
+      <div class="secret-row">
+        <div id="secret" class="secret"></div>
+      </div>
+      <div id="rows" class="rows"></div>
+    </div>
+    <div id="legend" class="legend"></div>
+
+    <div class="bottom">
+      <div id="controls" class="controls">
+        <div id="palette" class="palette"></div>
+        <div class="action-row">
+          <button id="btn-clear" class="btn big" type="button">Clear</button>
+          <button id="btn-check" class="btn primary big" type="button">Check</button>
+        </div>
+      </div>
+      <div id="result" class="result hidden">
+        <div id="result-text" class="result-text"></div>
+        <div id="result-sub" class="result-sub"></div>
+        <div class="action-row">
+          <button id="btn-home" class="btn big" type="button">Home</button>
+          <button id="btn-again" class="btn primary big" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The peg being dragged -->
+  <div id="ghost" class="ghost hidden" aria-hidden="true"></div>
+
+  <!-- Shown when the app reopens with a game in progress; the game shows behind it. -->
+  <div id="resume" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Resume game?</h3>
+      <p>This game wasn't finished.</p>
+      <div class="modal-buttons">
+        <button id="resume-new" class="btn" type="button">New Game</button>
+        <button id="resume-ok" class="btn primary" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation dialog -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Quit game?</h3>
+      <p>The current game will be lost.</p>
+      <div class="modal-buttons">
+        <button id="modal-cancel" class="btn" type="button">Cancel</button>
+        <button id="modal-ok" class="btn danger" type="button">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -11,6 +11,7 @@ folder and installs as its own home-screen app.
 | `blockfall/` | Blockfall |
 | `checkers/` | Checkers |
 | `chess/` | Chess |
+| `codebreaker/` | Codebreaker |
 | `colorbynumber/` | Color by Number |
 | `colorland/` | Color Land |
 | `fourfall/` | Four Fall |
@@ -124,6 +125,47 @@ Note: This game was created by AI.
 | `tools/test_engine.js` | Rules tests (`node chess/tools/test_engine.js`) |
 | `tools/test_app.js` | Game-flow test with a simulated page (`node chess/tools/test_app.js`) |
 | `tools/match.js` | Plays the levels against each other (`node chess/tools/match.js`) |
+
+## Codebreaker
+
+Note: This game was created by AI.
+
+- Crack a secret code of colored pegs. Six colors (red, orange, yellow, green, blue, purple), each with its own
+  symbol (dot, triangle, square, diamond, star, plus) so they can be told apart without seeing color.
+  Colors can repeat in the code; there are no blank slots
+- Options on the home screen (kept for next time): 4, 5 or 6 slots, and Easy or Hard, with a description of each:
+  - Easy: 10 guesses. Each peg of a guess gets its own mark on its corner: black for the right color in the
+    right spot, white for the right color in the wrong spot, none for no match
+  - Hard: 12 guesses. The marks (black, then white) sit together in a box beside the guess, so you know how
+    many are right but not which ones
+  - Repeated colors: each peg of the code earns one mark at most. Right spots are marked first, then right
+    colors in the wrong spot from left to right until that color runs out
+- 1 player: the computer picks the code. 2 players: one player drags in a secret code (hidden as it's placed,
+  with a Show button), then hands the phone over
+- Drag a color from the palette into a slot of the current row (a near miss lands in the nearest slot; dropping
+  on a filled slot replaces it). Drag a placed peg to another slot to move it (swapping with any peg there), or
+  off the row (or tap it) to take it out. Tapping a color fills the first empty slot. Clear empties the row; Check scores it
+  once every slot is filled. A computer keyboard works too: 1-6 add a color, Backspace, Enter
+- The board shows every guess with its marks, the first guess at the bottom. The code sits behind a shield at
+  the top and is revealed when the game ends, won or lost
+- The pegs are sized to the screen's width (up to 52 px, and small enough that the six colors to pick from, the
+  same size, fit across); when the rows are taller than the screen, the guesses
+  scroll (the code stays put) and the row being filled in is scrolled into view after each guess
+- No scores or stats
+- Quit Game asks for confirmation once a guess has been checked
+- A game in progress is saved automatically (including a half-filled row). If the app is closed mid-game,
+  reopening it shows the game with a "Resume game?" prompt (Resume or New Game); a finished game, or one with no
+  guesses yet, is not kept, so the app opens on the home screen
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app (board, dragging pegs, 2-player code entry) |
+| `engine.js` | Rules: codes, scoring guesses, winning and losing |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.js` | Regenerates the icons (`node codebreaker/tools/make_icons.js`) |
+| `tools/test_engine.js` | Rules tests (`node codebreaker/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node codebreaker/tools/test_app.js`) |
 
 ## Color by Number
 
