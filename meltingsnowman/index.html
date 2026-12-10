@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Melting Snowman</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Snowman">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#eaf1fb">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home screen -->
+  <section id="home" class="screen">
+    <div class="home-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Melting Snowman</h1>
+      <p class="tagline">Guess the word before the snowman melts!</p>
+
+      <div class="card">
+        <h2>1 Player</h2>
+        <div class="label">Difficulty <span class="label-note">(one or more)</span></div>
+        <div class="chips" id="seg-level">
+          <button class="chip" type="button" data-value="easy">Easy</button>
+          <button class="chip" type="button" data-value="medium">Medium</button>
+          <button class="chip" type="button" data-value="hard">Hard</button>
+        </div>
+        <div class="label-row">
+          <div class="label">Categories</div>
+          <button id="cat-all" class="link" type="button">Deselect All</button>
+        </div>
+        <div id="cat-chips" class="chips"></div>
+        <p class="hint" id="stats"></p>
+        <button id="btn-1p" class="btn primary big" type="button">Play</button>
+      </div>
+
+      <div class="card">
+        <h2>2 Players</h2>
+        <p class="hint">One player picks a secret word, the other guesses it.</p>
+        <button id="btn-2p" class="btn primary big" type="button">Pick a Word</button>
+      </div>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- 2 players: typing the secret word -->
+  <section id="setup" class="screen hidden">
+    <header class="bar">
+      <button id="setup-back" class="btn small" type="button">Back</button>
+    </header>
+    <div class="setup-inner">
+      <h2>Pick a secret word</h2>
+      <p class="hint">Don't let the guesser see! A word or a short phrase: at least 2 letters, up to 30
+        characters in all and 16 letters in any one word. Only letters, spaces, hyphens (-) and apostrophes (').</p>
+      <div class="field">
+        <input id="word-input" class="input masked" type="text" maxlength="30" autocomplete="off"
+               autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Secret word"
+               enterkeyhint="go" aria-label="Secret word">
+        <button id="word-eye" class="eye" type="button" aria-label="Show the word">Show</button>
+      </div>
+      <input id="hint-input" class="input" type="text" maxlength="24" autocomplete="off" autocorrect="off"
+             spellcheck="false" placeholder="Hint (optional), e.g. Fruit" enterkeyhint="go" aria-label="Hint">
+      <p id="setup-error" class="error"></p>
+      <button id="setup-go" class="btn primary big" type="button">Start Guessing</button>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game" class="screen hidden">
+    <header class="bar">
+      <button id="btn-quit" class="btn small" type="button">Quit Game</button>
+      <span id="game-info" class="game-info"></span>
+    </header>
+
+    <div class="scene-wrap">
+      <svg id="scene" viewBox="0 0 300 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <div id="flakes" aria-hidden="true"></div>
+    </div>
+
+    <div id="word" class="word" aria-live="polite"></div>
+    <div class="misses"><span id="miss-icons"></span><span id="miss-text"></span></div>
+
+    <div class="bottom">
+      <div id="keys" class="keys"></div>
+      <div id="result" class="result hidden">
+        <div id="result-text" class="result-text"></div>
+        <div id="result-sub" class="result-sub"></div>
+        <div class="result-buttons">
+          <button id="btn-home" class="btn big" type="button">Home</button>
+          <button id="btn-again" class="btn primary big" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shown when the app reopens with a game in progress; the game shows behind it. -->
+  <div id="resume" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Resume game?</h3>
+      <p>This game wasn't finished.</p>
+      <div class="modal-buttons">
+        <button id="resume-new" class="btn" type="button">New Game</button>
+        <button id="resume-ok" class="btn primary" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation dialog -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Quit game?</h3>
+      <p>The current game will be lost.</p>
+      <div class="modal-buttons">
+        <button id="modal-cancel" class="btn" type="button">Cancel</button>
+        <button id="modal-ok" class="btn danger" type="button">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="words.js"></script>
+  <script src="snowman.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

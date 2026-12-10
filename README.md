@@ -15,6 +15,7 @@ folder and installs as its own home-screen app.
 | `colorland/` | Color Land |
 | `fourfall/` | Four Fall |
 | `mancala/` | Mancala |
+| `meltingsnowman/` | Melting Snowman |
 | `tictactoe/` | Tic-Tac-Toe |
 
 ## Blockfall
@@ -281,6 +282,56 @@ Note: This game was created by AI.
 | `tools/test_app.js` | Game-flow test with a simulated page (`node mancala/tools/test_app.js`) |
 | `tools/match.js` | Plays the levels against each other (`node mancala/tools/match.js`) |
 
+## Melting Snowman
+
+Note: This game was created by AI.
+
+- A word-guessing game: guess the hidden word one letter at a time before the snowman melts.
+  7 wrong guesses and it's gone
+- 1 player: the computer picks a word. Choose which difficulties (Easy / Medium / Hard; Easy to start) and which
+  categories (all to start) to use: tap each one on or off, or use Select All / Deselect All for the categories.
+  At least one of each is needed to play:
+  Animals, Food & Drink, Around the House, Nature, Sports & Games, Jobs, School, Things That Go, Clothing,
+  Spring, Summer, Fall, Winter, Music (664 words and short phrases). Easy words are everyday words with
+  common letters; Hard ones are short or use rare letters (J, Q, X, Z...). The word's category and difficulty are
+  shown while you play. A word isn't repeated until every word for those difficulties and categories has been played
+- 2 players: one player types a secret word or short phrase and an optional hint, then hands the phone over.
+  The word needs at least 2 letters, up to 30 characters in all and 16 letters in any one word, using only
+  letters, spaces, hyphens and apostrophes (these limits are shown on the screen). It's hidden as it's typed,
+  with a Show button
+- Tap the letters on the on-screen keyboard (a computer keyboard works too): right letters turn green and
+  fill in every place they appear, wrong ones are greyed and crossed out. Spaces, hyphens and apostrophes
+  are shown from the start
+- Each wrong guess melts the snowman more: the sun comes up, the sky warms, it shrinks, sags and drips into a
+  growing puddle, the snow on the trees melts and grass shows through. Its things fall off one by one: an arm
+  (2nd wrong guess), the hat (3rd), the other arm (4th), the carrot nose (5th), the scarf (6th), and on the 7th
+  it's only a puddle with its coal eyes, mouth and buttons. Its smile turns to a frown as it melts.
+  The row of 7 snowflakes under the word counts the wrong guesses left: each wrong guess melts one into a
+  flat little puddle, from the left
+- Win: the sun goes down, it snows, and the snowman hops and waves whatever arms it still has.
+  Lose: the missing letters are shown in red
+- 1-player stats on the home screen: today's wins out of games played (starts over each day), and the current
+  and best winning streaks. Quitting a game after at least one guess counts as a loss (also choosing New Game
+  when asked to resume one); quitting before any guess doesn't count
+- Quit Game asks for confirmation mid-game
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows the game
+  with a "Resume game?" prompt (Resume or New Game); a finished game, or one with no guesses yet, is not
+  kept, so the app opens on the home screen
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app (screens, keyboard, animation, stats) |
+| `engine.js` | Rules: checking typed-in words, guesses, winning and losing, picking words |
+| `words.js` | The built-in words, by category and level |
+| `snowman.js` | Draws the snowman scene for any amount of melting, as shapes the app turns into SVG |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.js` | Regenerates the icons from the game's own drawing (`node meltingsnowman/tools/make_icons.js`) |
+| `tools/preview.js` | Renders every melting stage (and a win) to PNG files to check by eye (`node meltingsnowman/tools/preview.js OUTDIR`) |
+| `tools/raster.js` | The small rasterizer the two tools above use (no browser needed) |
+| `tools/test_engine.js` | Rules, word-list and drawing tests (`node meltingsnowman/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node meltingsnowman/tools/test_app.js`) |
+
 ## Tic-Tac-Toe
 
 Note: This game was created by AI.
@@ -313,8 +364,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Blockfall uses `bf-`, Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`, Color Land `cl-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Blockfall uses `bf.`, Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`, Color Land `cl.`).
+2. In its `sw.js`, use a unique cache prefix (Blockfall uses `bf-`, Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`, Color Land `cl-`, Melting Snowman `ms-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Blockfall uses `bf.`, Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`, Color Land `cl.`, Melting Snowman `ms.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 
