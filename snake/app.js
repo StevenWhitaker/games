@@ -1,13 +1,15 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.1.0';
   var E = window.SNEngine;
   var SAVE_KEY = 'sn.game.v1';
   var SCORES_KEY = 'sn.scores.v1';
   var PREFS_KEY = 'sn.prefs.v1';
   var MAX_SCORES = 10;
   var SWIPE_PX = 18;       // px a finger moves before it counts as a swipe
+  var BOARD_TOP = 4;       // px from the top of the play area to the board (keep in step with #play's padding-top)
+  var THUMB_ROOM = 170;    // px always left free under the board for swiping
   var CRASH_MS = 900;      // the crash flashes this long before the Game Over panel
   var WIN_MS = 1200;       // the full board shines this long before the panel
 
@@ -271,8 +273,10 @@
   function layout() {
     var r = el.play.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    // Room for the grid and its walls (each wall about 0.3 of a cell).
-    var cell = Math.floor(Math.min((r.width - 16) / (E.COLS + 0.6), (r.height - 16) / (E.ROWS + 0.6)));
+    // The board sits at the top; below it stays free for the thumb. Room for
+    // the grid and its walls (each wall about 0.3 of a cell).
+    var cell = Math.floor(Math.min((r.width - 16) / (E.COLS + 0.6),
+      (r.height - BOARD_TOP - THUMB_ROOM) / (E.ROWS + 0.6)));
     cell = Math.max(8, cell);
     var dpr = window.devicePixelRatio || 1;
     if (cell === boardLayout.cell && dpr === boardLayout.dpr) return;
@@ -283,6 +287,9 @@
     el.board.style.height = h + 'px';
     el.board.width = Math.round(w * dpr);
     el.board.height = Math.round(h * dpr);
+    // Panels sit over the middle of the board, the hint over its upper part.
+    el.pausePanel.style.top = el.overPanel.style.top = (BOARD_TOP + h / 2) + 'px';
+    el.hint.style.top = (BOARD_TOP + h * 0.3) + 'px';
   }
 
   function shade(hex, amt) {

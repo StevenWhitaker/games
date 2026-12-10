@@ -212,12 +212,13 @@ h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.5px; color: #fff; }
   min-height: 0;
 }
 
+/* The board sits at the top (just under the bar); the space below is for the thumb. */
 #play {
-  padding-bottom: 8px;
+  padding-top: 4px;     /* keep in step with BOARD_TOP in app.js */
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   touch-action: none;
 }

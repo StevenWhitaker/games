@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
 
-  var COLS = 15, ROWS = 20;
+  var COLS = 15, ROWS = 16;
   var MAX_LENGTH = COLS * ROWS;   // a snake this long fills the whole board
   var START_LEN = 3;
   var MAX_QUEUE = 2;              // turns that can wait for the next moves

@@ -34,29 +34,29 @@ function onSnake(g, c) { return g.snake.some(function (s) { return s[0] === c[0]
 
 // ----- a new game -----
 var g = E.create({ speed: 'fast', color: 'blue', rand: seeded(2) });
-check('board is 15 x 20', [E.COLS, E.ROWS, E.MAX_LENGTH], [15, 20, 300]);
+check('board is 15 x 16', [E.COLS, E.ROWS, E.MAX_LENGTH], [15, 16, 240]);
 check('starts 3 long, facing up, waiting', [g.snake.length, g.dir, g.started], [3, 'up', false]);
 check('keeps the speed and color', [g.speed, g.color], ['fast', 'blue']);
 check('an unknown speed means normal', E.create({ speed: 'warp' }).speed, 'normal');
 check('food is on the board, off the snake', !!g.food && !onSnake(g, g.food), true);
 check('score is the length', E.score(g), 3);
-check('waiting: time passes, nothing moves', (E.tick(g, 5000), [g.snake[0], g.moves]), [[7, 12], 0]);
+check('waiting: time passes, nothing moves', (E.tick(g, 5000), [g.snake[0], g.moves]), [[7, 9], 0]);
 
 // ----- starting -----
 check('swiping back into the neck does not start it', [E.turn(g, 'down'), g.started], [false, false]);
 check('a sideways swipe starts it', [E.turn(g, 'left'), g.started], [true, true]);
 E.tick(g, 1);
-check('...and it moves that way at once', [g.snake[0], g.dir, g.moves], [[6, 12], 'left', 1]);
+check('...and it moves that way at once', [g.snake[0], g.dir, g.moves], [[6, 9], 'left', 1]);
 E.tick(g, E.SPEEDS.fast - 2);
 check('the next move waits a full step', g.moves, 1);
 E.tick(g, 1);
-check('...then comes', [g.snake[0], g.moves], [[5, 12], 2]);
-check('the body follows', g.snake, [[5, 12], [6, 12], [7, 12]]);
+check('...then comes', [g.snake[0], g.moves], [[5, 9], 2]);
+check('the body follows', g.snake, [[5, 9], [6, 9], [7, 9]]);
 
 var h = E.create({ rand: seeded(3) });
 E.turn(h, 'up');
 E.tick(h, 1);
-check('swiping the way it faces starts it straight on', h.snake[0], [7, 11]);
+check('swiping the way it faces starts it straight on', h.snake[0], [7, 8]);
 
 // ----- turning -----
 g = gameWith([[5, 5], [5, 6], [5, 7]], 'up', [0, 0]);
@@ -83,9 +83,9 @@ g = gameWith([[0, 3], [1, 3], [2, 3]], 'left', [9, 9]);
 check('into a wall', [E.step(g), g.over, g.won, g.crash], ['over', true, false, { x: -1, y: 3, what: 'wall' }]);
 check('the snake stays where it was', g.snake[0], [0, 3]);
 check('no moves after a crash', (g.started = true, E.tick(g, 1000)), []);
-g = gameWith([[14, 19], [13, 19], [12, 19]], 'right', [0, 0]);
+g = gameWith([[14, 15], [13, 15], [12, 15]], 'right', [0, 0]);
 check('into the bottom-right walls', E.step(g), 'over');
-g = gameWith([[5, 19], [5, 18]], 'down', [0, 0]);
+g = gameWith([[5, 15], [5, 14]], 'down', [0, 0]);
 check('off the bottom', E.step(g), 'over');
 
 // A 2x3 loop: the head (2,5) beside its own body.
@@ -115,7 +115,7 @@ var wdir = last[0] > almost[0][0] ? 'right' : 'left';
 g = gameWith(almost, wdir, last);
 check('a snake one short of full', g.snake.length, E.MAX_LENGTH - 1);
 check('placeFood finds the only empty cell', E.placeFood(g), last);
-check('eating the last apple wins', [E.step(g), g.over, g.won, g.food, E.score(g)], ['win', true, true, null, 300]);
+check('eating the last apple wins', [E.step(g), g.over, g.won, g.food, E.score(g)], ['win', true, true, null, 240]);
 
 // ----- food is spread over all the empty cells -----
 var counts = {};

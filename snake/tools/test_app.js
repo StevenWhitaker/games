@@ -180,7 +180,7 @@ Math.random = function () { return 0.999999; };
   run(16);
   pause();
   var s = saved();
-  check('it moved right at once', [s.snake[0], s.dir, s.moves], [[8, 12], 'right', 1]);
+  check('it moved right at once', [s.snake[0], s.dir, s.moves], [[8, 9], 'right', 1]);
   run(2000);
   check('nothing moves while paused', saved().moves, 1);
   resume();
@@ -188,7 +188,7 @@ Math.random = function () { return 0.999999; };
   run(200);
   pause();
   s = saved();
-  check('...and it carries on the same way', [s.snake[0][0] > 8, s.snake[0][1], s.dir], [true, 12, 'right']);
+  check('...and it carries on the same way', [s.snake[0][0] > 8, s.snake[0][1], s.dir], [true, 9, 'right']);
   resume();
 
   // One drag that turns twice without lifting: up, then left.
@@ -249,23 +249,23 @@ Math.random = function () { return 0.999999; };
 
   // ----- filling the board -----
   var path = [];
-  for (var y = 0; y < 20; y++) for (var i = 0; i < 15; i++) path.push([y % 2 ? 14 - i : i, y]);
+  for (var y = 0; y < 16; y++) for (var i = 0; i < 15; i++) path.push([y % 2 ? 14 - i : i, y]);
   var last = path.pop();
   store['sn.game.v1'] = JSON.stringify({ speed: 'normal', color: 'pink', snake: path.slice().reverse(), dir: 'left',
     food: last, moves: 500, over: false, won: false, crash: null });
   bootApp();
   $('resume-ok').dispatch('click');
   run(150);
-  check('eating the last apple fills the board', text('stat-length'), '300');
+  check('eating the last apple fills the board', text('stat-length'), '240');
   run(500);
   check('the win shines before the panel', shown('over-panel'), false);
   run(1000);
-  check('You Win!', [shown('over-panel'), text('over-title'), $('over-title').cls.has('win'), text('final-score')], [true, 'You Win!', true, '300']);
-  check('...says it is a full board', text('final-sub'), 'Full board! The snake filled all 300 squares.');
+  check('You Win!', [shown('over-panel'), text('over-title'), $('over-title').cls.has('win'), text('final-score')], [true, 'You Win!', true, '240']);
+  check('...says it is a full board', text('final-sub'), 'Full board! The snake filled all 240 squares.');
   $('btn-home').dispatch('click');
   li = $('scores').children;
   check('the high scores mark a full board', [li[0].children[1].textContent, li[0].children[2].className, li[0].children[2].textContent],
-    ['300', 's-full', 'Full board!']);
+    ['240', 's-full', 'Full board!']);
   check('...with the pink snake', li[0].children[0].getAttribute('data-color'), 'pink');
 
   // ----- quitting -----
@@ -277,7 +277,7 @@ Math.random = function () { return 0.999999; };
   check('Quit before any apple goes straight home', [shown('modal'), shown('home'), saved()], [false, true, null]);
 
   store['sn.game.v1'] = JSON.stringify({ speed: 'normal', color: 'pink', snake: [[5, 5], [5, 6], [5, 7], [5, 8]], dir: 'up',
-    food: [14, 19], moves: 9, over: false, won: false, crash: null });
+    food: [14, 15], moves: 9, over: false, won: false, crash: null });
   bootApp();
   $('resume-ok').dispatch('click');
   pause();
@@ -302,7 +302,7 @@ Math.random = function () { return 0.999999; };
   $('resume-new').dispatch('click');
   check('New Game on the resume sheet goes home and drops it', [shown('home'), saved()], [true, null]);
 
-  store['sn.game.v1'] = JSON.stringify({ speed: 'normal', color: 'pink', snake: [[7, 12], [7, 13], [7, 14]], dir: 'up',
+  store['sn.game.v1'] = JSON.stringify({ speed: 'normal', color: 'pink', snake: [[7, 9], [7, 10], [7, 11]], dir: 'up',
     food: [1, 1], moves: 0, over: false, won: false, crash: null });
   bootApp();
   check('a game that never moved opens on the home screen', [shown('home'), shown('resume'), saved()], [true, false, null]);

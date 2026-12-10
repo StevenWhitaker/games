@@ -379,8 +379,10 @@ Note: This game was created by AI.
 
 Note: This game was created by AI.
 
-- 1 player: steer a snake around a 15-wide, 20-tall board, eating apples to grow one square longer each. The
-  game ends when the snake runs into a wall or itself; filling the whole board (length 300) wins
+- 1 player: steer a snake around a 15-wide, 16-tall board, eating apples to grow one square longer each. The
+  game ends when the snake runs into a wall or itself; filling the whole board (length 240) wins
+- The board sits at the top, just under the score bar, leaving at least 170 px below it free for the
+  thumb, so a finger swiping there doesn't cover the board
 - Controls: swipe anywhere below the score bar to turn the snake that way (18 px of finger movement makes a
   swipe). A swipe starts over from where the finger is, so one drag can make several turns (up, then left)
   without lifting. Up to 2 turns wait for the next moves, so a quick double swipe makes a U-turn. Turning
