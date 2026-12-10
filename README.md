@@ -12,6 +12,7 @@ folder and installs as its own home-screen app.
 | `checkers/` | Checkers |
 | `chess/` | Chess |
 | `colorbynumber/` | Color by Number |
+| `colorland/` | Color Land |
 | `fourfall/` | Four Fall |
 | `mancala/` | Mancala |
 | `tictactoe/` | Tic-Tac-Toe |
@@ -171,6 +172,51 @@ Note: This game was created by AI.
 | `tools/pixel_sets.js` | Loads the pixel art files for the Node tools, in the order index.html lists them |
 | `tools/preview_gen.js` | Renders generated pictures to PNG files (`node colorbynumber/tools/preview_gen.js OUTDIR mandala 1 1-8`) |
 
+## Color Land
+
+Note: This game was created by AI.
+
+- A color race: 2–4 players passing the phone, or 1 player vs the computer.
+  Each player picks one of 10 animals (in turn order); against the computer it gets another animal. Players
+  take turns in the order picked. With only people, a random player starts each game (including Play Again);
+  against the computer you always go first
+- The board is a tall winding path through six areas (strawberries, pumpkins, sunflowers, pine forest,
+  seaside, grape hill) up to the star under the rainbow. It scrolls, and follows whoever's turn it is.
+  The colors cycle red, orange, yellow, green, blue, purple along the path, and each color also has its
+  own white shape (heart, circle, star, leaf, drop, diamond) on the squares and the cards, so it can be
+  played by someone color-blind
+- Tap the deck to draw. One color: the next square of that color. Two: the second one. A picture card
+  (one per area): straight to that picture, forward or back. If no square of that color is left, the
+  card goes to the star. 60 cards: 7 singles and 2 doubles per color, plus 6 pictures, reshuffled when they run out
+- You move your animal yourself: drag it, or tap the square it should go to. A wrong square wiggles; after
+  2 misses the rest of the board dims and the right square gets a pulsing gold ring and a bouncing 👇. Tapping your own pawn is never a miss
+- Land on the bottom of a rainbow bridge (there are 2) to climb up to the row above. Land on a snail
+  (there are 3) and you're stuck until you draw one of that snail's two colors, shown on a sign under its
+  square (each snail has a different pair; between them they use every color once). A stuck player still
+  draws each turn: another color or a picture card gets a ✕ and the turn passes (except that with
+  **No going back** on, a picture behind you is thrown away and you draw again, as usual); one of the two colors frees
+  you and you move as that card says. While you're stuck, your turn shows the two colors you need, and so
+  does the empty card space
+- **No going back** (home screen, on by default): a picture card that points behind you is thrown away and you draw again
+- The computer draws and moves by itself, with short pauses so it can be followed
+- Each turn starts with a big picture of whose animal it is; the strip at the top shows everyone (tap one to
+  scroll to it), with 🤖 for the computer and 🐌 for anyone stuck on a snail
+- The winner gets a celebration screen (confetti, crown, dancing animal, "Winner!"), with Play Again (same players) and Home
+- A game in progress is saved automatically. If the app is closed mid-game, reopening it shows the board
+  with a "Resume game?" prompt (Resume or New Game); a finished game is not kept, so the app opens
+  on the home screen
+- The animals, pictures and decorations are the phone's emoji
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app (board drawing, turns, tapping and dragging, celebration) |
+| `engine.js` | Rules and board layout: the path, bridges, snails, cards, turns, checking saved games |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.py` | Regenerates the icons (`python3 colorland/tools/make_icons.py`) |
+| `tools/test_engine.js` | Rules tests, plus 2000 simulated games (`node colorland/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node colorland/tools/test_app.js`) |
+
 ## Four Fall
 
 Note: This game was created by AI with very little human prompting.
@@ -267,8 +313,8 @@ Each game shares the site's storage with the others, so keep them apart:
 
 1. Put the game in its own folder (e.g. `backgammon/`) with its own `index.html`, `manifest.webmanifest`
    (`start_url` and `scope` set to `"./"`), icons and `sw.js`. Use only relative paths.
-2. In its `sw.js`, use a unique cache prefix (Blockfall uses `bf-`, Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`) and delete only caches with that prefix.
-3. Prefix its `localStorage` keys (Blockfall uses `bf.`, Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`).
+2. In its `sw.js`, use a unique cache prefix (Blockfall uses `bf-`, Four Fall uses `ff-`, Chess `ch-`, Tic-Tac-Toe `ttt-`, Checkers `ck-`, Mancala `mc-`, Color by Number `cbn-`, Color Land `cl-`) and delete only caches with that prefix.
+3. Prefix its `localStorage` keys (Blockfall uses `bf.`, Four Fall uses `ff.`, Chess `ch.`, Tic-Tac-Toe `ttt.`, Checkers `ck.`, Mancala `mc.`, Color by Number `cbn.`, Color Land `cl.`).
 4. Add a link to it in the top-level `index.html`. Never give the top-level page a service worker:
    it would take over every game's folder.
 

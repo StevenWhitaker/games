@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Color Land</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Color Land">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#fdf6ec">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home screen -->
+  <section id="home" class="screen">
+    <div class="home-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Color Land</h1>
+
+      <div class="card">
+        <div class="label">Players</div>
+        <div class="seg" id="seg-players">
+          <button type="button" data-value="cpu" class="wide">vs Computer</button>
+          <button type="button" data-value="2">2</button>
+          <button type="button" data-value="3">3</button>
+          <button type="button" data-value="4">4</button>
+        </div>
+        <div class="label" id="pick-label">Animals</div>
+        <div class="animals" id="animals"></div>
+        <p class="hint" id="pick-hint"></p>
+        <label class="toggle">
+          <input type="checkbox" id="opt-noback">
+          <span class="switch" aria-hidden="true"></span>
+          <span class="toggle-text"><strong>No going back</strong><span id="noback-text">Picture cards never send anyone backward</span></span>
+        </label>
+        <button id="btn-play" class="btn primary big" type="button">Play</button>
+      </div>
+
+      <div class="card how">
+        <h2>How to play</h2>
+        <p>Tap the deck to draw a card. Then move your animal yourself: drag it, or tap the square
+          it should go to. One color means the next square of that color; two colors means the
+          second one. A picture card goes straight to that picture.</p>
+        <p>Land on the bottom of a rainbow bridge to climb it. Land on a snail and you're stuck until you draw one of the two colors on its sign.
+          First to the star at the top wins.</p>
+      </div>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game" class="screen hidden">
+    <header class="bar">
+      <button id="btn-quit" class="btn small" type="button" aria-label="Quit game">&#x2715;</button>
+      <div id="strip" class="strip"></div>
+    </header>
+
+    <div id="board" class="board">
+      <svg id="board-svg" xmlns="http://www.w3.org/2000/svg">
+        <g id="art"></g>
+        <g id="fx"></g>
+        <g id="pawns"></g>
+      </svg>
+    </div>
+
+    <div class="tray">
+      <div id="tray-animal" class="tray-animal"></div>
+      <div id="card" class="play-card empty"></div>
+      <button id="deck" class="deck" type="button" aria-label="Draw a card">
+        <span class="deck-back"></span><span class="deck-back"></span><span class="deck-back top"></span>
+        <span class="deck-hand" aria-hidden="true">&#x1F446;</span>
+      </button>
+    </div>
+
+    <!-- Whose turn it is: flashes up at the start of each turn -->
+    <div id="banner" class="banner hidden" aria-hidden="true">
+      <div class="banner-animal" id="banner-animal"></div>
+      <div class="banner-extra" id="banner-extra"></div>
+    </div>
+
+    <!-- Celebration -->
+    <div id="win" class="win hidden">
+      <div id="confetti" class="confetti" aria-hidden="true"></div>
+      <div class="win-box">
+        <div class="win-crown" aria-hidden="true">&#x1F451;</div>
+        <div class="win-animal" id="win-animal"></div>
+        <div class="win-text" id="win-text">Winner!</div>
+        <button id="btn-again" class="btn primary big" type="button">Play Again</button>
+        <button id="btn-home" class="btn big" type="button">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shown when the app reopens with a game in progress; the board shows behind it. -->
+  <div id="resume" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Resume game?</h3>
+      <p>This game wasn't finished.</p>
+      <div class="modal-buttons">
+        <button id="resume-new" class="btn" type="button">New Game</button>
+        <button id="resume-ok" class="btn primary" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation dialog -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Quit game?</h3>
+      <p>The current game will be lost.</p>
+      <div class="modal-buttons">
+        <button id="modal-cancel" class="btn" type="button">Cancel</button>
+        <button id="modal-ok" class="btn danger" type="button">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
