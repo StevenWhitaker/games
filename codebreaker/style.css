@@ -305,7 +305,6 @@ h1 { margin: 0; font-size: 32px; letter-spacing: -0.5px; color: var(--blue-dark)
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  overflow-anchor: none; /* the game decides where the rows scroll to (app.js render) */
   scrollbar-width: none;
 }
 .rows::-webkit-scrollbar { display: none; }

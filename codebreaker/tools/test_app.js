@@ -174,7 +174,7 @@ seg('seg-slots', '5');
 check('options saved', JSON.parse(store['cb.settings.v1']), { slots: 5, level: 'hard' });
 bootApp();
 check('options kept after reopening', [$('seg-slots').children[1].cls.has('active'), $('seg-level').children[1].cls.has('active')], [true, true]);
-check('version shown', $('version').textContent, 'v1.0.1');
+check('version shown', $('version').textContent, 'v1.0.0');
 check('a palette of six', [$('palette').children.length, $('setup-palette').children.length], [6, 6]);
 check('each color has its symbol', $('palette').children.every(function (p) { return /<svg/.test(p.innerHTML); }), true);
 
@@ -260,21 +260,6 @@ tapColor($('palette'), R);
 check('no placing pegs after the end', saved().current, [null, null, null, null]);
 bootApp();
 check('a finished game is not reopened', $('game').cls.has('hidden'), true);
-
-// ----- Winning on the 8th guess: the winning row is scrolled to -----
-seg('seg-level', 'easy');
-$('btn-1p').click();
-setCode([R, B, G, Y]);
-store['cb.game.v1'] = JSON.stringify(Object.assign(saved(), { guesses: [[P, P, P, P]] }));
-bootApp();
-$('resume-ok').click();
-for (var n8 = 0; n8 < 6; n8++) ['6', '6', '6', '6', 'Enter'].forEach(typeKey);
-check('row 8 is scrolled to', [scrolled.el === rowsOf()[7], scrolled.smooth], [true, true]);
-['1', '5', '4', '3'].forEach(typeKey);
-$('btn-check').click();
-check('won on the 8th guess', $('result-sub').textContent, 'In 8 guesses');
-check('...and the winning row is scrolled to', [scrolled.el === rowsOf()[7], scrolled.smooth], [true, true]);
-$('btn-home').click();
 
 // ----- Losing, on Hard with 6 slots -----
 seg('seg-level', 'hard');

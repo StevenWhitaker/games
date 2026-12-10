@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.1';
+  var APP_VERSION = '1.0.0';
   var E = window.CBEngine;
   var LEVEL_NAMES = { easy: 'Easy', hard: 'Hard' };
   var LEVEL_DESC = {
