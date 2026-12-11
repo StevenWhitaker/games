@@ -17,6 +17,7 @@ folder and installs as its own home-screen app.
 | `fourfall/` | Four Fall |
 | `mancala/` | Mancala |
 | `meltingsnowman/` | Melting Snowman |
+| `seabattle/` | Sea Battle |
 | `snake/` | Snake |
 | `tictactoe/` | Tic-Tac-Toe |
 
@@ -374,6 +375,53 @@ Note: This game was created by AI.
 | `tools/raster.js` | The small rasterizer the two tools above use (no browser needed) |
 | `tools/test_engine.js` | Rules, word-list and drawing tests (`node meltingsnowman/tools/test_engine.js`) |
 | `tools/test_app.js` | Game-flow test with a simulated page (`node meltingsnowman/tools/test_app.js`) |
+
+## Sea Battle
+
+Note: This game was created by AI.
+
+- Find and sink the other fleet on a 10 x 10 sea. 2 players passing the game, or 1 player vs the computer
+  (Easy / Medium / Hard, kept for next time). Who goes first is picked at random every game
+- The look: a sea at night, the big boards labeled A-J down the side and 1-10 along the top, and ships
+  drawn from above, each kind with its own deck (the fleet icons use the same shapes)
+- Each fleet is a Carrier (5 squares), Cruiser (4), Destroyer (3), Submarine (3) and Patrol Boat (2). Ships
+  may touch, but not overlap
+- Placing ships: they start in random spots. Drag a ship to move it (it can't be dropped on another ship;
+  it goes back), tap it to turn it about the tapped square (or about its end if there's no room; it wiggles
+  if it can't turn at all). Shuffle places them all at random again; Ready starts
+- One shot per turn. Press a square on the big board and lift to fire; while the finger is down its row and
+  column light up and it can slide to another square (off the board cancels). A miss throws up a white splash
+  and ripples, leaving foam; a hit flashes and keeps burning; the last shot in each sea has a yellow ring. A
+  hit doesn't say which ship; sinking one names it ("You sank its Cruiser!") and shows it. A row of ship icons above the board and under your map shows which
+  ships each side still has
+- Below the big board: a small map of your own fleet with the other side's shots, and what happened last
+  ("The computer hit your Cruiser.")
+- vs the computer: it fires about a second after you. Easy fires at random and half the time follows up
+  a hit; Medium searches in a checkerboard pattern and chases down every ship it hits; Hard fires at the
+  square most likely to hold a ship, given every hit, miss and sunk ship. None of them peek. Sinking a whole
+  random fleet takes them about 66, 52 and 45 shots on average (random firing: about 96)
+- 2 players: after firing, the result shows and the turn ends only when you tap Done. A handoff screen
+  ("Player 2's turn", Ready) then hides both boards while the game changes hands; placing ships uses it too
+- At the end, a second after the last shot (so the sinking can be seen), a dialog shows both fleets side by
+  side at the same size (you or Player 1 on the left), every ship revealed, each labeled with its player and
+  their shots, hits (with accuracy) and ships left. The winner's column has a gold frame and a medal
+  with a star, and confetti falls when a person wins. Play Again (place ships again) or Home. The game screen
+  behind it shows only who won. No undo, no scores or stats
+- Quit Game asks for confirmation once a shot has been fired
+- A game in progress is saved automatically (not while placing ships). If the app is closed mid-game,
+  reopening it shows a "Resume game?" prompt (Resume or New Game); with 2 players the boards stay behind the
+  handoff screen for whoever's turn it is. A finished game, or one with no shots yet, is not kept
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | The app (screens, placing ships, aiming, handing over) |
+| `engine.js` | Rules and computer opponent: fleets, placing, shots, sinking, the three levels |
+| `sw.js` | Service worker: caches the game so it works offline |
+| `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
+| `tools/make_icons.js` | Regenerates the icons (`node seabattle/tools/make_icons.js`) |
+| `tools/match.js` | Shots each level needs, and the levels against each other (`node seabattle/tools/match.js`) |
+| `tools/test_engine.js` | Rules and computer tests (`node seabattle/tools/test_engine.js`) |
+| `tools/test_app.js` | Game-flow test with a simulated page (`node seabattle/tools/test_app.js`) |
 
 ## Snake
 

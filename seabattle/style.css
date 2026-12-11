@@ -1,0 +1,533 @@
+:root {
+  --bg: #061529;
+  --text: #e4eefc;
+  --muted: #8ea6c8;
+  --blue: #2a78e4;
+  --blue-dark: #1953a8;
+  --title: #cfe3ff;
+  --red: #e53935;
+  --card: rgba(120, 170, 255, 0.08);
+  --line: rgba(140, 190, 255, 0.16);
+  --panel: #0e2747;
+  --gold: #ffcb45;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg) linear-gradient(#0f3361, #0a2244 30%, #061529 75%) no-repeat;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.hidden { display: none !important; }
+
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: rgba(140, 185, 255, 0.14);
+  color: #cfe0ff;
+  cursor: pointer;
+  transition: transform 0.08s, opacity 0.15s;
+}
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: 0.35; transform: none; cursor: default; }
+.btn.primary { background: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--blue-dark), 0 4px 14px rgba(42, 120, 228, 0.35); }
+.btn.danger { background: var(--red); color: #fff; }
+.btn.big { font-size: 18px; padding: 13px 18px; width: 100%; }
+.btn.small { font-size: 15px; padding: 9px 14px; }
+
+/* ---------- Home ---------- */
+
+#home { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.home-inner {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 20px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line), 0 6px 22px rgba(40, 130, 255, 0.3); }
+
+h1 { margin: 0; font-size: 32px; letter-spacing: -0.5px; color: var(--title); text-align: center; }
+.tagline { margin: -8px 0 2px; color: var(--muted); font-size: 15px; text-align: center; }
+
+.card {
+  width: 100%;
+  background: var(--card);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.card h2 { margin: 0 0 4px; font-size: 20px; text-align: center; }
+.label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+.hint { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.4; }
+.hint.left { text-align: left; margin: 2px 2px 0; min-height: 38px; }
+.version { margin: 0; font-size: 12px; color: var(--muted); opacity: 0.7; }
+
+.seg {
+  display: flex;
+  background: rgba(0, 10, 30, 0.45);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg button {
+  flex: 1;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button.active { background: var(--blue); color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+
+/* ---------- The sea ---------- */
+
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 6px;
+}
+.game-info {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+}
+
+.board {
+  position: relative;
+  flex: none;
+  width: 300px;
+  height: 300px;
+  border-radius: 8px;
+  overflow: hidden;
+  touch-action: none;
+}
+.sea {
+  background-color: #0d3f7a;
+  background-image:
+    linear-gradient(rgba(170, 215, 255, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(170, 215, 255, 0.13) 1px, transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24'%3E%3Cpath d='M0 6q6-3.5 12 0t12 0 12 0 12 0M-12 18q6-3.5 12 0t12 0 12 0 12 0 12 0' fill='none' stroke='%23bfe0ff' stroke-opacity='0.09' stroke-width='1.3'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 50%, #0b3369 0%, #104a8c 70%, #155aa3 100%);
+  background-size: 10% 10%, 10% 10%, 48px 24px, 100% 100%;
+  /* Each grid line is 1px, centered on the edge between squares. */
+  background-position: -0.5px -0.5px, -0.5px -0.5px, 0 0, 0 0;
+  box-shadow: inset 0 0 0 1px rgba(150, 205, 255, 0.28), 0 0 18px rgba(30, 130, 255, 0.22);
+}
+#target.live { cursor: crosshair; }
+
+/* Ships, seen from above: a steel hull with its deck (guns, bridge, funnel) on top. */
+.ship { position: absolute; }
+.ship svg, .tship svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.ship svg { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
+.ship .h, .tship .h { fill: var(--hull-a); stroke: var(--hull-b); stroke-width: 0.6; }
+.ship .d, .tship .d { fill: var(--deck); }
+.ship .dl, .tship .dl { stroke: var(--deck); stroke-width: 1.1; stroke-linecap: round; }
+.ship .dash, .tship .dash { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.6; stroke-dasharray: 3 2; }
+
+.ship, .tship { --hull-a: #a3afc1; --hull-b: #3f4a5d; --deck: #5b6880; }
+/* A sunk enemy ship. */
+.ship.sunk { --hull-a: #8a5c5c; --hull-b: #3a2222; --deck: #5a3a3a; }
+.ship.mine.sunk { opacity: 0.85; }
+/* At the end: the enemy ships nobody found. */
+.ship.afloat { opacity: 0.75; }
+.ship.new { animation: surface 0.6s ease-out; }
+@keyframes surface { from { opacity: 0; transform: scale(1.15); } }
+
+/* Placing: the ship being dragged, and one that can't go there. */
+.ship.held { z-index: 2; }
+.ship.held svg { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.6)); }
+.ship.bad { --hull-a: #f08a8a; --hull-b: #8e2a2a; --deck: #b65050; }
+.ship.shake { animation: shake 0.35s; }
+@keyframes shake {
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+#place-board .ship { cursor: grab; }
+
+/* Shots: a patch of white foam for a miss, a glowing fire for a hit. */
+.mark {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.mark span { display: block; border-radius: 50%; position: relative; }
+.mark.miss span {
+  width: 28%;
+  height: 28%;
+  background: radial-gradient(circle, #ffffff 0 45%, rgba(220, 238, 255, 0.85) 60%, rgba(220, 238, 255, 0) 100%);
+  box-shadow: 0 0 0 2px rgba(200, 230, 255, 0.18);
+}
+.mark.hit span {
+  width: 52%;
+  height: 52%;
+  background: radial-gradient(circle at 42% 38%, #fff3b0 0 12%, #ffb020 32%, #f4511e 58%, #a51515 100%);
+  box-shadow: 0 0 6px 2px rgba(255, 110, 30, 0.55), 0 0 0 1px rgba(80, 0, 0, 0.35);
+}
+.mini .mark.miss span, .end-board .mark.miss span { width: 32%; height: 32%; box-shadow: none; }
+.mini .mark.hit span, .end-board .mark.hit span { width: 62%; height: 62%; box-shadow: 0 0 3px 1px rgba(255, 110, 30, 0.5); }
+
+/* The last shot fired into a sea gets a ring. */
+.mark.last::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 2px solid #ffd54f;
+}
+.mini .mark.last::before, .end-board .mark.last::before { inset: -6%; border-width: 1.5px; }
+
+/* A miss that just landed: the water jumps up, droplets fly out and two ripples spread. */
+.mark.new.miss span { animation: plop 0.5s ease-out; --spray: rgba(235, 246, 255, 0.95); }
+.mark.new.miss span::before, .mark.new.hit span::before {
+  content: '';
+  position: absolute;
+  inset: -110%;
+  background:
+    radial-gradient(circle at 50% 8%, var(--spray) 0 5%, transparent 6%),
+    radial-gradient(circle at 88% 32%, var(--spray) 0 4%, transparent 5%),
+    radial-gradient(circle at 80% 84%, var(--spray) 0 5%, transparent 6%),
+    radial-gradient(circle at 22% 88%, var(--spray) 0 4%, transparent 5%),
+    radial-gradient(circle at 10% 30%, var(--spray) 0 5%, transparent 6%);
+  animation: spray 0.6s ease-out forwards;
+}
+.mark.new.miss span::after, .mark.new.miss::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(220, 240, 255, 0.85);
+  animation: ripple 0.9s ease-out forwards;
+}
+.mark.new.miss span::after { inset: 0; }
+.mark.new.miss::after { width: 28%; height: 28%; animation-delay: 0.18s; opacity: 0; }
+
+/* A hit that just landed: a flash, a shock ring and flying sparks, then it keeps burning. */
+.mark.new.hit span { animation: boom 0.5s ease-out; --spray: #ffd56a; }
+.mark.new.hit span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 170, 60, 0.9);
+  animation: ripple 0.6s ease-out forwards;
+}
+.mark.new.hit::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 246, 180, 0.95), rgba(255, 150, 40, 0.65) 50%, rgba(255, 80, 0, 0) 100%);
+  animation: flash 0.6s ease-out forwards;
+}
+.mark.new.last::before { animation: ring 0.4s ease-out 0.3s backwards; }
+@keyframes plop { from { transform: scale(0); } 50% { transform: scale(1.5); } to { transform: scale(1); } }
+@keyframes spray { from { transform: scale(0.35); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@keyframes ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+@keyframes boom { from { transform: scale(0.2); } 60% { transform: scale(1.35); } to { transform: scale(1); } }
+@keyframes flash { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@keyframes ring { from { opacity: 0; transform: scale(1.6); } }
+
+/* The chart labels round the big boards. */
+.chart { display: grid; grid-template-columns: 16px auto; grid-template-rows: 16px auto; }
+.chart .board { grid-column: 2; grid-row: 2; }
+.chart-cols { grid-column: 2; grid-row: 1; display: flex; }
+.chart-rows { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; }
+.chart-cols span, .chart-rows span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #7f9cc4;
+}
+.chart-cols span { padding-bottom: 3px; }
+.chart-rows span { padding-right: 4px; }
+
+/* Aiming: the row and column light up, with a sight on the square. */
+.aim-row, .aim-col { position: absolute; background: rgba(160, 215, 255, 0.14); pointer-events: none; }
+.reticle {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #ffd54f, 0 0 0 1px rgba(0, 0, 0, 0.25);
+  background: rgba(255, 213, 79, 0.25);
+}
+.reticle.taken { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.5); background: transparent; }
+
+/* ---------- Placing ships ---------- */
+
+.place-head { text-align: center; padding: 2px 18px 0; }
+.place-head h2 { margin: 0 0 4px; font-size: 22px; color: var(--title); }
+.place-head .hint { margin: 0; font-size: 14px; }
+
+.bottom { padding: 6px 12px 12px; }
+.action-row { display: flex; gap: 10px; width: 100%; max-width: 380px; margin: 0 auto; }
+.action-row .btn { flex: 1; }
+
+/* ---------- Game ---------- */
+
+.fleet-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 18px;
+}
+.fleet-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+
+/* Which ships are still afloat. */
+.fleet { display: flex; align-items: center; gap: 5px; }
+.tship {
+  display: block;
+  position: relative;
+  width: calc(var(--len) * 10px);
+  height: 10px;
+}
+.tship.sunk { --hull-a: #6b4a4a; --hull-b: #3a2222; --deck: #4e3434; opacity: 0.85; }
+.tship.sunk::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: #ff5a4a;
+}
+.fleet.small { gap: 3px; }
+.fleet.small .tship { width: calc(var(--len) * 6px); height: 6px; }
+.fleet.small .tship.sunk::after { height: 1.5px; margin-top: -0.75px; }
+
+.panel {
+  display: flex;
+  gap: 14px;
+  padding: 4px 12px 10px;
+  align-items: stretch;
+}
+.mine { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.mini { width: var(--mini); height: var(--mini); border-radius: 7px; }
+.side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.status-main { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1.15; }
+.status-main.hit { color: #ff8a50; }
+.status-main.win { color: var(--gold); }
+.status-main.lose { color: var(--muted); }
+.status-sub { font-size: 14px; color: var(--muted); line-height: 1.35; min-height: 19px; }
+/* The other side just hit one of your ships, or sank it. */
+.status-sub.hit { color: #ff8a50; }
+.status-sub.sunk { font-size: 18px; font-weight: 800; color: #ff8a50; line-height: 1.2; }
+.side .btn.big { margin-top: 4px; }
+
+:root { --mini: 120px; }
+@media (min-height: 760px) { :root { --mini: 150px; } }
+
+/* ---------- The end of the game ---------- */
+
+.end {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: rgba(2, 8, 20, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow: hidden;
+}
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 15px;
+  border-radius: 3px;
+  animation: fall linear infinite;
+}
+@keyframes fall {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+.end-box {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: linear-gradient(#123461, var(--panel));
+  border-radius: 22px;
+  padding: 16px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: inset 0 0 0 1px var(--line), 0 14px 40px rgba(0, 0, 0, 0.5);
+  animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+.end-title { margin: 0; text-align: center; font-size: 28px; font-weight: 800; color: var(--gold); }
+.end-title.lose { color: var(--text); }
+
+.end-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.end-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px 10px;
+  border-radius: 16px;
+  background: rgba(120, 170, 255, 0.07);
+}
+/* The winner: a gold frame and a medal. */
+.end-col.won { background: rgba(255, 203, 69, 0.12); box-shadow: inset 0 0 0 2.5px #f2bd1d, 0 0 16px rgba(242, 189, 29, 0.3); }
+.end-top { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+.medal { width: 84px; height: 84px; transform-origin: 50% 0; animation: medal 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.25s backwards, sway 2.4s ease-in-out 1s infinite; }
+@keyframes medal { from { transform: translateY(-40px) scale(0.4); opacity: 0; } }
+@keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.end-name { font-size: 19px; font-weight: 800; color: var(--text); margin-top: -2px; }
+.end-col.won .end-name { color: var(--gold); }
+.end-board { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 8px; }
+.end-cap { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.end-stats { width: 100%; display: flex; flex-direction: column; gap: 2px; font-size: 14px; padding: 0 2px; }
+.end-stats div { display: flex; justify-content: space-between; gap: 6px; }
+.end-stats span { color: var(--muted); }
+.end-stats b { color: var(--text); white-space: nowrap; }
+
+.end-buttons { display: flex; gap: 10px; }
+.end-buttons .btn { flex: 1; }
+
+/* ---------- Handing the phone over ---------- */
+
+.handoff {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: var(--bg) linear-gradient(#0f3361, #0a2244 30%, #061529 75%) no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.handoff-inner {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.handoff h2 { margin: 6px 0 0; font-size: 28px; color: var(--title); }
+.handoff p { margin: 0 0 8px; color: var(--muted); font-size: 16px; line-height: 1.4; }
+.btn.plain { background: transparent; color: var(--muted); }
+
+/* ---------- Dialogs ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 8, 20, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 10;
+}
+.modal-box {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 300px;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.modal-box h3 { margin: 0 0 6px; font-size: 19px; }
+.modal-box p { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+.modal-buttons { display: flex; gap: 10px; }
+.modal-buttons .btn { flex: 1; }
+
+/* Bottom-sheet dialog with a light backdrop, so the game behind it stays visible. */
+.modal.sheet {
+  align-items: flex-end;
+  background: rgba(2, 8, 20, 0.35);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.modal.sheet .modal-box { max-width: 360px; box-shadow: inset 0 0 0 1px var(--line), 0 6px 30px rgba(0, 0, 0, 0.5); }
+
+/* Short screens (small phones, landscape): a little tighter. */
+@media (max-height: 640px) {
+  .btn.big { font-size: 17px; padding: 11px 16px; }
+}

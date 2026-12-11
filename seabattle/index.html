@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Sea Battle</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sea Battle">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a2244">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home screen -->
+  <section id="home" class="screen">
+    <div class="home-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Sea Battle</h1>
+      <p class="tagline">Find and sink the enemy fleet!</p>
+
+      <button id="btn-2p" class="btn primary big" type="button">2 Players</button>
+
+      <div class="card">
+        <h2>vs Computer</h2>
+        <div class="label">Difficulty</div>
+        <div class="seg" id="seg-level">
+          <button type="button" data-value="easy">Easy</button>
+          <button type="button" data-value="medium">Medium</button>
+          <button type="button" data-value="hard">Hard</button>
+        </div>
+        <p class="hint left" id="level-desc"></p>
+        <button id="btn-cpu" class="btn primary big" type="button">Play vs Computer</button>
+      </div>
+      <p class="hint">Who goes first is picked at random.</p>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- Placing ships -->
+  <section id="place" class="screen hidden">
+    <header class="bar">
+      <button id="place-back" class="btn small" type="button">Back</button>
+      <span id="place-info" class="game-info"></span>
+    </header>
+    <div class="place-head">
+      <h2 id="place-title">Place your ships</h2>
+      <p class="hint">Drag a ship to move it. Tap a ship to turn it.</p>
+    </div>
+    <div class="board-area" id="place-area">
+      <div class="chart">
+        <div id="place-cols" class="chart-cols" aria-hidden="true"></div>
+        <div id="place-rows" class="chart-rows" aria-hidden="true"></div>
+        <div id="place-board" class="board sea"></div>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="action-row">
+        <button id="place-shuffle" class="btn big" type="button">Shuffle</button>
+        <button id="place-ready" class="btn primary big" type="button">Ready</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game" class="screen hidden">
+    <header class="bar">
+      <button id="btn-quit" class="btn small" type="button">Quit Game</button>
+      <span id="game-info" class="game-info"></span>
+    </header>
+
+    <div class="fleet-line">
+      <span id="enemy-label" class="fleet-label"></span>
+      <div id="enemy-fleet" class="fleet"></div>
+    </div>
+    <div class="board-area" id="target-area">
+      <div class="chart">
+        <div id="target-cols" class="chart-cols" aria-hidden="true"></div>
+        <div id="target-rows" class="chart-rows" aria-hidden="true"></div>
+        <div id="target" class="board sea"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="mine">
+        <span class="fleet-label">Your fleet</span>
+        <div id="mini" class="board sea mini"></div>
+        <div id="my-fleet" class="fleet small"></div>
+      </div>
+      <div class="side">
+        <div id="status-main" class="status-main"></div>
+        <div id="status-sub" class="status-sub"></div>
+        <button id="btn-done" class="btn primary big hidden" type="button">Done</button>
+      </div>
+    </div>
+
+    <!-- The end of the game: both fleets side by side, the winner gets a medal. -->
+    <div id="end" class="end hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
+      <div id="confetti" class="confetti" aria-hidden="true"></div>
+      <div class="end-box">
+        <h2 id="end-title" class="end-title"></h2>
+        <div class="end-cols">
+          <div id="end-col-0" class="end-col"></div>
+          <div id="end-col-1" class="end-col"></div>
+        </div>
+        <div class="end-buttons">
+          <button id="btn-home" class="btn big" type="button">Home</button>
+          <button id="btn-again" class="btn primary big" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 players: hides both boards while the game changes hands. -->
+  <div id="handoff" class="handoff hidden">
+    <div class="handoff-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h2 id="handoff-title"></h2>
+      <p id="handoff-text"></p>
+      <button id="handoff-ok" class="btn primary big" type="button">Ready</button>
+      <button id="handoff-quit" class="btn small plain" type="button">Quit Game</button>
+    </div>
+  </div>
+
+  <!-- Shown when the app reopens with a game in progress. -->
+  <div id="resume" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Resume game?</h3>
+      <p>This game wasn't finished.</p>
+      <div class="modal-buttons">
+        <button id="resume-new" class="btn" type="button">New Game</button>
+        <button id="resume-ok" class="btn primary" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quit confirmation -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Quit game?</h3>
+      <p>The current game will be lost.</p>
+      <div class="modal-buttons">
+        <button id="modal-cancel" class="btn" type="button">Cancel</button>
+        <button id="modal-ok" class="btn danger" type="button">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
