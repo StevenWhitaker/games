@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.7';
+  var APP_VERSION = '0.1.8';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 

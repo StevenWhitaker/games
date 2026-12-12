@@ -346,7 +346,7 @@ button { font-family: var(--font); color: inherit; }
 /* Back and the specials guide, at the bottom within thumb reach */
 .game-bottom {
   position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; flex: none;
-  width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 16px calc(14px + env(safe-area-inset-bottom));
+  width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 16px 14px; /* the screen already leaves room for the home bar */
 }
 .game-bottom .back { min-width: 84px; font-size: 17px; padding: 9px 16px; }
 /* Back stands out from the wood: candy pink */
