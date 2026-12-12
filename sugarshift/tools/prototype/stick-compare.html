@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cotton candy in a stick: before / after</title>
+<style>body { margin: 0; background: #fbf4ea; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #4a2e1c; }
+#out { display: inline-block; padding: 20px; } h2 { margin: 0 0 10px; font-size: 20px; }
+.row { display: flex; gap: 28px; align-items: flex-end; } .cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.pair { display: flex; gap: 46px; } .grp { display: flex; flex-direction: column; gap: 8px; }</style></head>
+<body><div id="out"><h2>Cotton candy in the sticks: before (50%) and after (45%)</h2><div class="pair" id="pair"></div></div>
+<script src="sweets.js"></script>
+<script>
+var dpr = window.devicePixelRatio || 1;
+function cell(kind, size, label) {
+  var c = document.createElement('div'); c.className = 'cell';
+  var w = Math.round(size * 1.3), cv = document.createElement('canvas'); cv.width = cv.height = w * dpr; cv.style.width = cv.style.height = w + 'px';
+  var x = cv.getContext('2d'); x.scale(dpr, dpr);
+  if (size < 60) { x.fillStyle = '#ecd9c0'; x.fillRect((w - size / 0.86) / 2, (w - size / 0.86) / 2, size / 0.86, size / 0.86); }
+  stamp(x, kind, w / 2, w / 2, size, { outline: 'muted' }); c.appendChild(cv); c.appendChild(document.createTextNode(label)); return c;
+}
+[['Before', 0.5], ['After', 0.45]].forEach(function (v) {
+  STICK_INNER.cotton = v[1];
+  var g = document.createElement('div'); g.className = 'grp'; g.innerHTML = '<b>' + v[0] + ' (' + Math.round(v[1] * 100) + '%)</b>';
+  var r = document.createElement('div'); r.className = 'row';
+  r.appendChild(cell('row:cotton', 150, 'Row, big')); r.appendChild(cell('col:cotton', 150, 'Column, big')); r.appendChild(cell('row:cotton', 38, 'Board size'));
+  g.appendChild(r); document.getElementById('pair').appendChild(g);
+});
+</script></body></html>

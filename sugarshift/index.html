@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Sugar Shift</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sugar Shift">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#e8578a">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Home -->
+  <section id="home" class="screen">
+    <div class="awning"></div>
+    <div class="page center">
+      <div class="logo" id="logo">
+        <div class="plaque"><h1 class="title"><span class="a">Sugar</span> <span class="b">Shift</span></h1></div>
+      </div>
+      <p class="tag">Swap sweets. Make matches.</p>
+      <button class="mode m-pink big" id="go-trail" type="button" data-icon="cotton" data-size="40"><span class="plate"></span><span>Sweet Tooth Trail<span class="sub">Level by level through four sweet worlds</span></span></button>
+      <button class="mode m-gold" id="go-rush" type="button" data-icon="donut" data-size="36"><span class="plate"></span><span>Score Rush<span class="sub">Most points in 10, 20 or 30 moves</span></span></button>
+      <button class="mode m-teal" id="go-clear" type="button" data-icon="gumdrop" data-size="36"><span class="plate"></span><span>Clear-out<span class="sub">No refills: clear as many sweets as you can</span></span></button>
+      <button class="mode m-grape" id="go-beta" type="button" data-icon="crystal" data-size="38"><span class="plate"></span><span>Sweet Tooth Beta<span class="sub">In-development future levels of Sweet Tooth Trail. Try them out!</span></span></button>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- Score Rush: setup and high scores -->
+  <section id="rush" class="screen hidden">
+    <header class="head" data-color="#f2b12c"><button class="back" id="rush-back" type="button">‹ Back</button><span class="head-title">Score Rush</span></header>
+    <div class="page scroll">
+      <div class="card resume-card hidden" id="rush-resume">
+        <div class="label">Game in progress</div>
+        <div class="resume-row"><span id="rush-resume-info"></span><button class="pill m-gold" id="rush-resume-btn" type="button">Resume</button></div>
+      </div>
+      <div class="card">
+        <div class="label">Moves</div>
+        <div class="seg" id="seg-moves">
+          <button type="button" data-value="10">10</button>
+          <button type="button" data-value="20">20</button>
+          <button type="button" data-value="30">30</button>
+        </div>
+        <div class="label">Gimmicks</div>
+        <button class="tog" id="tog-shaped" type="button"><canvas class="tog-icon" id="icon-shaped"></canvas>Shaped Boards<span class="sw"></span></button>
+        <button class="tog" id="tog-dust" type="button"><canvas class="tog-icon" id="icon-dust"></canvas>Sugar Dust<span class="sw"></span></button>
+      </div>
+      <button class="mode m-gold play" id="rush-play" type="button" data-icon="donut" data-size="36"><span class="plate"></span><span class="play-label">Play</span></button>
+      <div class="card scores-card">
+        <div class="label">High Scores</div>
+        <table class="scores" id="rush-scores"></table>
+        <p class="note">Each setup keeps its own top 10.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clear-out: Daily, Random and the month's boards -->
+  <section id="clear" class="screen hidden">
+    <header class="head" data-color="#22b3a6"><button class="back" id="clear-back" type="button">‹ Back</button><span class="head-title">Clear-out</span></header>
+    <div class="page scroll">
+      <div class="card resume-card hidden" id="clear-resume">
+        <div class="label">Game in progress</div>
+        <div class="resume-row"><span id="clear-resume-info"></span><button class="pill m-teal" id="clear-resume-btn" type="button">Resume</button></div>
+      </div>
+      <div class="card">
+        <div class="label">Daily &amp; Random</div>
+        <div class="seg teal dseg" id="seg-kinds">
+          <button type="button" data-value="4">Easy<small>4 kinds of sweets</small></button>
+          <button type="button" data-value="5">Medium<small>5 kinds of sweets</small></button>
+          <button type="button" data-value="6">Hard<small>6 kinds of sweets</small></button>
+        </div>
+        <div class="tiles">
+          <button class="mode m-teal dr" id="clear-daily" type="button" data-ttl-icon="cupcake"><span><span class="ttl">Daily</span><span class="sub" id="daily-best"></span></span></button>
+          <button class="mode m-teal dr" id="clear-random" type="button" data-ttl-icon="crystal"><span><span class="ttl">Random</span><span class="sub" id="random-best"></span></span></button>
+        </div>
+      </div>
+      <div class="card month-card">
+        <div class="label month-head"><span id="month-name"></span><span class="month-count" id="month-count"></span></div>
+        <div id="month-boards"></div>
+        <p class="note" id="month-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sweet Tooth Trail: the map -->
+  <section id="trail" class="screen hidden">
+    <header class="head" data-color="#e8578a"><button class="back" id="trail-back" type="button">‹ Back</button><span class="head-title">Sweet Tooth Trail</span></header>
+    <div class="world-sign" id="world-sign"></div>
+    <div class="map-scroll" id="map-scroll"><div class="map" id="map"></div></div>
+    <div class="card trail-empty hidden" id="trail-empty">
+      <div class="label">Coming soon</div>
+      <p>Levels join the Trail once they've been tried out in <b>Sweet Tooth Beta</b>. Play them there for now!</p>
+      <button class="mode m-grape center-label" id="trail-to-beta" type="button">Go to Sweet Tooth Beta</button>
+    </div>
+  </section>
+
+  <!-- Sweet Tooth Beta: every level, all open -->
+  <section id="beta" class="screen hidden">
+    <header class="head" data-color="#9a5bd0"><button class="back" id="beta-back" type="button">‹ Back</button><span class="head-title">Sweet Tooth Beta</span></header>
+    <div class="page scroll">
+      <div class="card resume-card hidden" id="beta-resume">
+        <div class="label">Level in progress</div>
+        <div class="resume-row"><span id="beta-resume-info"></span><button class="pill m-grape" id="beta-resume-btn" type="button">Resume</button></div>
+      </div>
+      <p class="beta-intro">Future levels, still being tuned. All open; they may change before they join the Trail.</p>
+      <div class="legend"><i></i>Challenge level: the last of each stage, a step up in difficulty.</div>
+      <div class="legend done"><i><span class="chk">✓</span></i>Beaten, with your best stars.</div>
+      <div class="beta-grid" id="beta-grid"></div>
+    </div>
+  </section>
+
+  <!-- Playing -->
+  <section id="game" class="screen hidden">
+    <canvas id="scene" class="scene"></canvas>
+    <div class="game-top">
+      <button class="back" id="pause" type="button">Pause</button>
+      <div class="sign-wrap"><span class="sign" id="game-title">Score Rush</span></div>
+    </div>
+    <div class="hud">
+      <div class="box"><div class="big" id="hud-moves">20</div><div class="lbl" id="hud-moves-lbl">Moves</div></div>
+      <div class="box" id="hud-best-box"><div class="big small-num" id="hud-best">0</div><div class="lbl">Best</div></div>
+      <div class="box goal-box hidden" id="hud-goal-box"><div class="goals" id="hud-goals"></div><div class="lbl">Goal</div></div>
+      <div class="box"><div class="big small-num" id="hud-score">0</div><div class="lbl" id="hud-score-lbl">Score</div></div>
+    </div>
+    <div class="board-wrap" id="board-wrap"><canvas id="board"></canvas></div>
+  </section>
+
+  <!-- Paused -->
+  <div id="paused" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="paused-title">
+    <div class="modal-box">
+      <h3 id="paused-title">Paused</h3>
+      <div class="modal-col">
+        <button id="paused-resume" class="mode m-gold center-label" type="button">Resume</button>
+        <button id="paused-quit" class="pill-btn" type="button">Quit Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game over -->
+  <div id="end" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="modal-box">
+      <h3 id="end-title">Out of moves!</h3>
+      <div class="end-stars hidden" id="end-stars"></div>
+      <div class="end-score" id="end-score">0</div>
+      <p id="end-note"></p>
+      <div class="modal-col">
+        <button id="end-again" class="mode m-gold center-label" type="button">Play Again</button>
+        <button id="end-done" class="pill-btn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Before a level -->
+  <div id="intro" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <div class="modal-box">
+      <div class="intro-ribbon hidden" id="intro-ch">Challenge</div>
+      <h3 id="intro-title">Level 1</h3>
+      <div class="intro-stage" id="intro-stage"></div>
+      <div class="intro-goals" id="intro-goals"></div>
+      <p class="intro-moves" id="intro-moves"></p>
+      <div class="intro-best" id="intro-best"></div>
+      <div class="modal-col">
+        <button id="intro-play" class="mode m-pink center-label" type="button">Play</button>
+        <button id="intro-restart" class="pill-btn hidden" type="button">Start Over</button>
+        <button id="intro-cancel" class="pill-btn" type="button">Not Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- A new stage's hint card -->
+  <div id="hint" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="hint-title">
+    <div class="modal-box">
+      <h3 id="hint-title"></h3>
+      <div class="hint-pics" id="hint-pics"></div>
+      <p id="hint-text"></p>
+      <div class="modal-col"><button id="hint-ok" class="mode m-gold center-label" type="button">Got It</button></div>
+    </div>
+  </div>
+
+  <!-- Are you sure? -->
+  <div id="confirm" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-box">
+      <h3 id="confirm-title"></h3>
+      <p id="confirm-text"></p>
+      <div class="modal-buttons">
+        <button id="confirm-cancel" class="pill-btn" type="button">Cancel</button>
+        <button id="confirm-ok" class="pill-btn danger" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="engine.js"></script>
+  <script src="boards.js"></script>
+  <script src="levels.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

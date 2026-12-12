@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Sweets</title>
+<style>
+body { margin: 0; background: #fbf4ea; font-family: system-ui, sans-serif; color: #4a2e1c; }
+.sheet { display: inline-block; padding: 16px 20px; background: #fbf4ea; }
+h2 { margin: 0 0 6px; font-size: 18px; }
+.row { display: flex; gap: 8px; }
+.cell { width: 120px; text-align: center; font-size: 12px; }
+.cell.cand { color: #9a5a20; }
+canvas { display: block; }
+</style></head>
+<body>
+<div id="out"></div>
+<script src="sweets.js"></script>
+<script>
+var dpr = window.devicePixelRatio || 1;
+function cv(w, h) { var c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px'; var x = c.getContext('2d'); x.scale(dpr, dpr); return [c, x]; }
+function cell(kind, size, opts, label, cls) {
+  var d = document.createElement('div'); d.className = 'cell' + (cls ? ' ' + cls : '');
+  var p = cv(96, 96); stamp(p[1], kind, 48, 46, size, opts); d.appendChild(p[0]);
+  d.appendChild(document.createTextNode(label)); return d;
+}
+function sheet(id, title) { var s = document.createElement('div'); s.className = 'sheet'; s.id = id; var h = document.createElement('h2'); h.textContent = title; s.appendChild(h); document.getElementById('out').appendChild(s); document.getElementById('out').appendChild(document.createElement('br')); return s; }
+function row(s) { var r = document.createElement('div'); r.className = 'row'; s.appendChild(r); return r; }
+
+var core = ['cookie', 'donut', 'mint', 'gumdrop', 'cupcake', 'cotton', 'bear'];
+[['soft', false, 'Style A: no outline'], ['outline', true, 'Style B: dark outline'], ['muted', 'muted', 'Style C: muted outline']].forEach(function (st) {
+  var s = sheet('sweets-' + st[0], st[2]), r = row(s);
+  core.forEach(function (k) { r.appendChild(cell(k, 76, { outline: st[1] }, SWEETS[k].name)); });
+});
+var s = sheet('specials', 'Specials with the sweet inside (round 4)');
+['row', 'col', 'bomb'].forEach(function (t) {
+  var r = row(s);
+  core.forEach(function (k) { r.appendChild(cell(t + ':' + k, 76, { outline: 'muted' }, { row: 'Row', col: 'Column', bomb: 'Bomb' }[t] + ': ' + SWEETS[k].name.toLowerCase())); });
+});
+var r = row(s); r.appendChild(cell('crystal', 76, { outline: 'muted' }, 'Color clear'));
+// Sample board at real iPhone 7 size: 8x8, 44px cells.
+[['glow', 'muted']].forEach(function (st) {
+  var s = document.createElement('div'); s.className = 'sheet'; s.id = 'board-' + st[0]; s.style.padding = '10px 11px';
+  var C = 44, N = 8, tint = st[0] === 'tint', p = cv(C * N + 6, C * N + 6), x = p[1];
+  x.fillStyle = '#ead9c2'; x.beginPath(); x.roundRect(0, 0, C * N + 6, C * N + 6, 12); x.fill();
+  for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+    x.fillStyle = (i + j) % 2 ? '#f6ecdf' : '#f1e3d0'; x.fillRect(3 + i * C, 3 + j * C, C, C);
+  }
+  var R = rand(42), kinds = core, grid = [[], [], [], [], [], [], [], []];
+  var specials = { '2,3': ['row:cupcake'], '5,1': ['bomb:mint'], '6,6': ['crystal'], '1,6': ['col:bear'], '4,4': ['row:donut'], '6,2': ['bomb:gumdrop'] };
+  if (st[0] === 'tint') for (var key in specials) { var q = key.split(','); x.fillStyle = 'rgba(90,50,20,0.28)'; x.fillRect(3 + q[0] * C, 3 + q[1] * C, C, C); }
+  for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+    var k;
+    do { k = kinds[Math.floor(R() * 7)]; } while ((i > 1 && grid[j][i - 1] === k && grid[j][i - 2] === k) || (j > 1 && grid[j - 1][i] === k && grid[j - 2][i] === k));
+    grid[j][i] = k;
+    var sp = specials[i + ',' + j], o = { outline: st[1] };
+    if (sp) { k = sp[0]; o.special = sp[1]; }
+    stamp(x, k, 3 + i * C + C / 2, 3 + j * C + C / 2, C * 0.86, o);
+  }
+  s.appendChild(p[0]); document.getElementById('out').appendChild(s); document.getElementById('out').appendChild(document.createElement('br'));
+});
+</script>
+</body></html>

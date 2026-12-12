@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Dust</title>
+<style>
+body { margin: 0; background: #fbf4ea; font-family: system-ui, sans-serif; color: #4a2e1c; }
+.sheet { display: inline-block; padding: 16px 20px; }
+h2 { margin: 0 0 8px; font-size: 18px; }
+.row { display: flex; gap: 16px; }
+.cell { text-align: center; font-size: 13px; }
+canvas { display: block; }
+</style></head>
+<body>
+<div id="out"></div>
+<script src="sweets.js"></script>
+<script>
+var dpr = window.devicePixelRatio || 1;
+function cv(w, h) { var c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px'; var x = c.getContext('2d'); x.scale(dpr, dpr); return [c, x]; }
+function rr(x, X, Y, W, H, R) { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+// Powdered sugar on a cell: drawn on the cell, behind the piece.
+function dust(x, X, Y, C, layers, seed) {
+  var R = rand(seed * 977 + 13), i = C * 0.05, thick = layers > 1;
+  x.save();
+  rr(x, X + i, Y + i, C - 2 * i, C - 2 * i, C * 0.22);
+  if (thick) { x.shadowColor = 'rgba(110,80,120,0.4)'; x.shadowBlur = C * 0.1; x.shadowOffsetY = C * 0.05; }
+  var g = x.createRadialGradient(X + C * 0.4, Y + C * 0.36, C * 0.05, X + C / 2, Y + C / 2, C * 0.72);
+  if (thick) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e6def0'); }
+  else { g.addColorStop(0, 'rgba(255,255,255,0.92)'); g.addColorStop(1, 'rgba(240,236,248,0.85)'); }
+  x.fillStyle = g; x.fill();
+  x.restore();
+  x.save(); rr(x, X + i, Y + i, C - 2 * i, C - 2 * i, C * 0.22); x.clip();
+  for (var k = 0; k < (thick ? 80 : 50); k++) {
+    var px = X + i + R() * (C - 2 * i), py = Y + i + R() * (C - 2 * i), d = C * (0.012 + R() * 0.022);
+    x.fillStyle = R() < 0.5 ? 'rgba(150,130,175,' + (thick ? 0.5 : 0.35) + ')' : '#ffffff';
+    x.beginPath(); x.arc(px, py, d, 0, 7); x.fill();
+  }
+  x.restore();
+  rr(x, X + i, Y + i, C - 2 * i, C - 2 * i, C * 0.22);
+  x.strokeStyle = thick ? 'rgba(140,110,170,0.85)' : 'rgba(160,140,190,0.6)'; x.lineWidth = thick ? C * 0.06 : C * 0.035; x.stroke();
+  if (thick) { rr(x, X + i * 2.6, Y + i * 2.6, C - 5.2 * i, C - 5.2 * i, C * 0.17); x.strokeStyle = 'rgba(160,140,190,0.5)'; x.lineWidth = C * 0.025; x.stroke(); }
+}
+function cellBg(x, X, Y, C, alt) { x.fillStyle = alt ? '#f3e4d0' : '#ecd9c0'; x.fillRect(X, Y, C, C); }
+
+// Legend: big cells
+(function () {
+  var s = document.createElement('div'); s.className = 'sheet'; s.id = 'dust-legend';
+  var h = document.createElement('h2'); h.textContent = 'Sugar dust (close-up)'; s.appendChild(h);
+  var r = document.createElement('div'); r.className = 'row'; s.appendChild(r);
+  [[0, false, 'No dust'], [1, false, '1 layer'], [2, false, '2 layers'], [1, true, '1 layer + sweet'], [2, true, '2 layers + sweet']].forEach(function (d, k) {
+    var c = document.createElement('div'); c.className = 'cell';
+    var p = cv(96, 96), x = p[1];
+    x.fillStyle = '#ead9c2'; x.fillRect(0, 0, 96, 96);
+    cellBg(x, 4, 4, 88, false);
+    if (d[0]) dust(x, 4, 4, 88, d[0], k + 1);
+    if (d[1]) stamp(x, 'cupcake', 48, 48, 88 * 0.86, { outline: 'muted' });
+    c.appendChild(p[0]); c.appendChild(document.createTextNode(d[2])); r.appendChild(c);
+  });
+  document.getElementById('out').appendChild(s); document.getElementById('out').appendChild(document.createElement('br'));
+})();
+
+// Board with holes and dust, real iPhone 7 size
+(function () {
+  var mask = ['.######.', '########', '########', '###..###', '###..###', '########', '########', '.######.'];
+  var dustMap = ['.122221.', '11....11', '1......1', '...  ...', '...  ...', '1......1', '11....11', '.122221.'];
+  var s = document.createElement('div'); s.className = 'sheet'; s.id = 'dust-board'; s.style.padding = '10px 11px';
+  var C = 44, N = 8, W = C * N + 6, p = cv(W, W), x = p[1];
+  var on = function (i, j) { return i >= 0 && j >= 0 && i < N && j < N && mask[j][i] === '#'; };
+  // tray only under real cells
+  x.fillStyle = '#ead9c2';
+  x.fillStyle = '#e2cdb0'; for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) if (on(i, j)) x.fillRect(i * C, j * C, C + 6, C + 6);
+  for (j = 0; j < N; j++) for (i = 0; i < N; i++) if (on(i, j)) cellBg(x, 3 + i * C, 3 + j * C, C, (i + j) % 2);
+  for (j = 0; j < N; j++) for (i = 0; i < N; i++) if (on(i, j) && /[12]/.test(dustMap[j][i])) dust(x, 3 + i * C, 3 + j * C, C, +dustMap[j][i], j * 8 + i);
+  var R = rand(42), kinds = ['cookie', 'donut', 'mint', 'gumdrop', 'cupcake', 'cotton'], grid = [];
+  for (j = 0; j < N; j++) { grid.push([]); for (i = 0; i < N; i++) {
+    if (!on(i, j)) { grid[j].push(null); continue; }
+    var k; do { k = kinds[Math.floor(R() * 6)]; } while ((i > 1 && grid[j][i - 1] === k && grid[j][i - 2] === k) || (j > 1 && grid[j - 1][i] === k && grid[j - 2][i] === k));
+    grid[j].push(k);
+    stamp(x, k, 3 + i * C + C / 2, 3 + j * C + C / 2, C * 0.86, { outline: 'muted' });
+  } }
+  s.appendChild(p[0]); document.getElementById('out').appendChild(s);
+})();
+</script>
+</body></html>

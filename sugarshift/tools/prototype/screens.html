@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sugar Shift screens (mockup)</title>
+<style>
+:root {
+  --text: #4a2414; --muted: #8a5e48; --cream: #fff8f0;
+  --pink: #e8578a; --pink-d: #b8325f; --gold: #f2b12c; --gold-d: #c47d0e;
+  --teal: #22b3a6; --teal-d: #137f75; --grape: #9a5bd0; --grape-d: #6c369e;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #d9cbb8; font-family: var(--font); color: var(--text); }
+.phone { width: 375px; height: 647px; overflow: hidden; position: relative; display: inline-block; vertical-align: top; margin: 10px; background-color: #fff1f4; }
+.inner { position: relative; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.center { align-items: center; text-align: center; }
+
+/* Home */
+.awning { height: 34px; background: repeating-linear-gradient(90deg, #e8578a 0 31.25px, #fff 31.25px 62.5px); position: relative; box-shadow: 0 3px 0 rgba(150,40,80,0.15); }
+.awning::after { content: ''; position: absolute; left: 0; right: 0; top: 34px; height: 14px;
+  background: radial-gradient(circle at 15.6px 0, #e8578a 15.6px, transparent 16px) 0 0 / 62.5px 14px repeat-x,
+              radial-gradient(circle at 15.6px 0, #fff 15.6px, transparent 16px) 31.25px 0 / 62.5px 14px repeat-x; }
+.title { margin: 0; font-size: 48px; font-weight: 900; line-height: 1; letter-spacing: 0.5px;
+  -webkit-text-stroke: 7px #fff; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(120,40,60,0.28); }
+.title .a { color: var(--pink); } .title .b { color: var(--teal); }
+.tag { margin: -2px 0 4px; color: var(--muted); font-size: 15px; font-weight: 700; }
+.mode { width: 100%; border: 0; border-radius: 22px; padding: 9px 14px 9px 9px; display: flex; align-items: center; gap: 12px; text-align: left; color: #fff; font-family: var(--font);
+  font-size: 20px; font-weight: 900; text-shadow: 0 1px 0 rgba(0,0,0,0.18); position: relative; }
+.mode::before { content: ''; position: absolute; left: 10px; right: 10px; top: 4px; height: 38%; border-radius: 16px; background: linear-gradient(rgba(255,255,255,0.42), rgba(255,255,255,0)); pointer-events: none; }
+.mode .sub { display: block; font-size: 12.5px; font-weight: 700; opacity: 0.92; margin-top: 2px; line-height: 1.2; text-shadow: none; }
+.mode .plate { flex: none; width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #fbeee6); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.08), 0 2px 0 rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: center; }
+.m-pink { background: linear-gradient(#f27aa3, var(--pink)); box-shadow: 0 5px 0 var(--pink-d); }
+.m-gold { background: linear-gradient(#f8c650, var(--gold)); box-shadow: 0 5px 0 var(--gold-d); }
+.m-teal { background: linear-gradient(#3fcabd, var(--teal)); box-shadow: 0 5px 0 var(--teal-d); }
+.m-grape { background: linear-gradient(#b37ee0, var(--grape)); box-shadow: 0 5px 0 var(--grape-d); }
+.mode.big { padding: 12px 14px 12px 11px; font-size: 23px; }
+.mode.big .plate { width: 58px; height: 58px; }
+.version { margin-top: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
+
+/* Sub-screen header with icing drips */
+.head { position: relative; height: 58px; display: flex; align-items: center; padding: 0 12px; color: #fff; z-index: 2; }
+.head .t { position: absolute; left: 100px; right: 14px; text-align: center; font-size: 20px; font-weight: 900; white-space: nowrap; text-shadow: 0 2px 0 rgba(0,0,0,0.15); }
+.head svg { position: absolute; left: 0; top: 57px; }
+.back { border: 0; background: #fff; border-radius: 16px; padding: 6px 12px; font: 800 15px var(--font); box-shadow: 0 3px 0 rgba(0,0,0,0.15); }
+.card { background: #fff; border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 0 rgba(140,70,60,0.12), 0 0 0 2px rgba(140,70,60,0.06); }
+.label { font-size: 13px; color: var(--muted); font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px; }
+.seg { display: flex; background: #f6e9e2; border-radius: 14px; padding: 3px; }
+.seg span { flex: 1; text-align: center; padding: 8px 0; border-radius: 11px; font-weight: 900; font-size: 16px; color: var(--muted); }
+.seg span.on { color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,0.18); }
+.tog { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+.tog .sw { margin-left: auto; width: 50px; height: 30px; border-radius: 15px; background: #ead8cf; position: relative; flex: none; }
+.tog .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 2px rgba(0,0,0,0.22); }
+.tog .sw.on::after { left: 23px; }
+.play { border: 0; border-radius: 22px; padding: 13px; color: #fff; font: 900 22px var(--font); text-shadow: 0 1px 0 rgba(0,0,0,0.18); position: relative; }
+.scores { width: 100%; border-collapse: collapse; font-size: 16px; }
+.scores td { padding: 4px 2px; } .scores tr + tr td { border-top: 2px dotted #f0dfd6; }
+.scores td:nth-child(2) { font-weight: 900; } .scores td:last-child { text-align: right; color: var(--muted); font-size: 13px; font-weight: 700; }
+.rank { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; background: #f3e6df; color: var(--muted); }
+.r1 { background: #f2b12c; color: #fff; } .r2 { background: #b9c3cc; color: #fff; } .r3 { background: #d08a55; color: #fff; }
+.note { font-size: 12.5px; color: var(--muted); text-align: center; font-weight: 700; }
+
+/* Clear-out */
+.tiles { display: flex; gap: 10px; }
+.tile { box-shadow: 0 3px 0 rgba(19,127,117,0.3), 0 0 0 2px rgba(19,127,117,0.12) !important; padding: 8px 10px !important; }
+.grid5b { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.grid5b .fb { aspect-ratio: auto; height: 31px; flex-direction: row; gap: 5px; font-size: 15px; }
+.grid5b .fb small { font-size: 10.5px; }
+.diff { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; color: var(--muted); margin-top: 2px; }
+.diff b { color: #fff; border-radius: 8px; padding: 1px 8px; font-size: 11.5px; letter-spacing: 0.4px; }
+.diff .n { margin-left: auto; color: var(--teal-d); }
+.dseg span { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 5px 0 6px; }
+.dseg small { font-size: 9.5px; letter-spacing: -0.1px; font-weight: 800; opacity: 0.85; }
+.mode.dr { flex: 1; padding: 9px 10px 10px 12px; border-radius: 18px; }
+.mode.dr .ttl { display: flex; align-items: center; gap: 4px; font-size: 19px; }
+.mode.dr .ttl canvas { margin: -8px -4px -8px -4px; }
+.mode.dr .sub { font-size: 11.5px; margin-top: 3px; }
+.grid5b .fb { height: 44px !important; flex-direction: column !important; gap: 1px !important; background: #fff; box-shadow: 0 3px 0 rgba(19,127,117,0.35), inset 0 0 0 2px #bfe3dc; }
+.grid5b .fb.done { box-shadow: 0 3px 0 var(--teal-d); }
+.grid5b .fb small { font-size: 11px !important; }
+.lv.done { background: linear-gradient(#c49be8, #9a5bd0); color: #fff; box-shadow: 0 3px 0 var(--grape-d); }
+.lv.done .stars { color: #ffd54a; } .lv.done .stars .off { color: rgba(255,255,255,0.35); }
+.lv .chk { position: absolute; right: -4px; top: -4px; width: 17px; height: 17px; border-radius: 50%; background: #3cb44a; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; }
+.legend.small i { width: 18px; height: 18px; border-radius: 6px; }
+
+.tile { flex: 1; background: #f2fbf9; border-radius: 20px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 rgba(19,127,117,0.35), 0 0 0 2px rgba(19,127,117,0.15); }
+.tile b { font-size: 19px; font-weight: 900; display: block; } .tile small { font-size: 11.5px; color: var(--muted); font-weight: 700; line-height: 1.2; display: block; }
+.grid6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.fb { aspect-ratio: 1; border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; position: relative; box-shadow: 0 3px 0 rgba(140,70,60,0.15); }
+.fb small { font-size: 10px; font-weight: 800; color: var(--muted); }
+.fb.done { background: linear-gradient(#3fcabd, var(--teal)); color: #fff; box-shadow: 0 3px 0 var(--teal-d); } .fb.done small { color: #fff; }
+
+/* Beta */
+.grid5 { display: grid; grid-template-columns: 82px repeat(5, minmax(0, 1fr)); gap: 7px; align-items: center; }
+.lv { aspect-ratio: 1; border-radius: 13px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; line-height: 1; box-shadow: 0 3px 0 rgba(108,54,158,0.3); position: relative; }
+.lv.ch { background: linear-gradient(#ffe08a, #f2b12c); box-shadow: 0 3px 0 var(--gold-d); color: #6b3a05; }
+.crown { position: absolute; top: -10px; left: 50%; margin-left: -11px; }
+.stars { font-size: 10px; color: #f2a71b; letter-spacing: -1px; margin-top: 3px; } .stars .off { color: #e6d6ee; }
+.lv.ch .stars { color: #fff; } .lv.ch .stars .off { color: rgba(255,255,255,0.4); }
+.stg { font-size: 12px; font-weight: 900; color: var(--grape-d); line-height: 1.15; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.legend i { flex: none; width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(#ffe08a, #f2b12c); box-shadow: 0 2px 0 var(--gold-d); }
+
+/* Trail */
+.trailbox { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.sign { position: absolute; left: 50%; transform: translateX(-50%); top: 72px; z-index: 3; background: linear-gradient(#a8683a, #8a5028); color: #fff3e0; border-radius: 12px; padding: 7px 16px; font-weight: 900; font-size: 15px; white-space: nowrap; box-shadow: 0 3px 0 #5e3217, inset 0 0 0 2px rgba(255,255,255,0.15); text-align: center; }
+.sign small { display: block; font-size: 11px; color: #ffd98a; font-weight: 800; }
+.stop { position: absolute; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; line-height: 1; z-index: 2; }
+.stop.done { background: radial-gradient(circle at 40% 32%, #fff, #fbe9ef 60%, #f5cfdc); color: var(--pink-d); box-shadow: 0 4px 0 #c9909f, 0 0 0 3px #fff; }
+.stop.cur { width: 54px; height: 54px; background: radial-gradient(circle at 40% 32%, #ff9cbd, var(--pink)); color: #fff; box-shadow: 0 4px 0 var(--pink-d), 0 0 0 4px #fff, 0 0 0 11px rgba(232,87,138,0.35); font-size: 21px; }
+.stop.lock { background: rgba(255,248,240,0.75); color: #b89880; box-shadow: 0 3px 0 rgba(94,50,23,0.35); }
+.stop.ch { width: 58px; height: 58px; font-size: 20px; }
+.stop.ch.done, .stop.ch.lock { background: radial-gradient(circle at 40% 32%, #fff3c4, #f2b12c); color: #6b3a05; box-shadow: 0 4px 0 var(--gold-d), 0 0 0 3px #fff; }
+.stop.ch.lock { opacity: 0.85; }
+.stop .crown { top: -13px; }
+.stop .chk { position: absolute; right: -5px; top: -5px; width: 18px; height: 18px; border-radius: 50%; background: #3cb44a; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; }
+.stop .stars { position: absolute; bottom: -15px; font-size: 11px; background: rgba(74,36,20,0.78); border-radius: 8px; padding: 1px 4px 2px; letter-spacing: 0; color: #ffc93c; } .stop .stars .off { color: rgba(255,255,255,0.3); }
+.ribbon { position: absolute; z-index: 3; font-size: 11px; font-weight: 900; color: #fff; padding: 3px 9px; border-radius: 9px; white-space: nowrap; }
+.ribbon.ch { background: linear-gradient(#f6c349, #d48f12); box-shadow: 0 2px 0 #9a6208; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+.ribbon.stage { background: #fff8f0; color: #8a5028; box-shadow: 0 2px 0 rgba(94,50,23,0.45); font-size: 12px; }
+
+/* Game */
+.hud { display: flex; gap: 8px; position: relative; z-index: 2; }
+.hud .box { flex: 1; background: #fff8f0; border-radius: 16px; padding: 5px 8px; text-align: center; box-shadow: 0 4px 0 #5e3217; }
+.hud .big { font-size: 24px; font-weight: 900; line-height: 1.1; } .hud .lbl { font-size: 10.5px; color: var(--muted); font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
+.goal { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 20px; font-weight: 900; line-height: 1.3; }
+.lvsign { flex: 1; text-align: center; margin-right: 70px; }
+.lvsign span { display: inline-block; background: linear-gradient(#a8683a, #8a5028); color: #fff3e0; border-radius: 12px; padding: 5px 16px; font-weight: 900; font-size: 18px; box-shadow: 0 3px 0 #5e3217; }
+
+/* Logo options */
+#s-logos { display: inline-grid; grid-template-columns: repeat(2, 375px); gap: 14px; padding: 14px; background: #d9cbb8; margin: 10px; vertical-align: top; }
+.lo { width: 375px; height: 230px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; }
+.lo .cap { position: absolute; left: 8px; top: 6px; font: 900 12px var(--font); color: #fff; background: rgba(74,36,20,0.7); border-radius: 8px; padding: 2px 8px; z-index: 5; }
+.lo .title { position: relative; z-index: 2; }
+.abs { position: absolute; }
+.plaque { position: relative; padding: 14px 18px 20px; border-radius: 26px; background: linear-gradient(#ffd3e2, #f7a8c4); box-shadow: 0 5px 0 #d97c9e, inset 0 3px 0 rgba(255,255,255,0.6); }
+.cd { position: relative; width: 375px; height: 200px; }
+.stripe { width: 250px; height: 14px; border-radius: 7px; margin-top: 10px; background: repeating-linear-gradient(-45deg, #e8578a 0 10px, #fff 10px 20px); box-shadow: 0 3px 0 rgba(150,40,80,0.25); }
+</style></head>
+<body>
+<script src="sweets.js"></script>
+<script>
+var dpr = window.devicePixelRatio || 1;
+var CROWN = '<svg class="crown" width="22" height="15" viewBox="0 0 22 15"><path d="M2 13 L1 3 L6.5 7 L11 1 L15.5 7 L21 3 L20 13 Z" fill="#ffd54a" stroke="#a8670a" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="9" r="1.7" fill="#e8578a"/></svg>';
+function icon(kind, size, opts) {
+  var pad = size * 0.3, c = document.createElement('canvas'), w = size + pad;
+  c.width = c.height = w * dpr; c.style.width = c.style.height = w + 'px'; c.style.display = 'block';
+  var x = c.getContext('2d'); x.scale(dpr, dpr); stamp(x, kind, w / 2, w / 2, size, opts || { outline: 'muted' }); return c;
+}
+// Sprinkle wallpaper tile, used as a page background
+function sprinkles(bg, alpha, seed) {
+  var S = 180, c = document.createElement('canvas'); c.width = c.height = S * dpr;
+  var x = c.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = bg; x.fillRect(0, 0, S, S);
+  var R = rand(seed), cols = ['#e8578a', '#22b3a6', '#f2b12c', '#9a5bd0', '#4f8fe0', '#ffffff'];
+  x.globalAlpha = alpha; x.lineCap = 'round'; x.lineWidth = 4;
+  for (var i = 0; i < 26; i++) {
+    var px = R() * S, py = R() * S, a = R() * Math.PI, l = 5;
+    x.strokeStyle = cols[i % cols.length];
+    for (var dx = -S; dx <= S; dx += S) for (var dy = -S; dy <= S; dy += S) {
+      x.beginPath(); x.moveTo(px + dx - Math.cos(a) * l, py + dy - Math.sin(a) * l); x.lineTo(px + dx + Math.cos(a) * l, py + dy + Math.sin(a) * l); x.stroke();
+    }
+  }
+  return 'url(' + c.toDataURL() + ')';
+}
+// Header band in a mode color with icing drips under it
+function head(el, col, dark) {
+  el.style.background = col;
+  var W = 375, svg = '<svg width="375" height="26" viewBox="0 0 375 26"><path d="M0 0 H375 V6', R = rand(col.length * 7 + 3);
+  for (var x0 = 375; x0 > 0;) { var w = 22 + R() * 26, d = 6 + R() * 16, m = x0 - w / 2;
+    svg += ' C' + (x0 - 3) + ' 6 ' + (m + 7) + ' ' + (d - 2) + ' ' + m + ' ' + d + ' C' + (m - 7) + ' ' + (d - 2) + ' ' + (x0 - w + 3) + ' 6 ' + Math.max(0, x0 - w) + ' 6'; x0 -= w; }
+  svg += ' V0 Z" fill="' + col + '"/></svg>';
+  el.insertAdjacentHTML('beforeend', svg);
+}
+</script>
+
+<!-- 1. Home -->
+<div class="phone" id="s-home">
+  <div class="awning"></div>
+  <div class="inner center" style="padding-top: 22px; height: calc(100% - 34px); gap: 13px">
+    <div class="cd" id="logo" style="width: 100%; height: 176px; margin: -14px 0 -10px"></div>
+    <p class="tag">Swap sweets. Make matches.</p>
+    <button class="mode big m-pink" id="b-trail"><span class="plate"></span><span>Sweet Tooth Trail<span class="sub">Level by level through four sweet worlds</span></span></button>
+    <button class="mode m-gold" id="b-moves"><span class="plate"></span><span>Score Rush<span class="sub">Most points in 10, 20 or 30 moves</span></span></button>
+    <button class="mode m-teal" id="b-clear"><span class="plate"></span><span>Clear-out<span class="sub">No refills: clear as many sweets as you can</span></span></button>
+    <button class="mode m-grape" id="b-beta"><span class="plate"></span><span>Sweet Tooth Beta<span class="sub">In-development future levels of Sweet Tooth Trail. Try them out!</span></span></button>
+    <p class="version">v1.0.0</p>
+  </div>
+</div>
+
+<!-- 2. Score Rush setup -->
+<div class="phone" id="s-moves">
+  <div class="head" id="h-moves"><button class="back">‹ Back</button><span class="t">Score Rush</span></div>
+  <div class="inner" style="height: calc(100% - 58px); padding-top: 24px">
+    <div class="card">
+      <div class="label">Moves</div>
+      <div class="seg"><span>10</span><span class="on" style="background: var(--gold)">20</span><span>30</span></div>
+      <div class="label">Gimmicks</div>
+      <div class="tog" id="t-shape">Shaped Boards<span class="sw on" style="background: var(--gold)"></span></div>
+      <div class="tog" id="t-dust">Sugar Dust<span class="sw"></span></div>
+    </div>
+    <button class="mode m-gold" id="b-play" style="justify-content:center; padding-right:24px"><span class="plate"></span><span style="font-size:24px">Play</span></button>
+    <div class="card" style="gap: 6px">
+      <div class="label">High Scores</div>
+      <table class="scores">
+        <tr><td><span class="rank r1">1</span></td><td>18,420</td><td>Dec 11</td></tr>
+        <tr><td><span class="rank r2">2</span></td><td>15,960</td><td>Dec 9</td></tr>
+        <tr><td><span class="rank r3">3</span></td><td>14,300</td><td>Dec 11</td></tr>
+        <tr><td><span class="rank">4</span></td><td>12,880</td><td>Dec 8</td></tr>
+        <tr><td><span class="rank">5</span></td><td>11,040</td><td>Dec 10</td></tr>
+      </table>
+      <div class="note">Each setup keeps its own top 10.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Clear-out -->
+<div class="phone" id="s-clear">
+  <div class="head" id="h-clear"><button class="back">‹ Back</button><span class="t">Clear-out</span></div>
+  <div class="inner" style="height: calc(100% - 58px); padding-top: 22px; gap: 10px">
+    <div class="card" style="gap: 7px; padding: 10px 12px 12px">
+    <div class="label">Daily &amp; Random</div>
+    <div class="seg dseg"><span>Easy<small>4 kinds of sweets</small></span><span class="on" style="background: var(--teal)">Medium<small>5 kinds of sweets</small></span><span>Hard<small>6 kinds of sweets</small></span></div>
+    <div class="tiles">
+      <button class="mode m-teal dr" id="tl-daily"><span><span class="ttl">Daily</span><span class="sub">Today's best: 3 left in 38 turns</span></span></button>
+      <button class="mode m-teal dr" id="tl-rand"><span><span class="ttl">Random</span><span class="sub">Today's best: 7 left in 35 turns</span></span></button>
+    </div>
+    </div>
+    <div class="card" style="gap: 6px; padding: 10px 12px; background: #e3f4f0">
+      <div class="label" style="display:flex; justify-content:space-between"><span>December boards</span><span style="color: var(--teal-d)">9 / 30 ✓</span></div>
+      <div id="fixed" style="display:flex; flex-direction:column; gap:6px"></div>
+      <div class="note">Every board can be cleared to 0. New set Jan&nbsp;1.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Sweet Tooth Trail -->
+<div class="phone" id="s-trail">
+  <div class="trailbox" id="trail"></div>
+  <div class="head" id="h-trail"><button class="back">‹ Back</button><span class="t">Sweet Tooth Trail</span></div>
+  <div class="sign">World 1 · The Bakery<small>★ 31 / 150</small></div>
+</div>
+
+<!-- 5. Sweet Tooth Beta -->
+<div class="phone" id="s-beta">
+  <div class="head" id="h-beta"><button class="back">‹ Back</button><span class="t">Sweet Tooth Beta</span></div>
+  <div class="inner" style="height: calc(100% - 58px); padding-top: 24px; gap: 10px">
+    <div class="note" style="text-align:left">Future levels, still being tuned. All open; they may change before they join the Trail.</div>
+    <div class="legend"><i></i>Challenge level: the last of each stage, a step up in difficulty.</div>
+    <div class="legend"><i style="background: linear-gradient(#c49be8, #9a5bd0); box-shadow: 0 2px 0 var(--grape-d); position: relative"><span class="chk" style="position:absolute; right:-6px; top:-6px; width:14px; height:14px; border-radius:50%; background:#3cb44a; color:#fff; font-size:9px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px #fff">✓</span></i>Beaten, with your best stars.</div>
+    <div class="grid5" id="beta" style="margin-top: 6px; row-gap: 12px"></div>
+  </div>
+</div>
+
+<!-- 6. In a level -->
+<div class="phone" id="s-game">
+  <div class="trailbox" id="gamebg"></div>
+  <div class="inner" style="gap: 12px; padding-top: 12px">
+    <div style="display:flex; align-items:center; position:relative; z-index:2"><button class="back">Pause</button><div class="lvsign"><span>Level 23</span></div></div>
+    <div class="hud">
+      <div class="box"><div class="big">14</div><div class="lbl">Moves</div></div>
+      <div class="box" style="flex:1.6"><div class="goal" id="goal"></div><div class="lbl">Goal</div></div>
+      <div class="box"><div class="big" style="font-size:19px; line-height:26px">4,860</div><div class="lbl">Score</div></div>
+    </div>
+    <div id="board" style="display:flex; justify-content:center; position:relative; z-index:2; margin-top: 4px"></div>
+  </div>
+</div>
+
+<!-- 7. Logo options -->
+<div id="s-logos">
+  <div class="lo" id="lo-scatter"><span class="cap">C · Tumbling sweets</span><h1 class="title"><span class="a">Sugar</span> <span class="b">Shift</span></h1></div>
+  <div class="lo" id="lo-plaque"><span class="cap">D · Icing plaque</span><div class="plaque"><h1 class="title" style="font-size:42px"><span class="a">Sugar</span> <span class="b">Shift</span></h1></div></div>
+  <div class="lo"><span class="cap">C + D · sweets tumbling around</span><div class="cd" id="cd1"></div></div>
+  <div class="lo"><span class="cap">C + D · sweets perched on the plaque</span><div class="cd" id="cd2"></div></div>
+</div>
+
+<script>
+// Backgrounds
+document.getElementById('s-home').style.backgroundImage = sprinkles('#fff1f4', 0.35, 4);
+document.getElementById('s-moves').style.backgroundImage = sprinkles('#fff6e4', 0.3, 5);
+document.getElementById('s-clear').style.backgroundImage = sprinkles('#eaf8f5', 0.3, 6);
+document.getElementById('s-beta').style.backgroundImage = sprinkles('#f5effb', 0.3, 7);
+head(document.getElementById('h-moves'), '#f2b12c');
+head(document.getElementById('h-clear'), '#22b3a6');
+head(document.getElementById('h-trail'), '#e8578a');
+head(document.getElementById('h-beta'), '#9a5bd0');
+
+// Home
+buildCD(document.getElementById('logo'), 2);
+[['b-trail', 'cotton', 40], ['b-moves', 'donut', 36], ['b-clear', 'gumdrop', 36], ['b-beta', 'crystal', 38], ['b-play', 'donut', 36]].forEach(function (b) {
+  var p = document.querySelector('#' + b[0] + ' .plate'), c = icon(b[1], b[2]); c.style.margin = '-20px'; p.appendChild(c);
+});
+
+// Score Rush toggles get a small picture
+(function () {
+  function cv(S) { var c = document.createElement('canvas'); c.width = c.height = S * dpr; c.style.width = c.style.height = S + 'px'; c.style.flex = 'none'; var x = c.getContext('2d'); x.scale(dpr, dpr); return [c, x]; }
+  // Shaped Boards: a tiny board with its corners and middle cut out
+  var a = cv(34), x = a[1], m = ['.###.', '#####', '##.##', '#####', '.###.'], c = 6.4, o = 1;
+  m.forEach(function (row, j) { row.split('').forEach(function (ch, i) { if (ch === '#') { x.fillStyle = '#9a6a3c'; x.fillRect(o + i * c - 0.6, o + j * c - 0.6, c + 1.2, c + 1.2); } }); });
+  m.forEach(function (row, j) { row.split('').forEach(function (ch, i) { if (ch === '#') { x.fillStyle = (i + j) % 2 ? '#fbeedd' : '#e9cfa8'; x.fillRect(o + i * c + 0.5, o + j * c + 0.5, c - 1, c - 1); } }); });
+  document.getElementById('t-shape').insertBefore(a[0], document.getElementById('t-shape').firstChild);
+  // Sugar Dust: a 2x2 patch of board with dust on three cells and a sweet on one
+  var b = cv(34), y = b[1], C = 16;
+  y.fillStyle = '#d9bf9a'; y.fillRect(0, 0, 34, 34);
+  for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { y.fillStyle = (i + j) % 2 ? '#f3e4d0' : '#ecd9c0'; y.fillRect(1 + i * C, 1 + j * C, C, C); }
+  dust(y, 1, 1, C, 2, 3); dust(y, 1 + C, 1, C, 1, 4); dust(y, 1, 1 + C, C, 1, 5); dust(y, 1 + C, 1 + C, C, 2, 6);
+  stamp(y, 'gumdrop', 1 + C * 1.5, 1 + C * 1.5, C * 0.9, { outline: 'muted' });
+  document.getElementById('t-dust').insertBefore(b[0], document.getElementById('t-dust').firstChild);
+})();
+
+// Clear-out
+[['tl-daily', 'cupcake'], ['tl-rand', 'crystal']].forEach(function (d) { var t = document.querySelector('#' + d[0] + ' .ttl'); t.insertBefore(icon(d[1], 26), t.firstChild); });
+var fx = document.getElementById('fixed');
+var best = [0, 0, 0, 2, 0, 0, 1, 0, null, null, 0, 3, 0, 5, null, 1, null, null, null, null, 4, null, null, null, null, null, null, null, null, null];
+[['EASY', '4 kinds of sweets', '#5cb85c'], ['MEDIUM', '5 kinds of sweets', '#f2a71b'], ['HARD', '6 kinds of sweets', '#e2574c']].forEach(function (lv, s) {
+  var done = best.slice(s * 10, s * 10 + 10).filter(function (b) { return b === 0; }).length;
+  fx.insertAdjacentHTML('beforeend', '<div class="diff"' + (s ? ' style="margin-top:12px"' : '') + '><b style="background:' + lv[2] + '">' + lv[0] + '</b>' + lv[1] + '<span class="n">' + done + ' / 10 ✓</span></div>');
+  var g = document.createElement('div'); g.className = 'grid5b'; fx.appendChild(g);
+  for (var i = s * 10; i < s * 10 + 10; i++) { var b = best[i], d = document.createElement('div'); d.className = 'fb' + (b === 0 ? ' done' : '');
+    d.innerHTML = (i + 1) + '<small>' + (b === null ? '' : b === 0 ? '✓' : b + ' left') + '</small>'; g.appendChild(d); }
+});
+
+// World 1: The Bakery. A wooden counter with flour, props, and a piped-icing path.
+function bakery(x, W, H, seed) {
+  var R = rand(seed), pw = 62;
+  for (var px = 0; px < W; px += pw) {
+    var t = R(), g = x.createLinearGradient(px, 0, px + pw, 0);
+    g.addColorStop(0, mix('#c98c58', '#b87a48', t)); g.addColorStop(1, mix('#c08250', '#ad6f3e', t));
+    x.fillStyle = g; x.fillRect(px, 0, pw, H);
+    x.strokeStyle = 'rgba(110,60,25,0.22)'; x.lineWidth = 1.2;
+    for (var l = 0; l < 6; l++) { var gx = px + 6 + R() * (pw - 12), ph = R() * 6; x.beginPath();
+      for (var y = 0; y <= H; y += 8) x.lineTo(gx + Math.sin(y / 40 + ph) * 2.5, y); x.stroke(); }
+    if (R() < 0.7) { var kx = px + 10 + R() * (pw - 20), ky = R() * H; x.fillStyle = 'rgba(100,50,20,0.25)'; x.beginPath(); x.ellipse(kx, ky, 3, 7, 0, 0, 7); x.fill(); }
+    x.fillStyle = 'rgba(80,40,15,0.45)'; x.fillRect(px, 0, 2, H);
+  }
+  // flour dustings
+  for (var f = 0; f < 5; f++) { var fx2 = R() * W, fy = R() * H, fr = 40 + R() * 50, fg = x.createRadialGradient(fx2, fy, 0, fx2, fy, fr);
+    fg.addColorStop(0, 'rgba(255,250,240,0.5)'); fg.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = fg; x.beginPath(); x.arc(fx2, fy, fr, 0, 7); x.fill(); }
+}
+function rollingPin(x, cx, cy, ang, len) {
+  x.save(); x.translate(cx, cy); x.rotate(ang);
+  x.fillStyle = 'rgba(60,30,10,0.25)'; x.beginPath(); x.ellipse(4, 8, len / 2 + 30, 13, 0, 0, 7); x.fill();
+  [-1, 1].forEach(function (s) { var g = x.createLinearGradient(0, -6, 0, 6); g.addColorStop(0, '#e8b07a'); g.addColorStop(1, '#9a5a2a');
+    x.fillStyle = g; x.fillRect(s > 0 ? len / 2 : -len / 2 - 26, -6, 26, 12); x.beginPath(); x.arc(s * (len / 2 + 26), 0, 7, 0, 7); x.fill(); });
+  var g = x.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, '#f7d6a8'); g.addColorStop(0.45, '#e2b27a'); g.addColorStop(1, '#a8703c');
+  x.fillStyle = g; x.fillRect(-len / 2, -14, len, 28); x.restore();
+}
+function towel(x, cx, cy, ang, w, h) {
+  x.save(); x.translate(cx, cy); x.rotate(ang);
+  x.fillStyle = 'rgba(60,30,10,0.25)'; x.fillRect(-w / 2 + 4, -h / 2 + 6, w, h);
+  x.fillStyle = '#fff'; x.fillRect(-w / 2, -h / 2, w, h);
+  x.fillStyle = 'rgba(232,87,138,0.55)'; for (var i = -w / 2; i < w / 2; i += 16) x.fillRect(i, -h / 2, 8, h);
+  for (var j = -h / 2; j < h / 2; j += 16) x.fillRect(-w / 2, j, w, 8);
+  x.restore();
+}
+function icingPath(x, pts) {
+  function path() { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length - 1; i++) { var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; x.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); }
+    x.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); }
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(60,30,10,0.3)'; x.lineWidth = 22; x.save(); x.translate(2, 5); path(); x.stroke(); x.restore();
+  x.strokeStyle = '#ecd7c4'; x.lineWidth = 22; path(); x.stroke();
+  x.strokeStyle = '#fffaf4'; x.lineWidth = 16; path(); x.stroke();
+  x.strokeStyle = 'rgba(232,87,138,0.5)'; x.lineWidth = 3; x.setLineDash([3, 11]); path(); x.stroke(); x.setLineDash([]);
+}
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.fill(); }
+function canvasIn(el, W, H) {
+  var cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.position = 'absolute';
+  el.appendChild(cv); var x = cv.getContext('2d'); x.scale(dpr, dpr); return x;
+}
+
+// Trail
+(function () {
+  var t = document.getElementById('trail'), W = 375, H = 647, x = canvasIn(t, W, H);
+  bakery(x, W, H, 21);
+  towel(x, 20, 300, 0.3, 120, 150);
+  rollingPin(x, 300, 600, -0.25, 120);
+  stamp(x, 'cookie', 345, 205, 46, { outline: 'muted' });
+  stamp(x, 'donut', 30, 560, 50, { outline: 'muted' });
+  stamp(x, 'cupcake', 340, 405, 46, { outline: 'muted' });
+  stamp(x, 'cookie', 40, 150, 38, { outline: 'muted' });
+  var pts = [], NS = 10, xs = [0.28, 0.5, 0.72, 0.5], stars = [3, 3, 2, 3, 2, 3, 1];
+  for (var k = 0; k < NS; k++) pts.push([W * xs[k % 4], k < 5 ? H - 66 - k * 42 : H - 66 - 4 * 42 - 78 - (k - 5) * 42]);
+  icingPath(x, [[pts[0][0], H + 20]].concat(pts).concat([[pts[NS - 1][0] + 60, pts[NS - 1][1] - 60]]));
+  var CUR = 7;
+  pts.forEach(function (p, k) {
+    var n = k + 1, s = document.createElement('div'), ch = n % 5 === 0, st = k < CUR ? 'done' : k === CUR ? 'cur' : 'lock';
+    s.className = 'stop ' + st + (ch ? ' ch' : '');
+    var sz = ch ? 58 : st === 'cur' ? 54 : 46; s.style.left = (p[0] - sz / 2) + 'px'; s.style.top = (p[1] - sz / 2) + 'px';
+    s.innerHTML = n + (ch ? CROWN : '') + (st === 'done' ? '<span class="chk">✓</span><span class="stars">' + '★★★'.slice(0, stars[k]) + '<span class="off">' + '★★★'.slice(stars[k]) + '</span></span>' : '');
+    t.appendChild(s);
+    if (ch) { var r = document.createElement('div'); r.className = 'ribbon ch'; r.textContent = 'CHALLENGE';
+      r.style.top = (p[1] - 9) + 'px'; if (p[0] > W / 2) r.style.right = (W - p[0] + sz / 2 + 6) + 'px'; else r.style.left = (p[0] + sz / 2 + 6) + 'px'; t.appendChild(r); }
+  });
+  [['Stage 1 · First Bites', H - 30, 'right'], ['Stage 2 · Twist Sticks', (pts[4][1] + pts[5][1]) / 2 - 2, 'right']].forEach(function (b) {
+    var r = document.createElement('div'); r.className = 'ribbon stage'; r.textContent = b[0]; r.style.top = (b[1] - 10) + 'px'; r.style[b[2]] = '12px'; t.appendChild(r);
+  });
+})();
+
+// Beta grid
+(function () {
+  var g = document.getElementById('beta'), names = ['First Bites', 'Twist Sticks', 'Flames & Crystals', 'Shaped Boards', 'Sugar Dust', 'Mix 1'];
+  var st = [3, 3, 2, 3, 3, 2, 1, 3, 2, 2, 0, 1, 3, 0, 0, 2];
+  names.forEach(function (nm, r) {
+    var l = document.createElement('div'); l.className = 'stg'; l.textContent = (r + 1) + '. ' + nm; g.appendChild(l);
+    for (var c = 0; c < 5; c++) {
+      var n = r * 5 + c + 1, d = document.createElement('div'), s = st[n - 1];
+      var won = s > 0; d.className = 'lv' + (c === 4 ? ' ch' : '') + (won && c !== 4 ? ' done' : '');
+      d.innerHTML = (c === 4 ? CROWN : '') + n + (won ? '<span class="stars">' + '★★★'.slice(0, s) + '<span class="off">' + '★★★'.slice(s) + '</span></span><span class="chk">✓</span>' : '');
+      g.appendChild(d);
+    }
+  });
+})();
+
+
+// Logo: C + D (title on an icing plaque, with sweets around it). dx/dy are from the center of the box.
+function buildCD(el, v) {
+  el.innerHTML = '<div class="plaque" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%)"><h1 class="title" style="font-size:42px; white-space:nowrap"><span class="a">Sugar</span> <span class="b">Shift</span></h1></div>';
+  var list = v === 1
+    ? [['cupcake', 42, -150, -86, -14], ['mint', 32, -40, -92, 0], ['cotton', 36, 56, -90, 14], ['donut', 38, 124, -82, 10],
+       ['gumdrop', 34, -160, 40, 10], ['crystal', 30, -66, 50, 0], ['bear', 34, 22, 46, 8], ['cookie', 42, 112, 36, -10]]
+    : [['crystal', 48, -186, -70, -16], ['bear', 36, 72, -72, 6], ['cookie', 32, 140, -100, 14], ['donut', 46, 118, 10, 12], ['mint', 34, -172, 20, 0], ['cupcake', 28, -40, 44, -8]];
+  // Home-screen fixes for the cupcake hitting the tagline (?logo=a|b|c):
+  // a: cookie moved down to the plaque's corner; b: cupcake moved above the title; c: no cookie, cupcake as is.
+  var fix = el.id === 'logo' ? (new URLSearchParams(location.search).get('logo') || 'a') : '';
+  if (fix) el.style.margin = fix === 'b' ? '0 0 -40px' : '-14px 0 -26px';
+  if (fix === 'a') { list[2] = ['cookie', 32, 140, -84, 14]; list[5] = ['cupcake', 28, -40, 30, -8]; list.push(['gumdrop', 28, -66, -76, -10]); }
+  if (fix === 'b') { list[5] = ['cupcake', 28, -40, -96, -8]; }
+  if (fix === 'c') { list.splice(2, 1); list[4] = ['cupcake', 28, -40, 30, -8]; }
+  list.forEach(function (a) { var c = icon(a[0], a[1]); c.style.position = 'absolute'; c.style.left = 'calc(50% + ' + a[2] + 'px)'; c.style.top = 'calc(50% + ' + a[3] + 'px)';
+    c.style.transform = 'rotate(' + a[4] + 'deg)'; c.style.zIndex = v === 2 ? 3 : 1; el.appendChild(c); });
+}
+// Logo options
+(function () {
+  document.querySelectorAll('.lo').forEach(function (el, i) { el.style.backgroundImage = sprinkles('#fff1f4', 0.35, 4); });
+  function put(parent, kind, size, left, top, rot) { var c = icon(kind, size); c.style.position = 'absolute'; c.style.left = left + 'px'; c.style.top = top + 'px'; if (rot) c.style.transform = 'rotate(' + rot + 'deg)'; parent.appendChild(c); return c; }
+
+  // C: sweets tumbling around the title
+  var sc = document.getElementById('lo-scatter');
+  [['cupcake', 50, 22, 24, -14], ['donut', 44, 300, 18, 12], ['mint', 38, 150, 8, 0], ['gumdrop', 40, 28, 150, 10], ['cookie', 48, 296, 146, -10], ['bear', 40, 168, 162, 8], ['cotton', 38, 236, 8, 14], ['crystal', 34, 96, 164, 0]]
+    .forEach(function (a) { put(sc, a[0], a[1], a[2], a[3], a[4]); });
+  // D: plaque gets a cupcake perched on its corner
+  var pl = document.querySelector('#lo-plaque .plaque'); put(pl, 'cupcake', 46, -26, -42, -16); put(pl, 'mint', 38, 290, -26, 10);
+  buildCD(document.getElementById('cd1'), 1); buildCD(document.getElementById('cd2'), 2);
+})();
+
+// Sugar dust, same drawing as dust.html
+function rrp(x, X, Y, W, H, R) { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+// Powdered sugar on a cell: drawn on the cell, behind the piece.
+function dust(x, X, Y, C, layers, seed) {
+  var R = rand(seed * 977 + 13), i = C * 0.05, thick = layers > 1;
+  x.save();
+  rrp(x, X + i, Y + i, C - 2 * i, C - 2 * i, C * 0.22);
+  if (thick) { x.shadowColor = 'rgba(110,80,120,0.4)'; x.shadowBlur = C * 0.1; x.shadowOffsetY = C * 0.05; }
+  var g = x.createRadialGradient(X + C * 0.4, Y + C * 0.36, C * 0.05, X + C / 2, Y + C / 2, C * 0.72);
+  if (thick) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e6def0'); }
+  else { g.addColorStop(0, 'rgba(255,255,255,0.92)'); g.addColorStop(1, 'rgba(240,236,248,0.85)'); }
+  x.fillStyle = g; x.fill();
+  x.restore();
+  x.save(); rrp(x, X + i, Y + i, C - 2 * i, C - 2 * i, C * 0.22); x.clip();
+  for (var k = 0; k < (thick ? 80 : 50); k++) {
+    var px = X + i + R() * (C - 2 * i), py = Y + i + R() * (C - 2 * i), d = C * (0.012 + R() * 0.022);
+    x.fillStyle = R() < 0.5 ? 'rgba(150,130,175,' + (thick ? 0.5 : 0.35) + ')' : '#ffffff';
+    x.beginPath(); x.arc(px, py, d, 0, 7); x.fill();
+  }
+  x.restore();
+  rrp(x, X + i, Y + i, C - 2 * i, C - 2 * i, C * 0.22);
+  x.strokeStyle = thick ? 'rgba(140,110,170,0.85)' : 'rgba(160,140,190,0.6)'; x.lineWidth = thick ? C * 0.06 : C * 0.035; x.stroke();
+  if (thick) { rrp(x, X + i * 2.6, Y + i * 2.6, C - 5.2 * i, C - 5.2 * i, C * 0.17); x.strokeStyle = 'rgba(160,140,190,0.5)'; x.lineWidth = C * 0.025; x.stroke(); }
+}
+
+// Game
+(function () {
+  var bg = canvasIn(document.getElementById('gamebg'), 375, 647);
+  bakery(bg, 375, 647, 33); towel(bg, 330, 610, -0.2, 130, 90);
+  var gl = document.getElementById('goal'); gl.appendChild(icon('cupcake', 20)); gl.appendChild(document.createTextNode('12'));
+  var sp = document.createElement('span'); sp.style.cssText = 'display:inline-block;width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#fff,#e6dcf3);border:2px solid #a08cbe;margin:0 3px 0 10px'; gl.appendChild(sp); gl.appendChild(document.createTextNode('9'));
+  var C = 40, N = 8, F = 9, W = C * N + F * 2, c = document.createElement('canvas'); c.width = c.height = W * dpr; c.style.width = c.style.height = W + 'px';
+  var x = c.getContext('2d'); x.scale(dpr, dpr);
+  // baking tray
+  x.fillStyle = 'rgba(60,30,10,0.35)'; rr(x, 2, 5, W - 2, W - 5, 16);
+  var tg = x.createLinearGradient(0, 0, 0, W); tg.addColorStop(0, '#f1ece6'); tg.addColorStop(1, '#b9b0a8'); x.fillStyle = tg; rr(x, 0, 0, W - 2, W - 4, 16);
+  x.fillStyle = '#e2cdb0'; rr(x, F - 3, F - 3, C * N + 6, C * N + 6, 8);
+  for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { x.fillStyle = (i + j) % 2 ? '#f3e4d0' : '#ecd9c0'; x.fillRect(F + i * C, F + j * C, C, C); }
+  var R = rand(9), kinds = ['cookie', 'donut', 'mint', 'gumdrop', 'cupcake', 'cotton'], grid = [];
+  var specials = { '3,2': 'row:cupcake', '5,5': 'bomb:gumdrop' };
+  for (j = 0; j < N; j++) { grid.push([]); for (i = 0; i < N; i++) {
+    var k; do { k = kinds[Math.floor(R() * 6)]; } while ((i > 1 && grid[j][i - 1] === k && grid[j][i - 2] === k) || (j > 1 && grid[j - 1][i] === k && grid[j - 2][i] === k));
+    grid[j].push(k);
+    var dusty = j >= 5 && (i + j) % 3 !== 0;
+    if (dusty) dust(x, F + i * C, F + j * C, C, (i * 3 + j) % 4 === 0 ? 2 : 1, i * 8 + j);
+    stamp(x, specials[i + ',' + j] || k, F + i * C + C / 2, F + j * C + C / 2, C * 0.86, { outline: 'muted' });
+  } }
+  document.getElementById('board').appendChild(c);
+})();
+</script>
+</body></html>

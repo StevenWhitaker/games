@@ -1,0 +1,1080 @@
+/*
+ * Sugar Shift app: screens, the board (drawing, animation, swipes), saving and high scores.
+ * The rules live in engine.js; the drawing of sweets and scenery in art.js.
+ */
+(function () {
+  'use strict';
+
+  var APP_VERSION = '0.1.0';
+  var E = window.Engine, A = window.Art;
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- Storage ----------
+
+  var KEY = { setup: 'sugarshift.rush.setup', scores: 'sugarshift.rush.scores', save: 'sugarshift.rush.save',
+    clearKinds: 'sugarshift.clear.kinds', clearDay: 'sugarshift.clear.day', clearMonth: 'sugarshift.clear.month', clearSave: 'sugarshift.clear.save',
+    trailSave: 'sugarshift.trail.save', betaSave: 'sugarshift.beta.save', trailProgress: 'sugarshift.trail.progress', betaProgress: 'sugarshift.beta.progress',
+    hints: 'sugarshift.hints' };
+  function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function store(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) { /* storage full or blocked: play on without saving */ }
+  }
+
+  var setup = load(KEY.setup) || {};
+  if ([10, 20, 30].indexOf(setup.moves) < 0) setup.moves = 20;
+  setup.shaped = !!setup.shaped; setup.dust = !!setup.dust;
+
+  function setupKey(s) { return 'm' + s.moves + (s.shaped ? '-shaped' : '') + (s.dust ? '-dust' : ''); }
+  function allScores() { return load(KEY.scores) || {}; }
+  function scoresFor(s) { return allScores()[setupKey(s)] || []; }
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function monthKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function shortDate(iso) { var p = iso.split('-'); return MONTHS[+p[1] - 1] + ' ' + (+p[2]); }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  // Adds a finished game's score; returns its place (1-10) or 0 if it didn't make the list.
+  function addScore(s, score) {
+    var all = allScores(), key = setupKey(s), list = all[key] || [];
+    var entry = { score: score, date: today(), at: Date.now() };
+    list.push(entry);
+    list.sort(function (a, b) { return b.score - a.score || a.at - b.at; });
+    list = list.slice(0, 10);
+    all[key] = list;
+    store(KEY.scores, all);
+    var place = list.indexOf(entry);
+    return place < 0 ? 0 : place + 1;
+  }
+
+  // ---------- Clear-out results ----------
+  // A result is { left, turns }: fewer sweets left is better, then fewer turns.
+  function better(a, b) { return !b || a.left < b.left || (a.left === b.left && a.turns < b.turns); }
+  // Daily and Random keep today's best for each kind count; older days are dropped.
+  function dayBests(date) { var d = load(KEY.clearDay); return d && d.date === date ? d.best : {}; }
+  // The month's boards keep each board's best until the month changes.
+  function monthBests(month) { var m = load(KEY.clearMonth); return m && m.month === month ? m.best : {}; }
+  function recordClear(ctx, res) {
+    var old, rec;
+    if (ctx.type === 'month') {
+      rec = { month: ctx.month, best: monthBests(ctx.month) };
+      old = rec.best[ctx.index]; if (better(res, old)) rec.best[ctx.index] = res;
+      store(KEY.clearMonth, rec);
+    } else {
+      rec = { date: ctx.date, best: dayBests(ctx.date) };
+      var k = ctx.type + ctx.kinds;
+      old = rec.best[k]; if (better(res, old)) rec.best[k] = res;
+      if (ctx.date === today()) store(KEY.clearDay, rec); // a Daily dealt yesterday counts for yesterday: gone now
+    }
+    return { old: old, isBest: better(res, old) };
+  }
+  function bestFor(ctx) {
+    if (ctx.type === 'month') return monthBests(ctx.month)[ctx.index];
+    return dayBests(ctx.date)[ctx.type + ctx.kinds];
+  }
+  function describe(r) { return r.left === 0 ? 'Cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns'; }
+
+  // The same board for everyone on a given day (per kind count).
+  function hashSeed(text) {
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function monthSlot(d) { return (d.getFullYear() * 12 + d.getMonth()) % window.Boards.list.length; }
+  var DIFF = { 4: ['Easy', '#5cb85c'], 5: ['Medium', '#f2a71b'], 6: ['Hard', '#e2574c'] };
+
+  // ---------- Screens ----------
+
+  var dpr = window.devicePixelRatio || 1;
+  var current = 'home';
+  function show(name) {
+    ['home', 'rush', 'clear', 'trail', 'beta', 'game'].forEach(function (s) { $(s).classList.toggle('hidden', s !== name); });
+    current = name;
+    if (name === 'rush') renderRush();
+    if (name === 'clear') renderClear();
+    if (name === 'beta') renderBeta();
+    if (name === 'trail') renderTrail();
+    if (name === 'game') { layout(); drawScene(); }
+  }
+
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text; t.classList.remove('hidden');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.classList.add('hidden'); }, 1600);
+  }
+
+  var confirmOk = null;
+  function confirmBox(title, text, okLabel, onOk) {
+    $('confirm-title').textContent = title; $('confirm-text').textContent = text;
+    $('confirm-ok').textContent = okLabel; confirmOk = onOk;
+    $('confirm').classList.remove('hidden');
+  }
+  $('confirm-cancel').addEventListener('click', function () { $('confirm').classList.add('hidden'); confirmOk = null; });
+  $('confirm-ok').addEventListener('click', function () {
+    $('confirm').classList.add('hidden');
+    var f = confirmOk; confirmOk = null; if (f) f();
+  });
+
+  // Icing drips under each header, in its color.
+  function drips(head) {
+    var col = head.getAttribute('data-color'), R = A.rand(col.length * 7 + 3), W = 375;
+    head.style.background = col;
+    var d = 'M0 0 H375 V6';
+    for (var x0 = W; x0 > 0;) {
+      var w = 22 + R() * 26, dep = 6 + R() * 16, m = x0 - w / 2;
+      d += ' C' + (x0 - 3) + ' 6 ' + (m + 7) + ' ' + (dep - 2) + ' ' + m + ' ' + dep + ' C' + (m - 7) + ' ' + (dep - 2) + ' ' + (x0 - w + 3) + ' 6 ' + Math.max(0, x0 - w) + ' 6';
+      x0 -= w;
+    }
+    head.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 375 26" preserveAspectRatio="none"><path d="' + d + ' V0 Z" fill="' + col + '"/></svg>');
+  }
+
+  // ---------- Home ----------
+
+  // The logo's sweets, perched around the icing plaque: [sweet, size, x and y of its
+  // middle from the logo's middle, tilt].
+  var LOGO = [['crystal', 48, -155, -39, -16], ['gumdrop', 28, -48, -58, -10], ['bear', 36, 95, -49, 6], ['cookie', 32, 161, -63, 14],
+    ['mint', 34, -150, 42, 0], ['donut', 46, 148, 40, 12], ['cupcake', 28, -22, 48, -8]];
+  function buildLogo() {
+    var logo = $('logo');
+    LOGO.forEach(function (s) {
+      var c = A.icon(s[0], s[1]), half = s[1] * 0.75;
+      c.style.left = 'calc(50% + ' + (s[2] - half) + 'px)';
+      c.style.top = 'calc(50% + ' + (s[3] - half) + 'px)';
+      c.style.transform = 'rotate(' + s[4] + 'deg)';
+      logo.appendChild(c);
+    });
+  }
+  function plateIcons() {
+    document.querySelectorAll('.mode[data-icon]').forEach(function (b) {
+      b.querySelector('.plate').appendChild(A.icon(b.getAttribute('data-icon'), +b.getAttribute('data-size')));
+    });
+  }
+
+  $('go-rush').addEventListener('click', function () { show('rush'); });
+  $('go-clear').addEventListener('click', function () { show('clear'); });
+  $('go-trail').addEventListener('click', function () { show('trail'); });
+  $('go-beta').addEventListener('click', function () { show('beta'); });
+
+  // ---------- Score Rush setup ----------
+
+  function gimmickIcons() {
+    function ctxOf(c) { c.width = c.height = 34 * dpr; var x = c.getContext('2d'); x.scale(dpr, dpr); return x; }
+    // Shaped Boards: a tiny board with its corners and middle cut out
+    var x = ctxOf($('icon-shaped')), m = ['.###.', '#####', '##.##', '#####', '.###.'], c = 6.4;
+    m.forEach(function (row, j) { row.split('').forEach(function (ch, i) { if (ch === '#') { x.fillStyle = '#9a6a3c'; x.fillRect(1 + i * c - 0.6, 1 + j * c - 0.6, c + 1.2, c + 1.2); } }); });
+    m.forEach(function (row, j) { row.split('').forEach(function (ch, i) { if (ch === '#') { x.fillStyle = (i + j) % 2 ? '#fbeedd' : '#e9cfa8'; x.fillRect(1 + i * c + 0.5, 1 + j * c + 0.5, c - 1, c - 1); } }); });
+    // Sugar Dust: a 2 x 2 patch of board with dust, and a gumdrop on one spot
+    var y = ctxOf($('icon-dust')), C = 16;
+    y.fillStyle = '#d9bf9a'; y.fillRect(0, 0, 34, 34);
+    for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { y.fillStyle = (i + j) % 2 ? '#f3e4d0' : '#ecd9c0'; y.fillRect(1 + i * C, 1 + j * C, C, C); }
+    A.dust(y, 1, 1, C, 2, 3); A.dust(y, 1 + C, 1, C, 1, 4); A.dust(y, 1, 1 + C, C, 1, 5); A.dust(y, 1 + C, 1 + C, C, 2, 6);
+    var g = A.baked('gumdrop', C * 0.9, dpr);
+    y.drawImage(g, 1 + C * 1.5 - C * 0.675, 1 + C * 1.5 - C * 0.675, C * 1.35, C * 1.35);
+  }
+
+  function renderRush() {
+    document.querySelectorAll('#seg-moves button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-value') === setup.moves); });
+    $('tog-shaped').classList.toggle('on', setup.shaped);
+    $('tog-dust').classList.toggle('on', setup.dust);
+    var list = scoresFor(setup), t = $('rush-scores');
+    if (!list.length) t.innerHTML = '<tr><td class="empty" colspan="3">No scores yet. Play a game!</td></tr>';
+    else t.innerHTML = list.map(function (e, n) {
+      return '<tr' + (e.at === lastAt ? ' class="new"' : '') + '><td><span class="rank' + (n < 3 ? ' r' + (n + 1) : '') + '">' + (n + 1) + '</span></td><td>' +
+        fmt(e.score) + '</td><td>' + shortDate(e.date) + '</td></tr>';
+    }).join('');
+    var save = load(KEY.save);
+    $('rush-resume').classList.toggle('hidden', !save);
+    if (save) {
+      var s = save.state, bits = [s.moves + ' moves'];
+      if (s.shaped) bits.push('Shaped'); if (s.dustOn) bits.push('Dust');
+      $('rush-resume-info').textContent = bits.join(' · ') + ' — ' + s.movesLeft + ' left, ' + fmt(s.score) + ' pts';
+    }
+  }
+  var lastAt = 0;
+
+  document.querySelectorAll('#seg-moves button').forEach(function (b) {
+    b.addEventListener('click', function () { setup.moves = +b.getAttribute('data-value'); store(KEY.setup, setup); renderRush(); });
+  });
+  $('tog-shaped').addEventListener('click', function () { setup.shaped = !setup.shaped; store(KEY.setup, setup); renderRush(); });
+  $('tog-dust').addEventListener('click', function () { setup.dust = !setup.dust; store(KEY.setup, setup); renderRush(); });
+  $('rush-back').addEventListener('click', function () { show('home'); });
+  $('rush-resume-btn').addEventListener('click', function () {
+    var save = load(KEY.save);
+    if (save) startGame(save.state, { mode: 'rush' });
+  });
+  $('rush-play').addEventListener('click', function () {
+    if (load(KEY.save)) {
+      confirmBox('Start a new game?', 'The game in progress will be lost.', 'New Game', function () { store(KEY.save, null); newRush(); });
+    } else newRush();
+  });
+
+  function newRush() {
+    startGame(E.newGame({ mode: 'rush', moves: setup.moves, shaped: setup.shaped, dust: setup.dust, kinds: 6 }), { mode: 'rush' });
+  }
+
+  // ---------- Clear-out screen ----------
+
+  var clearKinds = load(KEY.clearKinds);
+  if ([4, 5, 6].indexOf(clearKinds) < 0) clearKinds = 5;
+
+  function ttlIcons() {
+    document.querySelectorAll('[data-ttl-icon]').forEach(function (b) {
+      var t = b.querySelector('.ttl'); t.insertBefore(A.icon(b.getAttribute('data-ttl-icon'), 26), t.firstChild);
+    });
+  }
+
+  function renderClear() {
+    var now = new Date(), date = today(), month = monthKey(now);
+    document.querySelectorAll('#seg-kinds button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-value') === clearKinds); });
+    var day = dayBests(date);
+    [['daily', 'daily-best'], ['random', 'random-best']].forEach(function (d) {
+      var r = day[d[0] + clearKinds];
+      $(d[1]).textContent = r ? 'Today\'s best: ' + (r.left === 0 ? 'cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns') : d[0] === 'daily' ? 'Today\'s board for everyone' : 'A new board every time';
+    });
+    // This month's boards
+    var bests = monthBests(month), seeds = window.Boards.list[monthSlot(now)], per = window.Boards.per;
+    var next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    $('month-name').textContent = MONTH_NAMES[now.getMonth()] + ' boards';
+    $('month-note').innerHTML = 'Every board can be cleared to 0. New set ' + MONTHS[next.getMonth()] + '&nbsp;1.';
+    var html = '', total = 0;
+    window.Boards.kinds.forEach(function (k, g) {
+      var cells = '', done = 0;
+      for (var i = g * per; i < (g + 1) * per && i < seeds.length; i++) {
+        var b = bests[i], cleared = b && b.left === 0;
+        if (cleared) done++;
+        cells += '<button type="button" class="fb' + (cleared ? ' done' : '') + '" data-index="' + i + '">' + (i + 1) +
+          '<small>' + (!b ? '' : cleared ? '✓' : b.left + ' left') + '</small></button>';
+      }
+      total += done;
+      html += '<div class="diff"><b style="background:' + DIFF[k][1] + '">' + DIFF[k][0].toUpperCase() + '</b>' + k + ' kinds of sweets<span class="n">' + done + ' / ' + per + ' ✓</span></div>' +
+        '<div class="boards">' + cells + '</div>';
+    });
+    $('month-boards').innerHTML = html;
+    $('month-count').textContent = total + ' / ' + seeds.length + ' ✓';
+    // Resume
+    var save = load(KEY.clearSave);
+    $('clear-resume').classList.toggle('hidden', !save);
+    if (save) $('clear-resume-info').textContent = titleFor(save.ctx) + ' — ' + E.piecesLeft(save.state) + ' left, ' + save.state.movesUsed + ' turns';
+  }
+
+  function titleFor(ctx) {
+    if (ctx.type === 'month') { var p = ctx.month.split('-'); return MONTH_NAMES[+p[1] - 1] + ' #' + (ctx.index + 1); }
+    return (ctx.type === 'daily' ? 'Daily' : 'Random') + ' · ' + DIFF[ctx.kinds][0];
+  }
+
+  function clearGame(ctx) {
+    var opts = { mode: 'clear', moves: 0, kinds: ctx.kinds, seed: ctx.seed, refill: false };
+    return E.newGame(opts);
+  }
+  // Starts a Clear-out board, after asking if it would replace a game in progress.
+  function playClear(ctx) {
+    function go() { store(KEY.clearSave, null); startGame(clearGame(ctx), { mode: 'clear', ctx: ctx }); }
+    if (load(KEY.clearSave)) confirmBox('Start a new board?', 'The board in progress will be lost.', 'New Board', go);
+    else go();
+  }
+  function dailyCtx() { var d = today(); return { type: 'daily', kinds: clearKinds, date: d, seed: hashSeed('daily ' + d + ' ' + clearKinds) }; }
+  function randomCtx() { return { type: 'random', kinds: clearKinds, date: today(), seed: Math.floor(Math.random() * 4294967296) }; }
+  function monthCtx(i) {
+    var now = new Date(), B = window.Boards;
+    return { type: 'month', kinds: B.kinds[Math.floor(i / B.per)], month: monthKey(now), index: i, seed: B.list[monthSlot(now)][i] };
+  }
+
+  document.querySelectorAll('#seg-kinds button').forEach(function (b) {
+    b.addEventListener('click', function () { clearKinds = +b.getAttribute('data-value'); store(KEY.clearKinds, clearKinds); renderClear(); });
+  });
+  $('clear-back').addEventListener('click', function () { show('home'); });
+  $('clear-daily').addEventListener('click', function () { playClear(dailyCtx()); });
+  $('clear-random').addEventListener('click', function () { playClear(randomCtx()); });
+  $('month-boards').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.fb');
+    if (b) playClear(monthCtx(+b.getAttribute('data-index')));
+  });
+  $('clear-resume-btn').addEventListener('click', function () {
+    var save = load(KEY.clearSave);
+    if (save) startGame(save.state, { mode: 'clear', ctx: save.ctx });
+  });
+
+  // ---------- Sweet Tooth levels (the Trail and Beta) ----------
+
+  var LV = window.Levels, LEVELS = [], BY_ID = {};
+  LV.stages.forEach(function (stg, s) {
+    stg.levels.forEach(function (lv, l) {
+      var e = { lv: lv, s: s, l: l, n: s * 5 + l + 1, ch: l === 4, stage: stg };
+      LEVELS.push(e); BY_ID[lv.id] = e;
+    });
+  });
+  // ?trail=all shows every level on the Trail (to preview the map before levels move there).
+  var previewTrail = /[?&]trail=all(&|$)/.test(location.search);
+  function trailIds() { return previewTrail ? LEVELS.map(function (e) { return e.lv.id; }) : LV.trail.filter(function (id) { return BY_ID[id]; }); }
+  var WORLDS = ['The Bakery', 'Chocolate River', 'Candy Cane Forest', 'Frosty Parlor'];
+  var CROWN = '<svg class="crown" width="22" height="15" viewBox="0 0 22 15"><path d="M2 13 L1 3 L6.5 7 L11 1 L15.5 7 L21 3 L20 13 Z" fill="#ffd54a" stroke="#a8670a" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="9" r="1.7" fill="#e8578a"/></svg>';
+  function starText(n) { return '★★★'.slice(0, n) + '<span class="off">' + '★★★'.slice(n) + '</span>'; }
+
+  function progressKey(list) { return list === 'trail' ? KEY.trailProgress : KEY.betaProgress; }
+  function progress(list) { return load(progressKey(list)) || {}; }
+  function levelNumber(ctx) { return ctx.list === 'trail' ? trailIds().indexOf(ctx.id) + 1 : BY_ID[ctx.id].n; }
+  function kindIdx(name) { return E.KINDS.indexOf(name); }
+  function levelGame(lv) {
+    return E.newGame({
+      mode: 'level', moves: lv.moves, seed: lv.seed, rows: lv.shape, dustRows: lv.dust, specials: lv.specials,
+      kindSet: lv.sweets.split(' ').map(kindIdx).sort(function (a, b) { return a - b; }),
+      goals: lv.goals.map(function (g) { return { t: g.t, n: g.n, k: g.k ? kindIdx(g.k) : undefined, s: g.s }; })
+    });
+  }
+  // The level after this one in the same list, if any.
+  function nextCtx(ctx) {
+    var ids = ctx.list === 'trail' ? trailIds() : LEVELS.map(function (e) { return e.lv.id; });
+    var i = ids.indexOf(ctx.id);
+    return i >= 0 && i + 1 < ids.length ? { list: ctx.list, id: ids[i + 1] } : null;
+  }
+
+  // Goal pictures: a sweet, a special, or a patch of sugar dust.
+  function dustIcon(size) {
+    var c = document.createElement('canvas'); c.width = c.height = Math.round(size * dpr);
+    c.style.width = c.style.height = size + 'px';
+    var x = c.getContext('2d'); x.scale(dpr, dpr);
+    x.fillStyle = '#ecd9c0'; A.rr(x, 0, 0, size, size, size * 0.22); x.fill();
+    x.save(); A.rr(x, 0, 0, size, size, size * 0.22); x.clip(); A.dust(x, 0, 0, size, 2, 7); x.restore();
+    return c;
+  }
+  function goalIcon(g, size, lv) {
+    if (g.t === 'collect') return A.icon(g.k, size);
+    if (g.t === 'dust') return dustIcon(size * 0.95);
+    if (g.t === 'make') {
+      var k = lv.sweets.split(' ')[1];
+      return A.icon(g.s === 'crystal' ? 'crystal' : (g.s === 'stick' ? 'row' : 'bomb') + ':' + k, size);
+    }
+    return null;
+  }
+  var MAKE_NAMES = { stick: ['Twist Stick', 'Twist Sticks'], bomb: ['Flame', 'Flames'], crystal: ['Sugar Crystal', 'Sugar Crystals'] };
+  function goalText(g) {
+    if (g.t === 'score') return 'Score ' + fmt(g.n) + ' points';
+    if (g.t === 'collect') return 'Collect ' + g.n;
+    if (g.t === 'dust') return 'Clear all the sugar dust';
+    return 'Make ' + g.n + ' ' + MAKE_NAMES[g.s][g.n === 1 ? 0 : 1];
+  }
+
+  // ---------- Before a level ----------
+
+  var introCtx = null;
+  function openIntro(ctx) {
+    var e = BY_ID[ctx.id], lv = e.lv;
+    introCtx = ctx;
+    $('intro-title').textContent = (ctx.list === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(ctx);
+    $('intro-ch').classList.toggle('hidden', !e.ch);
+    $('intro-stage').textContent = 'Stage ' + (e.s + 1) + ' · ' + e.stage.name;
+    var box = $('intro-goals'); box.innerHTML = '';
+    lv.goals.forEach(function (g) {
+      var line = document.createElement('div'); line.className = 'goal-line';
+      line.appendChild(document.createTextNode(goalText(g)));
+      var ic = goalIcon(g, 26, lv); if (ic) line.appendChild(ic);
+      box.appendChild(line);
+    });
+    $('intro-moves').textContent = 'in ' + lv.moves + ' moves';
+    var best = progress(ctx.list)[ctx.id];
+    $('intro-best').innerHTML = starText(best ? best.stars : 0);
+    var save = load(saveKeyOf(ctx.list)), same = save && save.ctx.id === ctx.id;
+    $('intro-play').textContent = same ? 'Resume' : 'Play';
+    $('intro-play').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
+    $('intro-restart').classList.toggle('hidden', !same);
+    $('intro').classList.remove('hidden');
+  }
+  $('intro-cancel').addEventListener('click', function () { $('intro').classList.add('hidden'); });
+  $('intro-play').addEventListener('click', function () {
+    var ctx = introCtx, save = load(saveKeyOf(ctx.list));
+    $('intro').classList.add('hidden');
+    if (save && save.ctx.id === ctx.id) { startLevel(ctx, save.state); return; }
+    if (save) {
+      confirmBox('Start this level?', 'Your game on ' + (ctx.list === 'beta' ? 'Beta ' : '') + 'Level ' + levelNumber(save.ctx) + ' will be lost.', 'Start', function () { startLevel(ctx); });
+    } else startLevel(ctx);
+  });
+  $('intro-restart').addEventListener('click', function () {
+    var ctx = introCtx;
+    $('intro').classList.add('hidden');
+    confirmBox('Start over?', 'Your moves so far on this level will be lost.', 'Start Over', function () { startLevel(ctx); });
+  });
+
+  function startLevel(ctx, state) {
+    var e = BY_ID[ctx.id];
+    startGame(state || levelGame(e.lv), { mode: ctx.list, ctx: ctx });
+    if (game.movesUsed === 0 && e.lv.teachMove) { hint = e.lv.teachMove; kick(); }
+    var seen = load(KEY.hints) || {};
+    if (e.l === 0 && !seen[e.stage.hint] && HINTS[e.stage.hint]) showHint(e.stage.hint);
+  }
+
+  // ---------- Hint cards (once, at the start of each stage) ----------
+
+  var HINTS = {
+    swap: { title: 'How to play', pics: ['cookie', 'cookie', 'cookie'],
+      text: 'Swap two sweets side by side to line up 3 or more of a kind. Meet the level\'s goals before the moves run out!' },
+    stick: { title: 'Twist Sticks', pics: ['row:donut', 'col:mint'],
+      text: 'Match 4 in a row to make a Twist Stick. Match it to set it off: it clears its whole row (gold) or column (teal).' },
+    bomb: { title: 'Flames & Crystals', pics: ['bomb:cookie', 'crystal'],
+      text: 'Match in an L or T shape for a Flame, which clears the sweets around it. Match 5 in a row for a Sugar Crystal: swap it with a sweet to clear every one of that sweet.' },
+    shape: { title: 'Shaped Boards', pics: ['@shape'],
+      text: 'Some boards have holes. Sweets fall straight past a hole, and no match can cross one.' },
+    dust: { title: 'Sugar Dust', pics: ['@dust'],
+      text: 'Sugar dust sits under the sweets. A match on top of it (or a blast) clears a layer. Thick patches take two.' },
+    combo: { title: 'Combos', pics: ['row:cupcake', '@plus', 'bomb:cotton'],
+      text: 'Swap two specials together for a combo! A Twist Stick and a Flame fire three rows and three columns at once.' }
+  };
+  function showHint(name) {
+    var h = HINTS[name], pics = $('hint-pics');
+    $('hint-title').textContent = h.title; $('hint-text').textContent = h.text;
+    pics.innerHTML = '';
+    h.pics.forEach(function (p) {
+      if (p === '@plus') { var s = document.createElement('b'); s.textContent = '+'; s.style.fontSize = '26px'; pics.appendChild(s); }
+      else if (p === '@dust') pics.appendChild(dustIcon(48));
+      else if (p === '@shape') { var c = $('icon-shaped').cloneNode(); c.getContext('2d').drawImage($('icon-shaped'), 0, 0); c.style.width = c.style.height = '48px'; pics.appendChild(c); }
+      else pics.appendChild(A.icon(p, 40));
+    });
+    $('hint').classList.remove('hidden');
+    $('hint-ok').onclick = function () {
+      $('hint').classList.add('hidden');
+      var seen = load(KEY.hints) || {}; seen[name] = true; store(KEY.hints, seen);
+    };
+  }
+
+  // ---------- Sweet Tooth Beta: every level, all open ----------
+
+  function renderBeta() {
+    var prog = progress('beta'), html = '';
+    LV.stages.forEach(function (stg, s) {
+      html += '<div class="stg">' + (s + 1) + '. ' + stg.name + '</div>';
+      stg.levels.forEach(function (lv, l) {
+        var e = BY_ID[lv.id], b = prog[lv.id];
+        html += '<button type="button" class="lv' + (e.ch ? ' ch' : '') + (b ? ' done' : '') + '" data-id="' + lv.id + '">' + (e.ch ? CROWN : '') + e.n +
+          (b ? '<span class="stars">' + starText(b.stars) + '</span><span class="chk">✓</span>' : '') + '</button>';
+      });
+    });
+    $('beta-grid').innerHTML = html;
+    var save = load(KEY.betaSave);
+    $('beta-resume').classList.toggle('hidden', !save);
+    if (save) $('beta-resume-info').textContent = 'Beta Level ' + BY_ID[save.ctx.id].n + ' — ' + save.state.movesLeft + ' moves left';
+  }
+  $('beta-grid').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.lv'); if (b) openIntro({ list: 'beta', id: b.getAttribute('data-id') });
+  });
+  $('beta-back').addEventListener('click', function () { show('home'); });
+  $('beta-resume-btn').addEventListener('click', function () {
+    var save = load(KEY.betaSave); if (save) startLevel(save.ctx, save.state);
+  });
+
+  // ---------- Sweet Tooth Trail: the map ----------
+
+  function renderTrail() {
+    var ids = trailIds(), prog = progress('trail'), map = $('map');
+    $('trail-empty').classList.toggle('hidden', ids.length > 0);
+    var got = ids.reduce(function (a, id) { return a + (prog[id] ? prog[id].stars : 0); }, 0);
+    $('world-sign').innerHTML = 'World 1 · ' + WORLDS[0] + (ids.length ? '<small>★ ' + got + ' / ' + ids.length * 3 + '</small>' : '');
+    map.innerHTML = '';
+    var W = Math.min(window.innerWidth, 480), STEP = 70, GAP = 44, TOP = 150, BOTTOM = 80, xs = [0.28, 0.5, 0.72, 0.5];
+    // Where each stop goes, bottom to top; a little extra room where a stage starts.
+    var pts = [], y = 0, stagesAt = [];
+    ids.forEach(function (id, k) {
+      var e = BY_ID[id];
+      if (k > 0 && e.l === 0) y += GAP;
+      if (k === 0 || e.l === 0) stagesAt.push(k);
+      pts.push({ x: W * xs[k % 4], dy: y }); y += STEP;
+    });
+    var H = Math.max($('map-scroll').clientHeight || 600, TOP + y + BOTTOM - STEP);
+    pts.forEach(function (p) { p.y = H - BOTTOM - p.dy; });
+    map.style.height = H + 'px';
+    var c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    c.style.width = W + 'px'; c.style.height = H + 'px'; map.appendChild(c);
+    var x = c.getContext('2d'); x.scale(dpr, dpr);
+    A.bakery(x, W, H, 21);
+    // Props along the edges, clear of the path
+    var R = A.rand(5), props = ['cookie', 'donut', 'cupcake', 'mint', 'gumdrop', 'cotton', 'bear'];
+    for (var py = H - 60, n = 0; py > 40; py -= 150 + R() * 60, n++) {
+      var left = n % 2 === 0, px = left ? 14 + R() * 24 : W - 14 - R() * 24;
+      if (n % 5 === 2) A.towel(x, left ? -10 : W + 10, py, left ? 0.3 : -0.3, 110, 140);
+      else if (n % 5 === 4) A.rollingPin(x, left ? 20 : W - 20, py, left ? 1.2 : -1.2, 110);
+      else { var sz = 38 + R() * 10, img = A.baked(props[n % props.length], sz, dpr); x.save(); x.translate(px, py); x.rotate((R() - 0.5) * 0.6); x.drawImage(img, -sz * 0.75, -sz * 0.75, sz * 1.5, sz * 1.5); x.restore(); }
+    }
+    if (pts.length) A.icingPath(x, [[pts[0].x, H + 20]].concat(pts.map(function (p) { return [p.x, p.y]; })).concat([[pts[pts.length - 1].x + 60, pts[pts.length - 1].y - 60]]));
+    // The stops
+    var cur = -1;
+    ids.forEach(function (id, k) { if (cur < 0 && !prog[id]) cur = k; });
+    ids.forEach(function (id, k) {
+      var e = BY_ID[id], p = pts[k], b = prog[id], st = b ? 'done' : k === cur ? 'cur' : 'lock';
+      var sz = e.ch ? 58 : st === 'cur' ? 54 : 46, el = document.createElement('button');
+      el.type = 'button'; el.className = 'stop ' + st + (e.ch ? ' ch' : ''); el.setAttribute('data-k', k);
+      el.style.left = (p.x - sz / 2) + 'px'; el.style.top = (p.y - sz / 2) + 'px';
+      el.innerHTML = (k + 1) + (e.ch ? CROWN : '') + (b ? '<span class="chk">✓</span><span class="stars">' + starText(b.stars) + '</span>' : '');
+      map.appendChild(el);
+      if (e.ch) {
+        var r = document.createElement('div'); r.className = 'ribbon ch'; r.textContent = 'CHALLENGE'; r.style.top = (p.y - 10) + 'px';
+        if (p.x > W / 2) r.style.right = (W - p.x + sz / 2 + 6) + 'px'; else r.style.left = (p.x + sz / 2 + 6) + 'px';
+        map.appendChild(r);
+      }
+    });
+    // Stage labels: in the gap below each stage's first stop, on the side away from the path.
+    stagesAt.forEach(function (k) {
+      var e = BY_ID[ids[k]], p = pts[k], r = document.createElement('div');
+      r.className = 'ribbon stage'; r.textContent = 'Stage ' + (e.s + 1) + ' · ' + e.stage.name;
+      var below = k > 0 ? pts[k - 1] : { x: p.x, y: p.y + 70 }, midX = (p.x + below.x) / 2;
+      r.style.top = ((p.y + below.y) / 2 - 11) + 'px';
+      if (midX < W / 2) r.style.right = '12px'; else r.style.left = '12px';
+      map.appendChild(r);
+    });
+    // Show the current stop
+    var sc = $('map-scroll'), focus = pts[cur < 0 ? pts.length - 1 : cur];
+    sc.scrollTop = focus ? focus.y - sc.clientHeight * 0.6 : H;
+  }
+  $('map').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.stop'); if (!b) return;
+    var k = +b.getAttribute('data-k'), ids = trailIds();
+    if (b.classList.contains('lock')) { toast('Beat level ' + k + ' first!'); return; }
+    openIntro({ list: 'trail', id: ids[k] });
+  });
+  $('trail-back').addEventListener('click', function () { show('home'); });
+  $('trail-to-beta').addEventListener('click', function () { show('beta'); });
+
+  // ---------- The game ----------
+
+  var game = null;        // the engine state, always settled (animations play behind it)
+  var meta = null;        // { mode: 'rush' } or { mode: 'clear', ctx: which board }
+  var gameSetup = null;   // Score Rush: the setup it counts toward
+  var busy = false;       // animating: input waits
+  var shownScore = 0;
+
+  function setupOf(st) { return { moves: st.moves, shaped: st.shaped, dust: st.dustOn }; }
+
+  function saveKeyOf(mode) { return { rush: KEY.save, clear: KEY.clearSave, trail: KEY.trailSave, beta: KEY.betaSave }[mode]; }
+  function saveKey() { return saveKeyOf(meta.mode); }
+  function isLevel() { return meta.mode === 'trail' || meta.mode === 'beta'; }
+  function saveGame() { store(saveKey(), game.over ? null : { state: game, ctx: meta.ctx }); }
+
+  function startGame(st, m) {
+    game = st; meta = m;
+    gameSetup = setupOf(st);
+    busy = false; selected = -1; hint = null;
+    shownScore = st.score; shownLeft = E.piecesLeft(st);
+    saveGame();
+    var clear = meta.mode === 'clear', level = isLevel();
+    $('game-title').textContent = clear ? titleFor(meta.ctx) : level ? (meta.mode === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(meta.ctx) : 'Score Rush';
+    $('hud-best-box').classList.toggle('hidden', level);
+    $('hud-goal-box').classList.toggle('hidden', !level);
+    if (level) buildGoals();
+    $('hud-moves-lbl').textContent = clear ? 'Left' : 'Moves';
+    $('hud-score-lbl').textContent = clear ? 'Turns' : 'Score';
+    if (clear) { var b = bestFor(meta.ctx); $('hud-best').textContent = b ? (b.left === 0 ? '✓ ' + b.turns : b.left + ' left') : '–'; }
+    else { var best = scoresFor(gameSetup)[0]; $('hud-best').textContent = best ? fmt(best.score) : '–'; }
+    show('game');
+    setBoard({ cells: st.cells, dust: st.dust });
+    updateHud();
+    draw();
+    idle();
+  }
+
+  // Level goals in the top bar: a picture and how many are still needed (a check once met).
+  var shownGot = [];
+  function buildGoals() {
+    var lv = BY_ID[meta.ctx.id].lv, box = $('hud-goals');
+    box.innerHTML = '';
+    shownGot = game.goals.map(function (g) { return g.got; });
+    game.goals.forEach(function (g, i) {
+      var el = document.createElement('span');
+      if (g.t === 'score') { el.className = 'goal-target'; }
+      else { el.className = 'goal'; var ic = goalIcon(lv.goals[i], 20, lv); if (ic) el.appendChild(ic); el.appendChild(document.createElement('b')); }
+      box.appendChild(el);
+    });
+  }
+  function updateGoals() {
+    var els = $('hud-goals').children;
+    game.goals.forEach(function (g, i) {
+      var el = els[i]; if (!el) return;
+      if (g.t === 'score') { el.textContent = shownScore >= g.n ? '✓ ' + fmt(g.n) : fmt(g.n); el.classList.toggle('met', shownScore >= g.n); return; }
+      var left = Math.max(0, g.n - shownGot[i]);
+      el.lastChild.textContent = left ? left : '✓';
+      el.classList.toggle('met', !left);
+    });
+  }
+
+  var shownLeft = 0;
+  function updateHud() {
+    if (isLevel()) updateGoals();
+    if (meta.mode === 'clear') {
+      $('hud-moves').textContent = shownLeft;
+      $('hud-moves').parentNode.classList.remove('low');
+      $('hud-score').textContent = game.movesUsed;
+      return;
+    }
+    $('hud-moves').textContent = game.movesLeft;
+    $('hud-moves').parentNode.classList.toggle('low', game.movesLeft <= 3);
+    $('hud-score').textContent = fmt(shownScore);
+  }
+
+  // ---------- Board geometry ----------
+
+  var boardC = $('board'), bctx = boardC.getContext('2d');
+  var G = { cell: 44, F: 9, W: 8, H: 8, piece: 38 };
+
+  function layout() {
+    if (!game) return;
+    var wrap = $('board-wrap'), maxW = Math.min(window.innerWidth, 480) - 20;
+    var maxH = wrap.clientHeight - 24;
+    G.W = game.w; G.H = game.h; G.F = 9;
+    G.cell = Math.max(24, Math.min(56, Math.floor(Math.min((maxW - 2 * G.F) / G.W, (maxH - 2 * G.F) / G.H))));
+    G.piece = Math.round(G.cell * 0.86);
+    var w = G.W * G.cell + 2 * G.F, h = G.H * G.cell + 2 * G.F;
+    boardC.width = Math.round(w * dpr); boardC.height = Math.round(h * dpr);
+    boardC.style.width = w + 'px'; boardC.style.height = h + 'px';
+    bgDirty = true;
+    draw();
+  }
+  window.addEventListener('resize', function () { if (current === 'game') { layout(); drawScene(); } });
+
+  function drawScene() {
+    var c = $('scene'), w = c.clientWidth, h = c.clientHeight;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    var x = c.getContext('2d'); x.scale(dpr, dpr);
+    A.bakery(x, w, h, 33);
+    A.towel(x, w - 45, h - 37, -0.2, 130, 90);
+  }
+
+  // The tray, the spots and the dust: drawn once, then copied each frame.
+  var bgC = document.createElement('canvas'), bgDirty = true;
+  function drawBackground() {
+    var w = G.W * G.cell + 2 * G.F, h = G.H * G.cell + 2 * G.F, C = G.cell, F = G.F;
+    bgC.width = boardC.width; bgC.height = boardC.height;
+    var x = bgC.getContext('2d'); x.scale(dpr, dpr);
+    x.fillStyle = 'rgba(60,30,10,0.35)'; A.rr(x, 2, 5, w - 2, h - 5, 16); x.fill();
+    var tg = x.createLinearGradient(0, 0, 0, h); tg.addColorStop(0, '#f1ece6'); tg.addColorStop(1, '#b9b0a8');
+    x.fillStyle = tg; A.rr(x, 0, 0, w - 2, h - 4, 16); x.fill();
+    var i, r, c;
+    x.fillStyle = '#e2cdb0';
+    for (i = 0; i < game.mask.length; i++) if (game.mask[i]) { r = Math.floor(i / G.W); c = i % G.W; x.fillRect(F + c * C - 3, F + r * C - 3, C + 6, C + 6); }
+    for (i = 0; i < game.mask.length; i++) {
+      if (!game.mask[i]) continue;
+      r = Math.floor(i / G.W); c = i % G.W;
+      x.fillStyle = (r + c) % 2 ? '#f3e4d0' : '#ecd9c0'; x.fillRect(F + c * C, F + r * C, C, C);
+      if (view.dust[i]) A.dust(x, F + c * C, F + r * C, C, view.dust[i], i + 1);
+    }
+    bgDirty = false;
+  }
+
+  // ---------- What's on screen ----------
+
+  // view.pieces: id -> { r, c (may be fractional while moving), name, scale, alpha }
+  var view = { pieces: {}, dust: [], effects: [], popups: [] };
+  var selected = -1, hint = null;
+
+  function setBoard(b) {
+    var pieces = {};
+    b.cells.forEach(function (p, i) {
+      if (!p) return;
+      pieces[p.id] = { r: Math.floor(i / game.w), c: i % game.w, name: A.pieceName(p), scale: 1, alpha: 1 };
+    });
+    view.pieces = pieces;
+    setDust(b.dust);
+  }
+  function setDust(d) {
+    if (view.dust.join() !== d.join()) { view.dust = d.slice(); bgDirty = true; }
+  }
+
+  var EFFECT_COLORS = { row: '242,192,64', col: '44,201,184', bomb: '255,138,42', crystal: '197,140,255', all: '255,255,255' };
+
+  function draw(now) {
+    now = now || performance.now();
+    if (!game) return;
+    if (bgDirty) drawBackground();
+    var x = bctx, C = G.cell, F = G.F;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, boardC.width, boardC.height);
+    x.drawImage(bgC, 0, 0);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.save();
+    x.beginPath(); x.rect(F - 3, F - 3, G.W * C + 6, G.H * C + 6); x.clip(); // new pieces slide in from behind the tray's edge
+    if (selected >= 0) {
+      var sr = Math.floor(selected / G.W), sc = selected % G.W;
+      x.fillStyle = 'rgba(255,255,255,0.75)'; A.rr(x, F + sc * C + 2, F + sr * C + 2, C - 4, C - 4, C * 0.22); x.fill();
+      x.strokeStyle = '#e8578a'; x.lineWidth = 2.5; x.stroke();
+    }
+    var hintIds = {};
+    if (hint && !busy) {
+      [hint.a, hint.b].forEach(function (i) { var p = game.cells[i]; if (p) hintIds[p.id] = true; });
+    }
+    var pulse = 1 + 0.07 * Math.sin(now / 140);
+    if (hint && !busy) {
+      var glowA = 0.45 + 0.35 * Math.sin(now / 180);
+      [hint.a, hint.b].forEach(function (i) {
+        var hr = Math.floor(i / G.W), hc = i % G.W;
+        x.fillStyle = 'rgba(255,255,255,' + glowA + ')'; A.rr(x, F + hc * C + 2, F + hr * C + 2, C - 4, C - 4, C * 0.22); x.fill();
+        x.strokeStyle = 'rgba(232,87,138,' + (glowA + 0.15) + ')'; x.lineWidth = 2.5; x.stroke();
+      });
+    }
+    var size = G.piece;
+    for (var id in view.pieces) {
+      var p = view.pieces[id];
+      if (p.alpha <= 0 || p.scale <= 0) continue;
+      var img = A.baked(p.name, size, dpr), full = size * 1.5 * p.scale * (hintIds[id] ? pulse : 1);
+      var cx = F + (p.c + 0.5) * C, cy = F + (p.r + 0.5) * C;
+      x.globalAlpha = p.alpha;
+      x.drawImage(img, cx - full / 2, cy - full / 2, full, full);
+    }
+    x.globalAlpha = 1;
+    // Blasts
+    view.effects = view.effects.filter(function (e) { return now - e.t0 < e.dur; });
+    view.effects.forEach(function (e) {
+      var t = (now - e.t0) / e.dur, a = 1 - t, col = EFFECT_COLORS[e.t] || '255,255,255', g;
+      var er = Math.floor(e.i / G.W), ec = e.i % G.W, ex = F + (ec + 0.5) * C, ey = F + (er + 0.5) * C;
+      if (e.t === 'row') {
+        var ry = F + (e.r + 0.5) * C;
+        g = x.createLinearGradient(0, ry - C * 0.5, 0, ry + C * 0.5);
+        g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(0.5, 'rgba(255,255,255,' + 0.95 * a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+        x.fillStyle = g; x.fillRect(F, ry - C * 0.5, G.W * C, C);
+      } else if (e.t === 'col') {
+        var cxx = F + (e.c + 0.5) * C;
+        g = x.createLinearGradient(cxx - C * 0.5, 0, cxx + C * 0.5, 0);
+        g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(0.5, 'rgba(255,255,255,' + 0.95 * a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+        x.fillStyle = g; x.fillRect(cxx - C * 0.5, F, C, G.H * C);
+      } else if (e.t === 'bomb') {
+        var rad = C * (e.size / 2 + 0.3) * (0.5 + 0.5 * t);
+        g = x.createRadialGradient(ex, ey, 0, ex, ey, rad);
+        g.addColorStop(0, 'rgba(255,255,220,' + a + ')'); g.addColorStop(0.5, 'rgba(' + col + ',' + 0.8 * a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+        x.fillStyle = g; x.beginPath(); x.arc(ex, ey, rad, 0, 7); x.fill();
+      } else if (e.t === 'crystal') {
+        x.strokeStyle = 'rgba(' + col + ',' + a + ')'; x.lineWidth = 3; x.lineCap = 'round';
+        (e.targets || []).forEach(function (j) {
+          var tr = Math.floor(j / G.W), tc = j % G.W;
+          x.beginPath(); x.moveTo(ex, ey); x.lineTo(F + (tc + 0.5) * C, F + (tr + 0.5) * C); x.stroke();
+        });
+      } else if (e.t === 'all') {
+        x.fillStyle = 'rgba(255,255,255,' + 0.85 * a + ')'; x.fillRect(F, F, G.W * C, G.H * C);
+      }
+    });
+    x.restore();
+    // Points
+    view.popups = view.popups.filter(function (p) { return now - p.t0 < 900; });
+    view.popups.forEach(function (p) {
+      var t = (now - p.t0) / 900;
+      x.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3;
+      x.font = '900 ' + Math.round(C * 0.5) + 'px ' + getComputedStyle(document.body).fontFamily;
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+      var py = p.y - t * C * 0.8;
+      x.lineWidth = 5; x.strokeStyle = '#fff'; x.strokeText(p.text, p.x, py);
+      x.fillStyle = p.color; x.fillText(p.text, p.x, py);
+    });
+    x.globalAlpha = 1;
+  }
+
+  // Keeps redrawing while anything moves, glows or floats.
+  var loopOn = false;
+  function kick() {
+    if (loopOn) return;
+    loopOn = true;
+    requestAnimationFrame(function frame(now) {
+      draw(now);
+      if (busy || view.effects.length || view.popups.length || (hint && current === 'game')) requestAnimationFrame(frame);
+      else loopOn = false;
+    });
+  }
+
+  // ---------- Animation ----------
+
+  function tween(dur, update, done) {
+    var t0 = performance.now();
+    requestAnimationFrame(function f(now) {
+      var t = Math.min(1, (now - t0) / dur);
+      update(t);
+      if (t < 1) requestAnimationFrame(f); else done();
+    });
+    kick();
+  }
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+  function cellRC(i) { return { r: Math.floor(i / game.w), c: i % game.w }; }
+  function pieceAt(i) { var b = prevBoard.cells[i]; return b ? view.pieces[b.id] : null; }
+  var prevBoard = null;
+
+  function playSteps(steps, done) {
+    var k = 0;
+    function next() {
+      if (k >= steps.length) { done(); return; }
+      var s = steps[k++];
+      ({ swap: animSwap, clear: animClear, fall: animFall, shuffle: animShuffle })[s.t](s, function () { prevBoard = s.board; next(); });
+    }
+    next();
+  }
+
+  function animSwap(s, done) {
+    var pa = pieceAt(s.a), pb = pieceAt(s.b), A0 = cellRC(s.a), B0 = cellRC(s.b);
+    tween(150, function (t) {
+      var e = ease(t);
+      if (pa) { pa.r = A0.r + (B0.r - A0.r) * e; pa.c = A0.c + (B0.c - A0.c) * e; }
+      if (pb) { pb.r = B0.r + (A0.r - B0.r) * e; pb.c = B0.c + (A0.c - B0.c) * e; }
+    }, function () { setBoard(s.board); done(); });
+  }
+
+  function animBadSwap(a, b, done) {
+    var pa = pieceAt(a), pb = pieceAt(b), A0 = cellRC(a), B0 = cellRC(b);
+    tween(260, function (t) {
+      var e = t < 0.5 ? ease(t * 2) * 0.55 : ease((1 - t) * 2) * 0.55;
+      if (pa) { pa.r = A0.r + (B0.r - A0.r) * e; pa.c = A0.c + (B0.c - A0.c) * e; }
+      if (pb) { pb.r = B0.r + (A0.r - B0.r) * e; pb.c = B0.c + (A0.c - B0.c) * e; }
+    }, done);
+  }
+
+  function animClear(s, done) {
+    var now = performance.now();
+    s.effects.forEach(function (e, n) { view.effects.push({ t: e.t, r: e.r, c: e.c, i: e.i !== undefined ? e.i : 0, size: e.size, targets: e.targets, t0: now, dur: e.t === 'all' ? 500 : 380 }); });
+    // New specials take their new look right away.
+    s.made.forEach(function (m) {
+      var p = s.board.cells[m.i];
+      if (p && view.pieces[p.id]) view.pieces[p.id].name = A.pieceName(p);
+    });
+    shownLeft -= s.cleared.length;
+    if (isLevel()) {
+      var dustNow = s.board.dust.reduce(function (a, d) { return a + d; }, 0), dustBefore = view.dust.reduce(function (a, d) { return a + d; }, 0);
+      game.goals.forEach(function (g, i) {
+        if (g.t === 'collect') s.cleared.forEach(function (q) { if (q.k === g.k) shownGot[i]++; });
+        else if (g.t === 'dust') shownGot[i] += Math.max(0, dustBefore - dustNow);
+        else if (g.t === 'make') s.made.forEach(function (m) { if ((m.s === 'row' || m.s === 'col' ? 'stick' : m.s) === g.s) shownGot[i]++; });
+      });
+    }
+    if (s.cleared.length && meta.mode !== 'clear') {
+      var sx = 0, sy = 0;
+      s.cleared.forEach(function (q) { sx += q.i % game.w; sy += Math.floor(q.i / game.w); });
+      var n = s.cleared.length;
+      view.popups.push({ text: '+' + fmt(s.points), x: G.F + (sx / n + 0.5) * G.cell, y: G.F + (sy / n + 0.5) * G.cell, t0: now,
+        color: s.wave > 1 ? '#9a5bd0' : '#e8578a' });
+    }
+    setDust(s.board.dust);
+    shownScore += s.points; updateHud();
+    var gone = s.cleared.map(function (q) { return view.pieces[q.id]; }).filter(Boolean);
+    var made = s.made.map(function (m) { var p = s.board.cells[m.i]; return p && view.pieces[p.id]; }).filter(Boolean);
+    tween(240, function (t) {
+      gone.forEach(function (p) { p.scale = t < 0.3 ? 1 + t * 0.5 : 1.15 * (1 - (t - 0.3) / 0.7); p.alpha = 1 - Math.max(0, t - 0.5) * 2; });
+      made.forEach(function (p) { p.scale = 1 + 0.25 * Math.sin(t * Math.PI); });
+    }, function () { setBoard(s.board); done(); });
+  }
+
+  function animFall(s, done) {
+    var from = {}, moves = [], longest = 0;
+    s.board.cells.forEach(function (p, i) {
+      if (!p) return;
+      var to = cellRC(i), start;
+      if (s.spawn[p.id] !== undefined) start = { r: s.spawn[p.id], c: to.c };
+      else { var v = view.pieces[p.id]; start = v ? { r: v.r, c: v.c } : to; }
+      from[p.id] = start;
+      var dist = to.r - start.r;
+      if (dist > 0) { var dur = 90 + 70 * Math.sqrt(dist); longest = Math.max(longest, dur); moves.push({ id: p.id, from: start, to: to, dur: dur }); }
+    });
+    setBoard(s.board);
+    moves.forEach(function (m) { view.pieces[m.id].r = m.from.r; });
+    if (!moves.length) { done(); return; }
+    tween(longest, function (t) {
+      var el = t * longest;
+      moves.forEach(function (m) {
+        var u = Math.min(1, el / m.dur);
+        view.pieces[m.id].r = m.from.r + (m.to.r - m.from.r) * u * u; // speeds up as it falls
+      });
+    }, done);
+  }
+
+  function animShuffle(s, done) {
+    var starts = {};
+    for (var id in view.pieces) starts[id] = { r: view.pieces[id].r, c: view.pieces[id].c };
+    setBoard(s.board);
+    var moves = [];
+    for (id in view.pieces) if (starts[id]) moves.push({ p: view.pieces[id], a: starts[id], b: { r: view.pieces[id].r, c: view.pieces[id].c } });
+    toast('No moves left: shuffling!');
+    tween(420, function (t) {
+      var e = ease(t);
+      moves.forEach(function (m) { m.p.r = m.a.r + (m.b.r - m.a.r) * e; m.p.c = m.a.c + (m.b.c - m.a.c) * e; });
+    }, done);
+  }
+
+  // ---------- Moves ----------
+
+  function tryMove(a, b) {
+    if (busy || !game || game.over) return;
+    if (b < 0 || b >= game.cells.length || !game.mask[b] || !E.adjacent(game, a, b)) return;
+    selected = -1; hint = null; clearTimeout(idle.timer);
+    prevBoard = { cells: game.cells, dust: game.dust };
+    var res = E.move(game, a, b);
+    busy = true;
+    if (!res) { animBadSwap(a, b, function () { busy = false; draw(); idle(); }); return; }
+    game = res.state;
+    updateHud(); // moves left
+    saveGame();
+    playSteps(res.steps, function () {
+      busy = false;
+      shownScore = game.score; shownLeft = E.piecesLeft(game);
+      if (game.goals) shownGot = game.goals.map(function (g) { return g.got; });
+      updateHud();
+      draw();
+      if (game.over) finish();
+      else idle();
+    });
+  }
+
+  function finish() {
+    store(saveKey(), null);
+    if (meta.mode === 'clear') return finishClear();
+    if (isLevel()) return finishLevel();
+    $('end-stars').classList.add('hidden');
+    $('end-again').textContent = 'Play Again';
+    $('end-again').className = 'mode m-gold center-label';
+    var place = addScore(gameSetup, game.score);
+    lastAt = place ? scoresFor(gameSetup)[place - 1].at : 0;
+    $('end-score').textContent = fmt(game.score);
+    $('end-title').textContent = 'Out of moves!';
+    $('end-note').textContent = place === 1 ? 'New best score!' : place ? 'That\'s #' + place + ' on your high scores!' : 'Not in your top 10 this time.';
+    setTimeout(function () { $('end').classList.remove('hidden'); }, 500);
+  }
+  function finishLevel() {
+    var ctx = meta.ctx, e = BY_ID[ctx.id], won = !!game.won, stars = E.starsFor(game, e.lv.stars);
+    var all = progress(ctx.list), old = all[ctx.id];
+    if (won && (!old || stars > old.stars || (stars === old.stars && game.score > old.score))) {
+      all[ctx.id] = { stars: Math.max(stars, old ? old.stars : 0), score: Math.max(game.score, old ? old.score : 0) };
+      store(progressKey(ctx.list), all);
+    }
+    $('end-title').textContent = won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : 'Out of moves';
+    $('end-stars').innerHTML = starText(stars);
+    $('end-stars').classList.toggle('hidden', !won);
+    $('end-score').textContent = fmt(game.score);
+    $('end-note').textContent = won ? (game.bonus ? 'Includes ' + fmt(game.bonus) + ' bonus points for ' + game.movesLeft + ' move' + (game.movesLeft === 1 ? '' : 's') + ' left.' : '') +
+      (old && stars > old.stars ? ' More stars than before!' : '') : 'So close! Give it another try.';
+    var next = won && nextCtx(ctx);
+    $('end-again').textContent = next ? 'Next Level' : won ? 'Play Again' : 'Try Again';
+    $('end-again').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
+    setTimeout(function () { $('end').classList.remove('hidden'); }, won ? 900 : 500);
+  }
+
+  function finishClear() {
+    $('end-stars').classList.add('hidden');
+    var res = { left: E.piecesLeft(game), turns: game.movesUsed }, r = recordClear(meta.ctx, res);
+    $('end-title').textContent = res.left === 0 ? 'All clear!' : 'No moves left';
+    $('end-score').textContent = res.left === 0 ? res.turns + ' turns' : res.left + ' left';
+    $('end-note').textContent = (res.left === 0 ? 'Every sweet cleared. ' : 'in ' + res.turns + ' turns. ') +
+      (!r.old ? '' : r.isBest ? 'A new best!' : 'Your best: ' + describe(r.old) + '.');
+    $('end-again').textContent = meta.ctx.type === 'random' ? 'New Board' : 'Try Again';
+    $('end-again').className = 'mode m-teal center-label';
+    setTimeout(function () { $('end').classList.remove('hidden'); }, res.left === 0 ? 900 : 500);
+  }
+
+  $('end-again').addEventListener('click', function () {
+    $('end').classList.add('hidden');
+    if (isLevel()) {
+      var next = game && game.won && nextCtx(meta.ctx);
+      if (next) { show(meta.mode); openIntro(next); } else startLevel(meta.ctx);
+      return;
+    }
+    if (meta.mode !== 'clear') { newRushSame(); return; }
+    var c = meta.ctx;
+    var ctx = c.type === 'random' ? { type: 'random', kinds: c.kinds, date: today(), seed: Math.floor(Math.random() * 4294967296) } : c;
+    startGame(clearGame(ctx), { mode: 'clear', ctx: ctx });
+  });
+  $('end-done').addEventListener('click', function () { $('end').classList.add('hidden'); game = null; show(meta.mode); });
+  function newRushSame() { setup = { moves: gameSetup.moves, shaped: gameSetup.shaped, dust: gameSetup.dust }; store(KEY.setup, setup); newRush(); }
+
+  // A hint after a while with no move
+  function idle() {
+    clearTimeout(idle.timer);
+    idle.timer = setTimeout(function () {
+      if (!game || busy || game.over || current !== 'game') return;
+      var moves = E.findMoves(game);
+      if (moves.length) { hint = moves[Math.floor(Math.random() * moves.length)]; kick(); }
+    }, 8000);
+  }
+
+  // ---------- Touch: swipe a piece, or tap one then a neighbor ----------
+
+  var press = null;
+  function spotAt(ev) {
+    var rect = boardC.getBoundingClientRect();
+    var x = ev.clientX - rect.left - G.F, y = ev.clientY - rect.top - G.F;
+    var c = Math.floor(x / G.cell), r = Math.floor(y / G.cell);
+    if (r < 0 || c < 0 || r >= G.H || c >= G.W) return -1;
+    var i = r * G.W + c;
+    return game.mask[i] ? i : -1;
+  }
+  boardC.addEventListener('pointerdown', function (ev) {
+    if (!game || busy || game.over) return;
+    ev.preventDefault();
+    var i = spotAt(ev);
+    if (i < 0) { selected = -1; draw(); return; }
+    press = { i: i, x: ev.clientX, y: ev.clientY, id: ev.pointerId, moved: false };
+    if (hint) { hint = null; draw(); }
+  });
+  boardC.addEventListener('pointermove', function (ev) {
+    if (!press || press.id !== ev.pointerId || press.moved) return;
+    var dx = ev.clientX - press.x, dy = ev.clientY - press.y, lim = G.cell * 0.3;
+    if (Math.abs(dx) < lim && Math.abs(dy) < lim) return;
+    press.moved = true;
+    var r = Math.floor(press.i / G.W), c = press.i % G.W;
+    if (Math.abs(dx) > Math.abs(dy)) c += dx > 0 ? 1 : -1; else r += dy > 0 ? 1 : -1;
+    if (r >= 0 && c >= 0 && r < G.H && c < G.W) tryMove(press.i, r * G.W + c);
+  });
+  function release(ev) {
+    if (!press || press.id !== ev.pointerId) return;
+    var p = press; press = null;
+    if (p.moved) return;
+    if (selected >= 0 && selected !== p.i && E.adjacent(game, selected, p.i)) { var a = selected; selected = -1; tryMove(a, p.i); return; }
+    selected = selected === p.i ? -1 : p.i;
+    draw(); idle();
+  }
+  boardC.addEventListener('pointerup', release);
+  boardC.addEventListener('pointercancel', function () { press = null; });
+
+  // ---------- Pause and quit ----------
+
+  $('pause').addEventListener('click', function () { if (game && !game.over) $('paused').classList.remove('hidden'); });
+  $('paused-resume').addEventListener('click', function () { $('paused').classList.add('hidden'); idle(); });
+  $('paused-quit').addEventListener('click', function () {
+    $('paused').classList.add('hidden');
+    confirmBox('Quit this game?', isLevel() ? 'Your moves on this level will be lost.' : meta.mode === 'clear' ? 'It won\'t count toward your bests.' : 'It won\'t count toward your high scores.', 'Quit', function () {
+      store(saveKey(), null); game = null; show(meta.mode);
+    });
+  });
+
+  // Block pinch-zoom on iOS.
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  // ---------- Start up ----------
+
+  document.querySelectorAll('.head[data-color]').forEach(drips);
+  $('home').style.backgroundImage = A.sprinkles('#fff1f4', 0.35, 4);
+  $('rush').style.backgroundImage = A.sprinkles('#fff6e4', 0.3, 5);
+  $('clear').style.backgroundImage = A.sprinkles('#eaf8f5', 0.3, 6);
+  $('beta').style.backgroundImage = A.sprinkles('#f5effb', 0.3, 7);
+  buildLogo();
+  plateIcons();
+  gimmickIcons();
+  ttlIcons();
+  $('version').textContent = 'v' + APP_VERSION;
+  show('home');
+
+  // Offline caching. Skipped on this computer (localhost) so edits show up on a
+  // normal reload instead of being hidden behind the cache.
+  var isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    if (isLocal) {
+      var ownScope = new URL('./', location.href).href;
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { if (r.scope === ownScope) r.unregister(); });
+      }).catch(function () {});
+      if (window.caches) {
+        caches.keys().then(function (keys) {
+          keys.forEach(function (k) { if (k.indexOf('ss-') === 0) caches.delete(k); });
+        }).catch(function () {});
+      }
+    } else {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline support unavailable */ });
+    }
+  }
+
+  // For the screenshot and flow tests.
+  window.SugarShift = { tryMove: tryMove, state: function () { return game; }, busy: function () { return busy; }, levelOf: function () { return meta && meta.ctx && BY_ID[meta.ctx.id] && BY_ID[meta.ctx.id].lv; } };
+})();
