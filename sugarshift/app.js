@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.5';
+  var APP_VERSION = '0.1.6';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -504,8 +504,8 @@
 
   var GUIDE = [
     ['Making them'],
-    [['cookie', 'cookie', 'cookie', 'cookie'], '<strong>4 in a row</strong> makes a <strong>Zip Drop</strong>, pointing the way the match ran.'],
-    [['row:cookie', 'col:cookie'], 'Match a Zip Drop to set it off: a lime one clears its whole <strong>row</strong>, a teal one its whole <strong>column</strong>.'],
+    [['donut', 'donut', 'donut', 'donut'], '<strong>4 in a row</strong> makes a <strong>Zip Drop</strong>, pointing the way the match ran.'],
+    [['row:donut', 'col:donut'], 'Match a Zip Drop to set it off: a lime one clears its whole <strong>row</strong>, a teal one its whole <strong>column</strong>.'],
     [['bomb:cookie'], 'An <strong>L or T</strong> shape makes a <strong>Flame Drop</strong>. Set off, it clears the 3 × 3 around it.'],
     [['crystal'], '<strong>5 in a row</strong> makes a <strong>Sugar Crystal</strong>. Swap it with a sweet to clear every one of that sweet.'],
     [['@blast'], 'A special caught in a blast goes off too. A crystal set off that way clears the sweet there\'s the most of.'],
@@ -522,8 +522,8 @@
     GUIDE.forEach(function (g) {
       if (g.length === 1) { var h = document.createElement('h4'); h.textContent = g[0]; list.appendChild(h); return; }
       var row = document.createElement('div'), pics = document.createElement('div'), text = document.createElement('div');
-      row.className = 'guide-row'; pics.className = 'guide-pics';
-      var n = g[0].filter(function (p) { return p !== '+'; }).length, size = n >= 4 ? 17 : n === 3 ? 24 : 28;
+      var n = g[0].filter(function (p) { return p !== '+'; }).length, size = n >= 4 ? 20 : n === 3 ? 24 : 28;
+      row.className = 'guide-row'; pics.className = 'guide-pics' + (n >= 4 ? ' four' : '');
       g[0].forEach(function (p) {
         if (p === '+') { var b = document.createElement('b'); b.textContent = '+'; pics.appendChild(b); }
         else if (p === '@blast') { ['bomb:mint', 'col:cupcake'].forEach(function (q) { pics.appendChild(A.icon(q, 28)); }); }
@@ -740,7 +740,11 @@
     if (level) buildGoals();
     $('hud-moves-lbl').textContent = clear ? 'Left' : 'Moves';
     $('hud-score-lbl').textContent = clear ? 'Moves' : 'Score';
-    $('hud-best-lbl').textContent = 'Best';
+    $('hud-best-lbl').textContent = 'Best'; $('hud-best-lbl').style.fontSize = '';
+    $('hud-best-box').classList.toggle('wide', clear); // room for SWEETS FOR ★★★
+    lblFit = false;
+    // Points can get big, so the score is in smaller digits; Clear-out's moves don't, so they match LEFT
+    $('hud-score').classList.toggle('small-num', !clear);
     if (!clear) { var best = scoresFor(gameSetup)[0]; $('hud-best').textContent = best ? fmt(best.score) : '–'; }
     show('game');
     setBoard({ cells: st.cells, dust: st.dust });
@@ -773,7 +777,7 @@
     });
   }
 
-  var shownLeft = 0;
+  var shownLeft = 0, lblFit = false;
   function updateHud() {
     if (isLevel()) updateGoals();
     if (meta.mode === 'clear') {
@@ -782,8 +786,18 @@
       $('hud-score').textContent = game.movesUsed;
       // Middle box: how few sweets to leave for the next star
       var t = meta.ctx.stars, n = E.clearStarsFor(shownLeft, t);
-      $('hud-best').textContent = n < 3 ? t[n] : '✓';
-      $('hud-best-lbl').innerHTML = '<span class="hud-star">' + (n < 3 ? 'for ' + '★★★'.slice(0, n + 1) : '★★★') + '</span>';
+      // Middle box: the most sweets you can leave for the next star, e.g. "≤ 28 / SWEETS FOR ★★"
+      $('hud-best').textContent = n < 3 ? '≤ ' + t[n] : '✓';
+      var lbl = $('hud-best-lbl'), html = n < 3 ? 'Sweets for <span class="hud-star">' + '★★★'.slice(0, n + 1) + '</span>' : '<span class="hud-star">★★★</span>';
+      if (!lblFit) {
+        // Once per game: the size that fits the longest label (SWEETS FOR ★★★), kept for every label so the
+        // text never changes size during play
+        lbl.innerHTML = 'Sweets for <span class="hud-star">★★★</span>'; lbl.style.fontSize = '';
+        var fs = parseFloat(getComputedStyle(lbl).fontSize);
+        while (lbl.scrollWidth > lbl.clientWidth + 0.5 && fs > 8) { fs -= 0.5; lbl.style.fontSize = fs + 'px'; }
+        lblFit = true;
+      }
+      if (lbl.innerHTML !== html) lbl.innerHTML = html;
       return;
     }
     $('hud-moves').textContent = game.movesLeft;
