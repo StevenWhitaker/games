@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.8';
+  var APP_VERSION = '0.1.9';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -14,7 +14,7 @@
   var KEY = { setup: 'sugarshift.rush.setup', scores: 'sugarshift.rush.scores', save: 'sugarshift.rush.save',
     clearKinds: 'sugarshift.clear.kinds', clearDay: 'sugarshift.clear.day', clearMonth: 'sugarshift.clear.month', clearSave: 'sugarshift.clear.save',
     trailSave: 'sugarshift.trail.save', betaSave: 'sugarshift.beta.save', trailProgress: 'sugarshift.trail.progress', betaProgress: 'sugarshift.beta.progress',
-    hints: 'sugarshift.hints' };
+    trailTries: 'sugarshift.trail.tries', hints: 'sugarshift.hints' };
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function store(key, value) {
     try {
@@ -123,15 +123,25 @@
   }
 
   var confirmOk = null;
-  function confirmBox(title, text, okLabel, onOk) {
+  // opts (optional): { cancel: label, onCancel: fn, safe: true for a friendly OK button instead of red,
+  //   stack: true to put the buttons one above the other, OK on top }
+  var confirmCancel = null;
+  function confirmBox(title, text, okLabel, onOk, opts) {
+    opts = opts || {};
     $('confirm-title').textContent = title; $('confirm-text').textContent = text;
     $('confirm-ok').textContent = okLabel; confirmOk = onOk;
+    $('confirm-ok').className = 'pill-btn ' + (opts.safe ? 'go' : 'danger');
+    $('confirm-cancel').textContent = opts.cancel || 'Cancel'; confirmCancel = opts.onCancel || null;
+    $('confirm-buttons').classList.toggle('stack', !!opts.stack);
     $('confirm').classList.remove('hidden');
   }
-  $('confirm-cancel').addEventListener('click', function () { $('confirm').classList.add('hidden'); confirmOk = null; });
+  $('confirm-cancel').addEventListener('click', function () {
+    $('confirm').classList.add('hidden');
+    var f = confirmCancel; confirmOk = confirmCancel = null; if (f) f();
+  });
   $('confirm-ok').addEventListener('click', function () {
     $('confirm').classList.add('hidden');
-    var f = confirmOk; confirmOk = null; if (f) f();
+    var f = confirmOk; confirmOk = confirmCancel = null; if (f) f();
   });
 
   // Icing drips under each header, in its color.
@@ -367,10 +377,39 @@
   function levelGame(lv) {
     return E.newGame({
       mode: 'level', moves: lv.moves, seed: lv.seed, rows: lv.shape, dustRows: lv.dust, specials: lv.specials,
+      start: lv.start, boost: lv.boost, dustPoints: lv.dustPoints,
       kindSet: lv.sweets.split(' ').map(kindIdx).sort(function (a, b) { return a - b; }),
       goals: lv.goals.map(function (g) { return { t: g.t, n: g.n, k: g.k ? kindIdx(g.k) : undefined, s: g.s }; })
     });
   }
+  // ---------- Skipping a Trail level after many losses ----------
+  // Losses in a row on each Trail level not yet beaten: { id: { n, asked } }. Cleared on a win or a skip.
+  var MERCY = { normal: 10, challenge: 15 };
+  function tries() { return load(KEY.trailTries) || {}; }
+  function triesFor(id) { return tries()[id] || { n: 0, asked: false }; }
+  function setTries(id, t) { var all = tries(); if (t) all[id] = t; else delete all[id]; store(KEY.trailTries, all); }
+  // Whether the player may skip this level: a Trail level not yet beaten or skipped, not the last
+  // one out, after enough losses.
+  function canSkip(ctx) {
+    if (ctx.list !== 'trail' || progress('trail')[ctx.id] || !nextCtx(ctx)) return false;
+    return triesFor(ctx.id).n >= (BY_ID[ctx.id].ch ? MERCY.challenge : MERCY.normal);
+  }
+  // The one-time offer; after that, a Skip Level button stays on the intro and the loss screen.
+  function offerSkip(ctx, onKeep) {
+    var t = triesFor(ctx.id); t.asked = true; setTries(ctx.id, t);
+    confirmBox('Stuck on this one?', 'You\'ve tried Level ' + levelNumber(ctx) + ' ' + t.n + ' times. Want to skip ahead to Level ' +
+      levelNumber(nextCtx(ctx)) + '? You can come back anytime.', 'Skip Level', function () { skipLevel(ctx); },
+      { cancel: 'Keep Trying', onCancel: onKeep, safe: true, stack: true });
+  }
+  function skipLevel(ctx) {
+    var all = progress('trail'); all[ctx.id] = { stars: 0, score: 0, skipped: true }; store(KEY.trailProgress, all);
+    setTries(ctx.id, null);
+    var save = load(KEY.trailSave); if (save && save.ctx.id === ctx.id) store(KEY.trailSave, null);
+    $('end').classList.add('hidden'); $('intro').classList.add('hidden');
+    game = null; show('trail');
+    openIntro(nextCtx(ctx));
+  }
+
   // The level after this one in the same list, if any.
   function nextCtx(ctx) {
     var ids = ctx.list === 'trail' ? trailIds() : LEVELS.map(function (e) { return e.lv.id; });
@@ -390,7 +429,7 @@
   function goalIcon(g, size, lv) {
     if (g.t === 'collect') return A.icon(g.k, size);
     if (g.t === 'dust') return dustIcon(size * 0.95);
-    if (g.t === 'make') {
+    if (g.t === 'make' || g.t === 'use') {
       var k = lv.sweets.split(' ')[1];
       return A.icon(g.s === 'crystal' ? 'crystal' : (g.s === 'stick' ? 'row' : 'bomb') + ':' + k, size);
     }
@@ -403,7 +442,17 @@
     if (g.t === 'score') return 'Score ' + fmt(g.n) + ' points';
     if (g.t === 'collect') return 'Collect ' + g.n + ' ' + SWEET_NAMES[g.k][g.n === 1 ? 0 : 1];
     if (g.t === 'dust') return 'Clear all the sugar dust';
-    return 'Make ' + g.n + ' ' + MAKE_NAMES[g.s][g.n === 1 ? 0 : 1];
+    return (g.t === 'use' ? 'Set off ' : 'Make ') + g.n + ' ' + MAKE_NAMES[g.s][g.n === 1 ? 0 : 1];
+  }
+
+  // A level where some specials score double says so: "Zip Drops score double points here!"
+  function boostNote(lv) {
+    if (!lv.boost) return null;
+    var names = lv.boost.map(function (s) { return MAKE_NAMES[s][1]; });
+    var el = document.createElement('div'); el.className = 'boost-note';
+    el.innerHTML = '<span class="boost-x">×2</span><span></span>';
+    el.lastChild.textContent = names.length >= 3 ? 'Every special scores double points here!' : names.join(' and ') + ' score double points here!';
+    return el;
   }
 
   // ---------- Before a level ----------
@@ -422,6 +471,7 @@
 
   var introCtx = null;
   function openIntro(ctx) {
+    if (canSkip(ctx) && !triesFor(ctx.id).asked) { offerSkip(ctx, function () { openIntro(ctx); }); return; }
     var e = BY_ID[ctx.id], lv = e.lv;
     introCtx = ctx;
     $('intro-title').textContent = (ctx.list === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(ctx);
@@ -435,12 +485,15 @@
       box.appendChild(line);
     });
     $('intro-moves').textContent = 'in ' + lv.moves + ' moves';
+    var bn = boostNote(lv); $('intro-boost').innerHTML = ''; if (bn) $('intro-boost').appendChild(bn);
+    $('intro-boost').classList.toggle('hidden', !bn);
     var best = progress(ctx.list)[ctx.id];
     $('intro-best').innerHTML = starText(best ? best.stars : 0);
     var save = load(saveKeyOf(ctx.list)), same = save && save.ctx.id === ctx.id;
     $('intro-play').textContent = same ? 'Resume' : 'Play';
     $('intro-play').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
     $('intro-restart').classList.toggle('hidden', !same);
+    $('intro-skip').classList.toggle('hidden', !canSkip(ctx));
     $('intro').classList.remove('hidden');
     fitGoals($('intro-goals'));
   }
@@ -453,6 +506,7 @@
       confirmBox('Start this level?', 'Your game on ' + (ctx.list === 'beta' ? 'Beta ' : '') + 'Level ' + levelNumber(save.ctx) + ' will be lost.', 'Start', function () { startLevel(ctx); });
     } else startLevel(ctx);
   });
+  $('intro-skip').addEventListener('click', function () { skipLevel(introCtx); });
   $('intro-restart').addEventListener('click', function () {
     var ctx = introCtx;
     $('intro').classList.add('hidden');
@@ -464,7 +518,9 @@
     startGame(state || levelGame(e.lv), { mode: ctx.list, ctx: ctx });
     if (game.movesUsed === 0 && e.lv.teachMove) { hint = e.lv.teachMove; kick(); }
     var seen = load(KEY.hints) || {};
-    if (e.l === 0 && !seen[e.stage.hint] && HINTS[e.stage.hint]) showHint(e.stage.hint);
+    // A level's own hint card (like combos), or the stage's on its first level
+    var hk = e.lv.hint || (e.l === 0 ? e.stage.hint : null);
+    if (hk && !seen[hk] && HINTS[hk]) showHint(hk);
   }
 
   // ---------- Hint cards (once, at the start of each stage) ----------
@@ -480,8 +536,10 @@
       text: 'Some boards have holes. Sweets fall straight past a hole, and no match can cross one.' },
     dust: { title: 'Sugar Dust', pics: ['@dust'],
       text: 'Sugar dust sits under the sweets. A match on top of it (or a blast) clears a layer. Thick patches take two.' },
-    combo: { title: 'Combos', pics: ['row:cupcake', '@plus', 'bomb:cotton'],
-      text: 'Swap two specials together for a combo! A Zip Drop and a Flame Drop fire three rows and three columns at once.' }
+    combo: { title: 'Combos', pics: ['row:donut', '@plus', 'col:donut'],
+      text: 'Swap two specials together for a combo! Two Zip Drops fire a whole row and a whole column at once.' },
+    combo2: { title: 'More Combos', pics: ['row:cupcake', '@plus', 'bomb:bear'],
+      text: 'A Zip Drop and a Flame Drop fire three rows and three columns at once. There are other combos as well; tap ? at the bottom of the screen for the full list.' }
   };
   function showHint(name) {
     var h = HINTS[name], pics = $('hint-pics');
@@ -565,6 +623,7 @@
         if (g.t === 'score') line(goalText(lv.goals[i]), null, fmt(g.n - shownScore) + ' more points', shownScore >= g.n);
         else line(goalText(lv.goals[i]), goalIcon(lv.goals[i], 26, lv), (g.n - shownGot[i]) + ' to go', shownGot[i] >= g.n);
       });
+      var bnote = boostNote(lv); if (bnote) box.appendChild(bnote);
       // What each star takes: points on a score level, otherwise moves to spare when the goals are met
       var h = document.createElement('h4'); h.className = 'info-head'; h.textContent = 'Stars'; box.appendChild(h);
       var scored = game.goals.some(function (g) { return g.t === 'score'; });
@@ -677,11 +736,11 @@
     var cur = -1;
     ids.forEach(function (id, k) { if (cur < 0 && !prog[id]) cur = k; });
     ids.forEach(function (id, k) {
-      var e = BY_ID[id], p = pts[k], b = prog[id], st = b ? 'done' : k === cur ? 'cur' : 'lock';
+      var e = BY_ID[id], p = pts[k], b = prog[id], st = b ? (b.skipped ? 'skip' : 'done') : k === cur ? 'cur' : 'lock';
       var sz = e.ch ? 58 : st === 'cur' ? 54 : 46, el = document.createElement('button');
       el.type = 'button'; el.className = 'stop ' + st + (e.ch ? ' ch' : ''); el.setAttribute('data-k', k);
       el.style.left = (p.x - sz / 2) + 'px'; el.style.top = (p.y - sz / 2) + 'px';
-      el.innerHTML = (k + 1) + (e.ch ? CROWN : '') + (b ? '<span class="chk">✓</span><span class="stars">' + starText(b.stars) + '</span>' : '');
+      el.innerHTML = (k + 1) + (e.ch ? CROWN : '') + (b ? (b.skipped ? '<span class="chk skipped">»</span>' : '<span class="chk">✓</span>') + '<span class="stars">' + starText(b.stars) + '</span>' : '');
       map.appendChild(el);
       if (e.ch) {
         var r = document.createElement('div'); r.className = 'ribbon ch'; r.textContent = 'CHALLENGE'; r.style.top = (p.y - 10) + 'px';
@@ -1031,7 +1090,8 @@
       game.goals.forEach(function (g, i) {
         if (g.t === 'collect') s.cleared.forEach(function (q) { if (q.k === g.k) shownGot[i]++; });
         else if (g.t === 'dust') shownGot[i] += Math.max(0, dustBefore - dustNow);
-        else if (g.t === 'make') s.made.forEach(function (m) { if ((m.s === 'row' || m.s === 'col' ? 'stick' : m.s) === g.s) shownGot[i]++; });
+        else if (g.t === 'make') s.made.forEach(function (m) { if (E.specialKind(m.s) === g.s) shownGot[i]++; });
+        else if (g.t === 'use') s.cleared.forEach(function (q) { if (q.s && E.specialKind(q.s) === g.s) shownGot[i]++; });
       });
     }
     if (s.cleared.length && meta.mode !== 'clear') {
@@ -1126,6 +1186,16 @@
     $('end-note').textContent = place === 1 ? 'New best score!' : place ? 'That\'s #' + place + ' on your high scores!' : 'Not in your top 10 this time.';
     setTimeout(function () { $('end').classList.remove('hidden'); }, 500);
   }
+  // Why a level was lost: on a score level with another goal, the score may have been reached
+  function lostNote() {
+    var sg = game.goals.filter(function (g) { return g.t === 'score'; })[0];
+    if (sg && game.score >= sg.n) {
+      var miss = game.goals.filter(function (g) { return !E.goalDone(game, g); })[0];
+      if (miss && miss.t === 'dust') return 'You reached the score, but some sugar dust was left. Clear it all to win!';
+      if (miss) return 'You reached the score, but not every goal was met.';
+    }
+    return 'So close! Give it another try.';
+  }
   function finishLevel() {
     var ctx = meta.ctx, e = BY_ID[ctx.id], won = !!game.won, stars = E.starsFor(game, e.lv.stars);
     var all = progress(ctx.list), old = all[ctx.id];
@@ -1133,16 +1203,27 @@
       all[ctx.id] = { stars: Math.max(stars, old ? old.stars : 0), score: Math.max(game.score, old ? old.score : 0) };
       store(progressKey(ctx.list), all);
     }
+    // Count losses toward the offer to skip; a win clears them.
+    var mercy = false;
+    if (ctx.list === 'trail' && won) setTries(ctx.id, null);
+    else if (ctx.list === 'trail' && !old) {
+      var t = triesFor(ctx.id); t.n++; setTries(ctx.id, t);
+      mercy = canSkip(ctx) && !t.asked;
+    }
+    $('end-skip').classList.toggle('hidden', won || !canSkip(ctx));
     $('end-title').textContent = won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : 'Out of moves';
     $('end-stars').innerHTML = starText(stars);
     $('end-stars').classList.toggle('hidden', !won);
     $('end-score').textContent = fmt(game.score);
     $('end-note').textContent = won ? (game.bonus ? 'Includes ' + fmt(game.bonus) + ' bonus points for ' + game.movesLeft + ' move' + (game.movesLeft === 1 ? '' : 's') + ' left.' : '') +
-      (old && stars > old.stars ? ' More stars than before!' : '') : 'So close! Give it another try.';
+      (old && !old.skipped && stars > old.stars ? ' More stars than before!' : '') : lostNote();
     var next = won && nextCtx(ctx);
     $('end-again').textContent = next ? 'Next Level' : won ? 'Play Again' : 'Try Again';
     $('end-again').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
-    setTimeout(function () { $('end').classList.remove('hidden'); }, won ? 900 : 500);
+    setTimeout(function () {
+      $('end').classList.remove('hidden');
+      if (mercy) offerSkip(ctx);
+    }, won ? 900 : 500);
   }
 
   function finishClear() {
@@ -1174,6 +1255,7 @@
     var ctx = c.type === 'random' ? { type: 'random', kinds: c.kinds, date: today(), seed: Math.floor(Math.random() * 4294967296) } : c;
     startGame(clearGame(ctx), { mode: 'clear', ctx: ctx });
   });
+  $('end-skip').addEventListener('click', function () { skipLevel(meta.ctx); });
   $('end-done').addEventListener('click', function () { $('end').classList.add('hidden'); game = null; show(meta.mode); });
   function newRushSame() { setup = { moves: gameSetup.moves, kinds: gameSetup.kinds, shaped: gameSetup.shaped, dust: gameSetup.dust }; store(KEY.setup, setup); newRush(); }
 

@@ -18,7 +18,7 @@
   var KINDS = ['cookie', 'donut', 'mint', 'gumdrop', 'cupcake', 'cotton', 'bear'];
   var POINTS = { 3: 60, 4: 120, 5: 200 }; // a match of n pieces (5 or more: 200)
   var BLAST_POINTS = 20;                  // each piece a special clears
-  var DUST_POINTS = 50;                   // each layer of sugar dust cleared (Score Rush)
+  var DUST_POINTS = 50;                   // each layer of sugar dust cleared (Score Rush; a level can set its own)
   var LEFTOVER_POINTS = 300;              // each move left when a level is won
 
   // Shaped boards for Score Rush. '#' is a spot, '.' a hole. Every column has spots,
@@ -153,6 +153,10 @@
   }
 
   function groupPoints(g) { return POINTS[Math.min(5, g.cells.length)]; }
+  // 'row' and 'col' are both Zip Drops ('stick').
+  function specialKind(s) { return s === 'row' || s === 'col' ? 'stick' : s; }
+  // Whether pieces cleared by these specials score double (a level's boost).
+  function boosted(st, src) { return !!(st.boost && src && src.some(function (k) { return st.boost.indexOf(k) >= 0; })); }
 
   // ---------- Clearing a wave ----------
 
@@ -161,8 +165,10 @@
   //   hits: spots in matches; blast: spots a special or combo clears (they score per piece)
   //   keep: spots whose piece becomes a new special this wave (safe this wave)
   //   outright: spots cleared all the way (all their sugar dust too)
+  //   src: which specials the move set off (for a level where some score double)
   function clearWave(st, start, wave) {
-    var W = st.w, H = st.h, hitSet = {}, cleared = [], effects = [], dustCleared = 0, blastCount = 0;
+    var W = st.w, H = st.h, hitSet = {}, cleared = [], effects = [], dustCleared = 0, blastPoints = 0;
+    var src = start.src || null;
     var keep = {};
     (start.keep || []).forEach(function (i) { keep[i] = true; });
     var queue = [];
@@ -177,12 +183,13 @@
       if (!p || keep[i]) return;
       st.cells[i] = null;
       cleared.push({ id: p.id, i: i, k: p.k, s: p.s });
-      if (fromBlast) blastCount++;
+      if (fromBlast) blastPoints += BLAST_POINTS * (boosted(st, src) ? 2 : 1);
       if (p.s && !p.spent) queue.push({ i: i, p: p });
     }
 
     function fire(i, p) {
       var r = Math.floor(i / W), c = i % W, x, y;
+      src = [specialKind(p.s)];
       if (p.s === 'row') { effects.push({ t: 'row', r: r, i: i }); for (x = 0; x < W; x++) hit(r * W + x, true); }
       else if (p.s === 'col') { effects.push({ t: 'col', c: c, i: i }); for (y = 0; y < H; y++) hit(y * W + c, true); }
       else if (p.s === 'bomb') {
@@ -214,7 +221,7 @@
       else if (f.t === 'all') st.mask.forEach(function (m, j) { if (m) hit(j, true); });
     }
 
-    var points = blastCount * BLAST_POINTS + (st.dustScore ? dustCleared * DUST_POINTS : 0);
+    var points = blastPoints + (st.dustScore ? dustCleared * (st.dustPoints || DUST_POINTS) : 0);
     return { cleared: cleared, effects: effects, dustCleared: dustCleared, points: points * wave, basePoints: points };
   }
 
@@ -321,18 +328,23 @@
 
   // ---------- Setting up a game ----------
 
-  // opts: { mode: 'rush', moves: 10|20|30, kinds: 6, shaped: bool, dust: bool, seed, kindSet }
+  // opts: { mode: 'rush', moves: 20|30|40, kinds: 6, shaped: bool, dust: bool, seed, kindSet }
   // kinds: how many sweets are in play, picked at random from all seven (or kindSet: exactly which).
   // Levels (mode 'level') also give: rows (the board's shape), dustRows ('0'/'1'/'2' per spot),
-  // goals (see GOALS below), and their refills come one stream per column.
+  // goals (see GOALS below), and their refills come one stream per column. Also, optionally:
+  //   specials: [{ i, s }] placed on the first board; start: ['stick'|'bomb'|'crystal', ...] placed
+  //   at spots picked from the seed; boost: specials whose blasts score double, like ['stick'];
+  //   dustPoints: points for each layer of sugar dust cleared.
   function newGame(opts) {
     var seed = (opts.seed === undefined ? Math.floor(Math.random() * 4294967296) : opts.seed) >>> 0;
     var st = {
       mode: opts.mode || 'rush', kinds: opts.kinds || 6, seed: seed, nextId: 1,
       score: 0, movesLeft: opts.moves === 0 ? 0 : opts.moves || 20, moves: opts.moves === 0 ? 0 : opts.moves || 20, movesUsed: 0,
-      shaped: !!opts.shaped, dustOn: !!opts.dust, dustScore: !!opts.dust,
+      shaped: !!opts.shaped, dustOn: !!opts.dust, dustScore: !!opts.dust || !!opts.dustPoints,
       refill: opts.refill !== false, over: false, shape: -1
     };
+    if (opts.dustPoints) st.dustPoints = opts.dustPoints;
+    if (opts.boost) st.boost = opts.boost.slice();
     if (opts.kindSet) st.kindSet = opts.kindSet.slice();
     else {
       var all = KINDS.map(function (k, i) { return i; });
@@ -360,6 +372,7 @@
     }
     fillFresh(st);
     if (opts.specials) opts.specials.forEach(function (sp) { var p = st.cells[sp.i]; if (p) { p.s = sp.s; if (sp.s === 'crystal') p.k = -1; } });
+    if (opts.start) placeSpecials(st, opts.start);
     if (st.dustOn) placeDust(st);
     return st;
   }
@@ -369,13 +382,16 @@
   // { t: 'collect', k, n }       clear n of sweet k (specials of that sweet count too)
   // { t: 'dust' }                clear every layer of sugar dust (n is set to the layers there are)
   // { t: 'make', s, n }          make n specials: s is 'stick', 'bomb' or 'crystal'
-  // A level without a score goal ends as soon as every goal is met.
+  // { t: 'use', s, n }           set off n specials of that kind (in a combo too)
+  // A level without a score goal ends as soon as every goal is met. A score level plays all its
+  // moves, and is won only if its other goals (like clearing the dust) are met too.
   function track(st, step) {
     if (!st.goals) return;
     st.goals.forEach(function (g) {
       if (g.t === 'collect') step.cleared.forEach(function (q) { if (q.k === g.k) g.got++; });
       else if (g.t === 'dust') g.got += step.dustCleared;
-      else if (g.t === 'make') step.made.forEach(function (m) { if ((m.s === 'row' || m.s === 'col' ? 'stick' : m.s) === g.s) g.got++; });
+      else if (g.t === 'make') step.made.forEach(function (m) { if (specialKind(m.s) === g.s) g.got++; });
+      else if (g.t === 'use') step.cleared.forEach(function (q) { if (q.s && specialKind(q.s) === g.s) g.got++; });
     });
   }
   function goalDone(st, g) { return g.t === 'score' ? st.score >= g.n : g.got >= g.n; }
@@ -389,6 +405,24 @@
     if (stars && v >= stars[1]) n = 2;
     if (stars && v >= stars[2]) n = 3;
     return n;
+  }
+
+  // Turns plain sweets into specials at spots picked from the seed, none touching another (even
+  // corner to corner) and none on the edge, so each has room to fire. A Zip Drop goes either way.
+  function placeSpecials(st, list) {
+    var W = st.w, H = st.h, taken = [];
+    st.cells.forEach(function (p, i) { if (p && p.s) taken.push(i); }); // specials already placed by the level
+    list.forEach(function (s) {
+      for (var tries = 0; tries < 500; tries++) {
+        var r = 1 + rndInt(st, H - 2), c = 1 + rndInt(st, W - 2), i = r * W + c, p = st.cells[i];
+        if (!p || p.s) continue;
+        if (taken.some(function (j) { return Math.abs(Math.floor(j / W) - r) <= 1 && Math.abs(j % W - c) <= 1; })) continue;
+        p.s = s === 'stick' ? (rnd(st) < 0.5 ? 'row' : 'col') : s;
+        if (s === 'crystal') p.k = -1;
+        taken.push(i);
+        return;
+      }
+    });
   }
 
   // Score Rush's sugar dust: a few patches, some two layers thick.
@@ -432,26 +466,26 @@
       st.cells[crys].spent = true;
       if (other.s === 'crystal') {
         st.cells[otherAt].spent = true;
-        start = { fire: [{ t: 'all', i: b }], blast: [] };
+        start = { fire: [{ t: 'all', i: b }], blast: [], src: ['crystal'] };
       } else {
         var targets = [];
         st.cells.forEach(function (q, j) { if (q && q.k === other.k) targets.push(j); });
         if (other.s) targets.forEach(function (j) { st.cells[j].s = other.s; }); // all become that special, then fire
-        start = { fire: [{ t: 'crystal', i: crys, targets: targets }], blast: [crys].concat(targets) };
+        start = { fire: [{ t: 'crystal', i: crys, targets: targets }], blast: [crys].concat(targets), src: ['crystal'] };
       }
     } else if (pa.s && pb.s) {
       st.cells[a].spent = true; st.cells[b].spent = true;
-      var lines = (pa.s === 'bomb') + (pb.s === 'bomb');
-      if (lines === 0) start = { fire: [{ t: 'row', r: rb, i: b }, { t: 'col', c: cb, i: b }], blast: [a, b] };
+      var lines = (pa.s === 'bomb') + (pb.s === 'bomb'), both = [specialKind(pa.s), specialKind(pb.s)];
+      if (lines === 0) start = { fire: [{ t: 'row', r: rb, i: b }, { t: 'col', c: cb, i: b }], blast: [a, b], src: both };
       else if (lines === 1) {
         var f = [];
         for (y = rb - 1; y <= rb + 1; y++) if (y >= 0 && y < H) f.push({ t: 'row', r: y, i: b });
         for (x = cb - 1; x <= cb + 1; x++) if (x >= 0 && x < W) f.push({ t: 'col', c: x, i: b });
-        start = { fire: f, blast: [a, b] };
+        start = { fire: f, blast: [a, b], src: both };
       } else {
         var box = [];
         for (y = rb - 2; y <= rb + 2; y++) for (x = cb - 2; x <= cb + 2; x++) if (y >= 0 && x >= 0 && y < H && x < W) box.push(y * W + x);
-        start = { fire: [{ t: 'bomb', i: b, size: 5 }], blast: [a, b], outright: box };
+        start = { fire: [{ t: 'bomb', i: b, size: 5 }], blast: [a, b], outright: box, src: both };
       }
     }
 
@@ -468,7 +502,7 @@
         g.cells.forEach(function (i) { hits.push(i); });
       });
       var s0 = start || {};
-      res = clearWave(st, { fire: s0.fire, hits: hits, blast: s0.blast, outright: s0.outright, keep: keep }, wave);
+      res = clearWave(st, { fire: s0.fire, hits: hits, blast: s0.blast, outright: s0.outright, keep: keep, src: s0.src }, wave);
       made.forEach(function (sp) { var p = st.cells[sp.at]; if (p) { p.s = sp.s; p.k = sp.k; } });
       track(st, { cleared: res.cleared, dustCleared: res.dustCleared, made: made });
       var pts = res.points + matchPoints * wave;
@@ -498,14 +532,16 @@
 
   // ---------- A simple bot (for tests and level tuning) ----------
 
-  // How good a move's result is: points, or in a level, progress on the goals still open.
+  // How good a move's result is: points, or in a level, progress on the goals still open (a score
+  // level with other goals too, like clearing the dust: points, plus progress on those).
   function value(st, r) {
-    if (!st.goals || hasScoreGoal(st)) return r.points;
+    if (!st.goals) return r.points;
+    if (hasScoreGoal(st)) return r.points + st.goals.reduce(function (a, g, i) { return g.t === 'score' ? a : a + 1000 * (Math.min(r.state.goals[i].got, g.n) - Math.min(g.got, g.n)); }, 0);
     var v = r.points / 100, after = r.state;
     if (after.won) return 1e6 + after.movesLeft;
     st.goals.forEach(function (g, i) {
       var gain = Math.min(after.goals[i].got, g.n) - Math.min(g.got, g.n);
-      v += gain * (g.t === 'make' ? 40 : 10);
+      v += gain * (g.t === 'make' || g.t === 'use' ? 40 : 10);
     });
     // Specials in hand help later.
     after.cells.forEach(function (p) { if (p && p.s) v += 3; });
@@ -556,7 +592,7 @@
 
   var api = {
     KINDS: KINDS, SHAPES: SHAPES, POINTS: POINTS, BLAST_POINTS: BLAST_POINTS, DUST_POINTS: DUST_POINTS, LEFTOVER_POINTS: LEFTOVER_POINTS,
-    goalDone: goalDone, goalsMet: goalsMet, starsFor: starsFor, hasScoreGoal: hasScoreGoal,
+    specialKind: specialKind, goalDone: goalDone, goalsMet: goalsMet, starsFor: starsFor, hasScoreGoal: hasScoreGoal,
     newGame: newGame, move: move, moveWorks: moveWorks, findMoves: findMoves, hasMove: hasMove,
     findGroups: findGroups, settle: settle, piecesLeft: piecesLeft, shuffle: shuffle, clone: clone, botMove: botMove, adjacent: adjacent,
     clearStars: clearStars, clearStarsFor: clearStarsFor, CLEAR_PASS: CLEAR_PASS

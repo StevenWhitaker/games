@@ -11,6 +11,7 @@ function check(name, ok) { if (!ok) { fails++; console.log('FAIL ' + name); } }
 function kindIdx(k) { return E.KINDS.indexOf(k); }
 function game(lv) {
   return E.newGame({ mode: 'level', moves: lv.moves, seed: lv.seed, rows: lv.shape, dustRows: lv.dust, specials: lv.specials,
+    start: lv.start, boost: lv.boost, dustPoints: lv.dustPoints,
     kindSet: lv.sweets.split(' ').map(kindIdx).sort(function (a, b) { return a - b; }),
     goals: lv.goals.map(function (g) { return { t: g.t, n: g.n, k: g.k ? kindIdx(g.k) : undefined, s: g.s }; }) });
 }

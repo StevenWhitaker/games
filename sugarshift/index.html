@@ -24,8 +24,8 @@
         <div class="plaque"><h1 class="title"><span class="a">Sugar</span> <span class="b">Shift</span></h1></div>
       </div>
       <p class="tag">Swap sweets. Make matches.</p>
-      <button class="mode m-pink big" id="go-trail" type="button" data-icon="cotton" data-size="40"><span class="plate"></span><span>Sweet Tooth Trail<span class="sub">Level by level through four sweet worlds</span></span></button>
-      <button class="mode m-gold" id="go-rush" type="button" data-icon="donut" data-size="36"><span class="plate"></span><span>Score Rush<span class="sub">Most points in 10, 20 or 30 moves</span></span></button>
+      <button class="mode m-pink big" id="go-trail" type="button" data-icon="cotton" data-size="40"><span class="plate"></span><span>Sweet Tooth Trail<span class="sub">Level by level through a sweet world</span></span></button>
+      <button class="mode m-gold" id="go-rush" type="button" data-icon="donut" data-size="36"><span class="plate"></span><span>Score Rush<span class="sub">Most points in 20, 30 or 40 moves</span></span></button>
       <button class="mode m-teal" id="go-clear" type="button" data-icon="gumdrop" data-size="36"><span class="plate"></span><span>Clear-out<span class="sub">No refills: clear as many sweets as you can</span></span></button>
       <button class="mode m-grape" id="go-beta" type="button" data-icon="crystal" data-size="38"><span class="plate"></span><span>Sweet Tooth Beta<span class="sub">In-development future levels of Sweet Tooth Trail. Try them out!</span></span></button>
       <p class="version" id="version"></p>
@@ -149,6 +149,7 @@
       <p id="end-note"></p>
       <div class="modal-col">
         <button id="end-again" class="mode m-gold center-label" type="button">Play Again</button>
+        <button id="end-skip" class="pill-btn hidden" type="button">Skip Level</button>
         <button id="end-done" class="pill-btn" type="button">Done</button>
       </div>
     </div>
@@ -162,10 +163,12 @@
       <div class="intro-stage" id="intro-stage"></div>
       <div class="intro-goals" id="intro-goals"></div>
       <p class="intro-moves" id="intro-moves"></p>
+      <div class="intro-boost hidden" id="intro-boost"></div>
       <div class="intro-best" id="intro-best"></div>
       <div class="modal-col">
         <button id="intro-play" class="mode m-pink center-label" type="button">Play</button>
         <button id="intro-restart" class="pill-btn hidden" type="button">Start Over</button>
+        <button id="intro-skip" class="pill-btn hidden" type="button">Skip Level</button>
         <button id="intro-cancel" class="pill-btn" type="button">Not Now</button>
       </div>
     </div>
@@ -206,7 +209,7 @@
     <div class="modal-box">
       <h3 id="confirm-title"></h3>
       <p id="confirm-text"></p>
-      <div class="modal-buttons">
+      <div class="modal-buttons" id="confirm-buttons">
         <button id="confirm-cancel" class="pill-btn" type="button">Cancel</button>
         <button id="confirm-ok" class="pill-btn danger" type="button">OK</button>
       </div>

@@ -282,6 +282,8 @@ button { font-family: var(--font); color: inherit; }
 .stop.ch { width: 58px; height: 58px; font-size: 20px; }
 .stop.ch.done, .stop.ch.lock { background: radial-gradient(circle at 40% 32%, #fff3c4, #f2b12c); color: #6b3a05; box-shadow: 0 4px 0 var(--gold-d), 0 0 0 3px #fff; }
 .stop.ch.lock { opacity: 0.85; }
+.stop.skip { background: radial-gradient(circle at 40% 32%, #fff, #f3ece9 60%, #e2d6d1); color: #a88a80; box-shadow: 0 4px 0 #b9a59d, 0 0 0 3px #fff; }
+.stop .chk.skipped { background: #a8968e; font-size: 14px; padding-bottom: 2px; box-sizing: border-box; }
 .stop .crown { top: -13px; }
 .stop .chk { right: -5px; top: -5px; }
 .stop .stars { position: absolute; bottom: -15px; font-size: 11px; background: rgba(74, 36, 20, 0.78); border-radius: 8px; padding: 1px 4px 2px; letter-spacing: 0; color: #ffc93c; margin: 0; }
@@ -310,6 +312,12 @@ button { font-family: var(--font); color: inherit; }
 .goal-item.met .goal-prog { color: #2f9e3c; }
 #goals-list .goal-item.off { opacity: 0.45; }
 .modal-box p.intro-moves { margin: 0 0 8px; }
+.intro-boost { margin: 0 0 10px; }
+.boost-note {
+  display: flex; align-items: center; gap: 8px; text-align: left; background: #fff1c7; color: #8a5a00;
+  border-radius: 12px; padding: 7px 10px; font-size: 14px; font-weight: 800; line-height: 1.25;
+}
+.boost-x { flex: none; background: linear-gradient(#f6c349, #d48f12); color: #fff; border-radius: 8px; padding: 3px 6px; font-size: 13px; font-weight: 900; box-shadow: 0 2px 0 #9a6208; }
 .intro-best { margin-bottom: 12px; font-size: 22px; color: #f2a71b; letter-spacing: 2px; }
 .intro-best .off { color: #ead8cf; }
 .hint-pics { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 4px 0 12px; min-height: 48px; }
@@ -395,11 +403,13 @@ button { font-family: var(--font); color: inherit; }
 .modal-col { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
 .modal-buttons { display: flex; gap: 10px; }
 .modal-buttons > * { flex: 1; }
+.modal-buttons.stack { flex-direction: column-reverse; gap: 12px; }
 .pill-btn {
   border: 0; border-radius: 16px; padding: 11px 14px; cursor: pointer; background: #f3e6df; color: var(--text);
   font: 900 17px var(--font); box-shadow: 0 3px 0 rgba(94, 50, 23, 0.2);
 }
 .pill-btn:active { transform: translateY(2px); }
+.pill-btn.go { background: var(--pink); color: #fff; box-shadow: 0 3px 0 var(--pink-d); }
 .pill-btn.danger { background: #e2574c; color: #fff; box-shadow: 0 3px 0 #a8362c; }
 .end-score { font-size: 44px; font-weight: 900; color: var(--pink); -webkit-text-stroke: 5px #fff; paint-order: stroke fill; text-shadow: 0 4px 0 rgba(120, 40, 60, 0.2); margin: 2px 0 6px; }
 

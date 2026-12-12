@@ -510,8 +510,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     proven clearable to 0 by a solver. Each board keeps your best and its stars until the month ends; the
     header counts stars and all clears (✦). The boards run on a two-year cycle (24 sets), so a month's set returns two years later, fresh
 - **Levels**: each level has goals to meet within a number of moves: reach a score, collect some of a sweet,
-  clear all the sugar dust, or make some specials. A level ends as soon as its goals are met (a score level
-  plays all its moves); each move left becomes 300 bonus points. 1 to 3 stars: by points for score levels,
+  clear all the sugar dust, or make or set off some specials. A level ends as soon as its goals are met (a score
+  level plays all its moves, and any other goal it has must be met too); each move left becomes 300 bonus points. 1 to 3 stars: by points for score levels,
   otherwise by moves left. Each level always starts the same, and each column refills the same way every
   time. Levels come in stages of 5; the 5th is a challenge (a crown). A stage's first level shows a hint
   card once, and a level that teaches a move starts with that move glowing
@@ -519,12 +519,26 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. Levels move here from Beta once tested; the Trail keeps its own stars, so they're beaten again.
     It's empty for now. To preview the map with every level, open the game with `?trail=all`
+    - After 10 losses on a level (15 on a challenge), the game offers once to skip ahead to the next level;
+      after that, a Skip Level button stays on the level's intro and its loss screen. A skipped level opens
+      the next one, shows on the map with a » and no stars, and can be beaten anytime for its stars. Not
+      offered on the last level out, on levels already beaten, or in Beta.
   - 30 levels so far in six stages: First Bites, Zip Drops, Flame Drops & Crystals, Shaped Boards, Sugar
     Dust, Mix 1. World 1 uses 4 kinds of sweets, except its last level (5). Moves, goal counts and star
     targets are set by a bot that plays like a casual person on a first try (it judges moves only by what's on
-    the board, and picks the best-looking one 15% of the time). It plays each level a few hundred times, and
+    the board, picks the best-looking one 15% of the time, and sets off a Sugar Crystal half the time it has
+    one). It plays each level a few hundred times, and
     the targets are set so a first try earns 1 / 2 / 3 stars about 95% / 80% / 60% of the time on a stage's
     first level, 70% / 50% / 30% on the others, and 40% / 20% / 5% on a challenge
+  - Goals: score points, collect sweets, clear the sugar dust, make specials, or set off specials (in a combo
+    too). Levels lean into their stage's special: in the Zip Drops and Flame Drops & Crystals stages, every
+    level after the teaching ones starts with 2 or 3 of them on the board (spots picked from the level's seed,
+    away from the edges and each other), and a few later levels start with one or two. On those stages' score
+    levels, what those specials clear scores double, as the intro and the goals box say (on Mix 1's score
+    level, every special does). Combos are taught where they first come up: two Zip Drops on level 9, a Zip
+    Drop and a Flame Drop on level 14, each with its own card and the swap shown at the start
+  - A score level can have one more goal: level 22 must clear all the sugar dust to win, and its stars
+    still go by points
 - A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail and Beta.
   Resume is offered on that mode's screen (or the level's intro); starting another game asks first. A quit
   game doesn't count. In a game, Back (bottom left) leaves at once, asking first only once a move has been made

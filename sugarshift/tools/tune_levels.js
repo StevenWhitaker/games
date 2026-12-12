@@ -10,6 +10,9 @@
  *   first level of a stage 95% / 80% / 60%, other levels 70% / 50% / 30%, challenge 40% / 20% / 5%.
  * For each level it plays a few hundred games and sets:
  *   - score levels (moves fixed): the 1-, 2- and 3-star scores at those chances
+ *   - score levels with another goal too (like clearing the dust, needed to win): the fewest moves
+ *     where the bot meets that goal most of the time (halfway from the 1-star chance to always),
+ *     then the 1-, 2- and 3-star scores among those games
  *   - collect/make levels with fixed moves: the goal counts, scaled so the bot wins at the 1-star
  *     chance; then the moves left for 2 and 3 stars
  *   - other levels (dust, or teaching a move): the fewest moves where the bot wins at the 1-star
@@ -32,7 +35,7 @@ function scaled(goals, f) {
   return goals.map(function (g) {
     var x = Object.assign({}, g);
     if (g.t === 'collect') x.n = Math.max(5, Math.round(g.n * f / 5) * 5);
-    if (g.t === 'make') x.n = Math.max(1, Math.round(g.n * f));
+    if (g.t === 'make' || g.t === 'use') x.n = Math.max(1, Math.round(g.n * f));
     return x;
   });
 }
@@ -55,7 +58,8 @@ function playMany(lv, moves, seed, n, rand, goals) {
   for (var g = 0; g < n; g++) {
     var st = E.newGame(optsFor(lv, moves, seed, goals));
     st = P.playOut(st, rand);
-    out.push({ won: !!st.won, left: st.movesLeft, score: st.score });
+    out.push({ won: !!st.won, left: st.movesLeft, score: st.score,
+      others: st.goals.every(function (q) { return q.t === 'score' || q.got >= q.n; }) });
   }
   return out;
 }
@@ -89,18 +93,28 @@ function tune(lv, n) {
   }
   out.seed = seed;
   var score = lv.goals.some(function (g) { return g.t === 'score'; });
-  var sized = !score && lv.moves && !lv.teach && lv.goals.every(function (g) { return g.t === 'collect' || g.t === 'make'; });
+  var sized = !score && lv.moves && lv.goals.every(function (g) { return g.t === 'collect' || g.t === 'make' || g.t === 'use'; });
   var res, goals = lv.goals, cache = {}, lo, hi;
+  var mixed = score && lv.goals.length > 1;
+  if (mixed) {
+    var need = (1 + pass[0]) / 2;
+    var otherRate = function (M) { if (cache[M] === undefined) cache[M] = playMany(lv, M, seed, GAMES / 2, rand).filter(function (r) { return r.others; }).length / (GAMES / 2); return cache[M]; };
+    lo = 3; hi = 80;
+    while (lo < hi) { var midM = (lo + hi) >> 1; if (otherRate(midM) >= need) hi = midM; else lo = midM + 1; }
+    lv = Object.assign({}, lv, { moves: lo });
+  }
   if (score) {
     out.moves = lv.moves;
     res = playMany(lv, lv.moves, seed, GAMES, rand);
-    var pts = res.map(function (r) { return r.score; }).sort(function (a, b) { return a - b; });
+    // A game that misses the other goal doesn't count, whatever its score
+    var pts = res.map(function (r) { return r.others ? r.score : -1; }).sort(function (a, b) { return a - b; });
     var at = function (p) { return Math.floor(pct(pts, 1 - p) / 100) * 100; };
     out.stars = [at(pass[0]), at(pass[1]), at(pass[2])];
     if (out.stars[1] <= out.stars[0]) out.stars[1] = out.stars[0] + 100;
     if (out.stars[2] <= out.stars[1]) out.stars[2] = out.stars[1] + 100;
     out.target = out.stars[0];
-    out.got = out.stars.map(function (t) { return res.filter(function (r) { return r.score >= t; }).length / res.length; });
+    if (out.stars[0] < 100) throw new Error(lv.id + ': the other goal is met too rarely to set a score');
+    out.got = out.stars.map(function (t) { return res.filter(function (r) { return r.others && r.score >= t; }).length / res.length; });
   } else {
     if (sized) {
       // Biggest goal counts (scale 0.1 to 4, in steps of 0.05) where the bot wins often enough
@@ -160,6 +174,10 @@ if (!W.isMainThread) {
         if (lv.shape) L.shape = lv.shape;
         if (lv.dust) L.dust = lv.dust;
         if (lv.specials) L.specials = lv.specials;
+        if (lv.start) L.start = lv.start;
+        if (lv.hint) L.hint = lv.hint;
+        if (lv.boost) L.boost = lv.boost;
+        if (lv.dustPoints) L.dustPoints = lv.dustPoints;
         if (o.teachMove) { L.teach = lv.teach; L.teachMove = o.teachMove; }
         L.firstTry = o.got.map(function (g) { return Math.round(g * 100) / 100; });
         console.log(('     ' + (s * 5 + l + 1)).slice(-3) + ' ' + lv.id + ': ' + o.moves + ' moves, ' + goals.map(function (g) { return g.t + (g.k || g.s ? ' ' + (g.k || g.s) : '') + (g.n ? ' ' + g.n : ''); }).join(', ') + ', stars ' + o.stars.join('/') + ', first try ' + o.got.map(function (g) { return Math.round(g * 100) + '%'; }).join(' / ') + ' (aim ' + passFor(l).map(function (g) { return Math.round(g * 100) + '%'; }).join(' / ') + ')');
@@ -167,7 +185,7 @@ if (!W.isMainThread) {
       }) };
     });
     var body = stages.map(function (st) {
-      return '    { name: ' + JSON.stringify(st.name) + ', hint: ' + JSON.stringify(st.hint) + ', levels: [\n' +
+      return '    { name: ' + JSON.stringify(st.name) + (st.hint ? ', hint: ' + JSON.stringify(st.hint) : '') + ', levels: [\n' +
         st.levels.map(function (L) { return '      ' + JSON.stringify(L); }).join(',\n') + '\n    ] }';
     }).join(',\n');
     var js = '/*\n * Sweet Tooth levels, written by tools/tune_levels.js from tools/levels_design.js (edit that, not this).\n' +

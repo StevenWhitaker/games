@@ -233,6 +233,32 @@ check('a score level plays all its moves', lsr.state.over, false);
 var lm = levelBoard([{ t: 'make', s: 'stick', n: 1 }]);
 put(lm, 0, 0, 0); put(lm, 0, 1, 0); put(lm, 0, 3, 0); put(lm, 1, 2, 0);
 check('making a stick counts', E.move(lm, at(1, 2), at(0, 2)).state.goals[0].got, 1);
+// Setting off specials, and specials that score double
+function rowStickLevel(goals, boost) {
+  var l = levelBoard(goals, 10); if (boost) l.boost = boost;
+  put(l, 3, 0, 0, 'row'); put(l, 3, 1, 0); put(l, 4, 2, 0);
+  return E.move(l, at(4, 2), at(3, 2));
+}
+check('setting off a Zip Drop counts', rowStickLevel([{ t: 'use', s: 'stick', n: 5 }]).state.goals[0].got, 1);
+check('a Flame Drop goal ignores a Zip Drop', rowStickLevel([{ t: 'use', s: 'bomb', n: 5 }]).state.goals[0].got, 0);
+var plainPts = first(rowStickLevel([{ t: 'score', n: 1e9 }]), 'clear').points;
+var boostPts = first(rowStickLevel([{ t: 'score', n: 1e9 }], ['stick']), 'clear').points;
+check('a boosted Zip Drop scores double for what it clears', boostPts - plainPts, 5 * E.BLAST_POINTS);
+check('a boost for Flame Drops leaves Zip Drops alone', first(rowStickLevel([{ t: 'score', n: 1e9 }], ['bomb']), 'clear').points, plainPts);
+var lc = levelBoard([{ t: 'use', s: 'stick', n: 5 }]);
+put(lc, 2, 2, 0, 'row'); put(lc, 2, 3, 1, 'bomb');
+check('a Zip Drop set off in a combo counts', E.move(lc, at(2, 2), at(2, 3)).state.goals[0].got, 1);
+// Starting specials: placed from the seed, off the edge, none touching
+var sp = E.newGame({ mode: 'level', seed: 9, moves: 10, kindSet: [0, 1, 2, 3], goals: [{ t: 'score', n: 1e9 }], start: ['stick', 'stick', 'bomb', 'crystal'] });
+var spots = []; sp.cells.forEach(function (p, i) { if (p && p.s) spots.push(i); });
+check('starting specials are all placed', spots.map(function (i) { return E.specialKind(sp.cells[i].s); }).sort(), ['bomb', 'crystal', 'stick', 'stick']);
+check('starting specials are off the edge', spots.every(function (i) { var r = Math.floor(i / 8), c = i % 8; return r > 0 && r < 7 && c > 0 && c < 7; }), true);
+check('starting specials do not touch', spots.every(function (i) { return spots.every(function (j) { return i === j || Math.abs(Math.floor(i / 8) - Math.floor(j / 8)) > 1 || Math.abs(i % 8 - j % 8) > 1; }); }), true);
+check('a starting board still has no match', E.findGroups(sp).length, 0);
+// Sugar dust scores in a level that sets dustPoints
+var ld = levelBoard([{ t: 'score', n: 1e9 }]); ld.dustScore = true; ld.dustPoints = 200; ld.dust[at(0, 0)] = 1;
+put(ld, 0, 0, 0); put(ld, 0, 1, 0); put(ld, 1, 2, 0);
+check('a layer of dust scores the level\'s dust points', first(E.move(ld, at(1, 2), at(0, 2)), 'clear').points, 60 + 200);
 // Column refills: the same column gets the same new sweets whatever happens elsewhere
 var ca = levelBoard([{ t: 'score', n: 1e9 }]), cb = E.clone(ca);
 function colNext(st0, c) { var t = E.clone(st0); t.cells[c] = null; E.settle(t); return t.cells[c].k; }
