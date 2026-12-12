@@ -6,7 +6,11 @@
  * Writes boards.js (the seeds, shipped with the game) and tools/boards-solutions.json
  * (a clearing path for every board, used by test_boards.js; not shipped).
  * Run from the repository folder:  node sugarshift/tools/make_boards.js
- * Takes a few minutes; uses most of the computer's cores.
+ * Takes about 12 minutes; uses most of the computer's cores.
+ *
+ * With "daily" (node sugarshift/tools/make_boards.js daily) it makes the Daily boards instead:
+ * 730 days (a two-year cycle) x one board each with 4, 5 and 6 kinds, every one proven
+ * clearable. Writes dailies.js and tools/dailies-solutions.json. Takes about 40 minutes.
  */
 'use strict';
 var path = require('path');
@@ -14,11 +18,14 @@ var fs = require('fs');
 var os = require('os');
 var W = require('worker_threads');
 
-var MONTHS = 24, PER = 10, KINDS = [4, 5, 6];
+var DAILY = process.argv[2] === 'daily';
+var MONTHS = DAILY ? 730 : 24, PER = DAILY ? 1 : 10, KINDS = [4, 5, 6];   // for Daily, a "month" is a day
 var WIDTHS = [100, 400, 1500, 5000];   // tried in turn; a board that needs a wider look is harder
 var ROOT = path.join(__dirname, '..');
 
-function seedFor(month, kinds, n) { return 1000003 * (month + 1) + 7919 * kinds + 31 * n + 17; }
+function seedFor(month, kinds, n) {
+  return DAILY ? 500000000 + 1000003 * (month + 1) + 7919 * kinds + 31 * n + 23 : 1000003 * (month + 1) + 7919 * kinds + 31 * n + 17;
+}
 function boardFor(E, seed, kinds) { return E.newGame({ mode: 'clear', moves: 0, kinds: kinds, seed: seed, refill: false }); }
 
 if (!W.isMainThread) {
@@ -60,7 +67,7 @@ if (!W.isMainThread) {
         if (res.ok && G.found.length < PER) G.found.push({ seed: res.seed, level: res.level, len: res.path.length, path: encode(res.path) });
         if (tried % 50 === 0) {
           var done = groups.reduce(function (a, g) { return a + g.found.length; }, 0);
-          process.stdout.write('\r' + done + ' / ' + MONTHS * 30 + ' boards found, ' + tried + ' tried, ' + Math.round((Date.now() - t0) / 1000) + ' s   ');
+          process.stdout.write('\r' + done + ' / ' + MONTHS * PER * KINDS.length + ' boards found, ' + tried + ' tried, ' + Math.round((Date.now() - t0) / 1000) + ' s   ');
         }
         feed(w);
       };
@@ -83,6 +90,25 @@ if (!W.isMainThread) {
         G.found.forEach(function (f) { seeds.push(f.seed); sols[f.seed] = f.path; });
       });
       months.push(seeds);
+    }
+    if (DAILY) {
+      var days = [], dsols = {};
+      for (var d = 0; d < MONTHS; d++) {
+        days.push(KINDS.map(function (k) {
+          var f = groups.filter(function (g) { return g.month === d && g.kinds === k; })[0].found[0];
+          dsols[f.seed] = f.path; return f.seed;
+        }));
+      }
+      var djs = '/*\n * Clear-out\'s Daily boards, made by tools/make_boards.js daily: each is proven clearable to 0.\n' +
+        ' * DAYS[n] is day n of a two-year cycle (n = days since 2026-01-01, mod 730): the seeds for\n' +
+        ' * 4, 5 and 6 kinds of sweets. A seed makes the same board every time (Engine.newGame).\n */\n' +
+        '(function (root) {\n  var DAYS = [' + days.map(function (s) { return '[' + s.join(',') + ']'; }).join(',') + '];\n' +
+        '  var Dailies = { list: DAYS, kinds: [4, 5, 6], start: \'2026-01-01\' };\n' +
+        '  if (typeof module !== \'undefined\' && module.exports) module.exports = Dailies; else root.Dailies = Dailies;\n})(this);\n';
+      fs.writeFileSync(path.join(ROOT, 'dailies.js'), djs);
+      fs.writeFileSync(path.join(__dirname, 'dailies-solutions.json'), JSON.stringify(dsols));
+      console.log('\nDone: ' + tried + ' boards tried in ' + Math.round((Date.now() - t0) / 1000) + ' s');
+      return;
     }
     var js = '/*\n * Clear-out\'s monthly boards, made by tools/make_boards.js: each is proven clearable to 0.\n' +
       ' * BOARDS[n] is month n of a two-year cycle (n = (year * 12 + month) % 24): 30 seeds, 10 each with\n' +

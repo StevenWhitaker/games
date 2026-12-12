@@ -1,33 +1,31 @@
 #!/usr/bin/env node
 /*
  * Tunes the levels in tools/levels_design.js and writes levels.js (what the game loads).
- * For each level it plays a few hundred games with two bots and sets:
- *   - moves (or a score level's target) so a casual bot wins about as often as the design asks.
- *     The casual bot makes a random move half the time, otherwise Engine.botMove's; people
- *     new to the game play about like it, or a bit better.
- *   - stars: [one, two, three]: points for score levels, otherwise moves left at the finish,
- *     from the casual bot too: 2 stars about its typical win, 3 about its best 15%
- *   - levels marked bot: 'random' (the first stage): moves, targets and goal counts from a bot that only
- *     makes random moves instead (stars too)
- *   - collect/make levels with fixed moves: the goal counts, scaled so the casual bot wins as often as asked
+ *
+ * The yardstick is the "player bot" (tools/player.js), which plays like a casual person on a
+ * first try: it judges moves only by what's on the board, and picks the best-looking one 15% of
+ * the time (otherwise any move that works).
+ *
+ * Each level's first-try chances for 1, 2 and 3 stars (PASS, by its place in the stage):
+ *   first level of a stage 95% / 80% / 60%, other levels 70% / 50% / 30%, challenge 40% / 20% / 5%.
+ * For each level it plays a few hundred games and sets:
+ *   - score levels (moves fixed): the 1-, 2- and 3-star scores at those chances
+ *   - collect/make levels with fixed moves: the goal counts, scaled so the bot wins at the 1-star
+ *     chance; then the moves left for 2 and 3 stars
+ *   - other levels (dust, or teaching a move): the fewest moves where the bot wins at the 1-star
+ *     chance; then the moves left for 2 and 3 stars
  *   - teach levels: a starting board (seed) where the taught move exists, and that move
- * Run from the repository folder:  node sugarshift/tools/tune_levels.js   (about a minute)
+ * Run from the repository folder:  node sugarshift/tools/tune_levels.js   (a minute or two)
  */
 'use strict';
 var path = require('path'), fs = require('fs'), os = require('os');
 var W = require('worker_threads');
 var E = require('../engine.js');
 var DESIGN = require('./levels_design.js');
-var GAMES = 240;
-
-function optsFor(lv, moves, seed, goals) {
-  goals = goals || lv.goals;
-  var kinds = lv.sweets.split(' ').map(function (n) { return E.KINDS.indexOf(n); }).sort(function (a, b) { return a - b; });
-  return {
-    mode: 'level', moves: moves, seed: seed, kindSet: kinds, rows: lv.shape, dustRows: lv.dust, specials: lv.specials,
-    goals: goals.map(function (g) { return { t: g.t, n: g.t === 'score' ? 1e9 : g.n, k: g.k ? E.KINDS.indexOf(g.k) : undefined, s: g.s }; })
-  };
-}
+var GAMES = 400;
+var P = require('./player.js'), optsFor = P.optsFor;
+var PASS = { first: [0.95, 0.8, 0.6], normal: [0.7, 0.5, 0.3], challenge: [0.4, 0.2, 0.05] };
+function passFor(l) { return l === 0 ? PASS.first : l === 4 ? PASS.challenge : PASS.normal; }
 
 // Goal counts scaled by f: collect counts to a multiple of 5, make counts at least 1.
 function scaled(goals, f) {
@@ -52,26 +50,30 @@ function teachMove(st, what) {
   return null;
 }
 
-// A casual player: half the time any move that works, otherwise the bot's.
-function casualMove(st, rand) {
-  if (rand() < 0.5) { var ms = E.findMoves(st); return ms.length ? ms[Math.floor(rand() * ms.length)] : null; }
-  return E.botMove(st, rand);
-}
-function randomMove(st, rand) { var ms = E.findMoves(st); return ms.length ? ms[Math.floor(rand() * ms.length)] : null; }
 function playMany(lv, moves, seed, n, rand, goals) {
-  var out = [], bot = lv.bot === 'random' ? randomMove : casualMove;
+  var out = [];
   for (var g = 0; g < n; g++) {
     var st = E.newGame(optsFor(lv, moves, seed, goals));
-    while (!st.over) { var m = bot(st, rand); if (!m) break; st = E.move(st, m.a, m.b, true).state; }
+    st = P.playOut(st, rand);
     out.push({ won: !!st.won, left: st.movesLeft, score: st.score });
   }
   return out;
 }
+function winRate(res) { return res.filter(function (r) { return r.won; }).length / res.length; }
 function pct(sorted, p) { return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * sorted.length)))]; }
+// The threshold t (at least `min`) whose share of games with value >= t is closest to `rate`.
+function closest(values, rate, min) {
+  var best = min, err = Infinity, max = Math.max.apply(null, values);
+  for (var t = min; t <= Math.max(min, max); t++) {
+    var r = values.filter(function (v) { return v >= t; }).length / values.length, e = Math.abs(r - rate);
+    if (e < err) { err = e; best = t; }
+  }
+  return best;
+}
 
 function tune(lv, n) {
   var seq = 1; function rand() { seq = (seq * 1664525 + 1013904223) >>> 0; return seq / 4294967296; }
-  var out = { id: lv.id };
+  var out = { id: lv.id }, pass = passFor(n % 5);
   // Starting board
   var seed = 1000 + n * 97;
   if (lv.teach === 'combo' && !lv.specials) {
@@ -88,41 +90,40 @@ function tune(lv, n) {
   out.seed = seed;
   var score = lv.goals.some(function (g) { return g.t === 'score'; });
   var sized = !score && lv.moves && !lv.teach && lv.goals.every(function (g) { return g.t === 'collect' || g.t === 'make'; });
-  var res, goals = lv.goals;
+  var res, goals = lv.goals, cache = {}, lo, hi;
   if (score) {
     out.moves = lv.moves;
     res = playMany(lv, lv.moves, seed, GAMES, rand);
     var pts = res.map(function (r) { return r.score; }).sort(function (a, b) { return a - b; });
-    var target = Math.round(pct(pts, 1 - lv.win) / 100) * 100;
-    out.target = target;
-    out.stars = [target, Math.round(pct(pts, 0.6) / 100) * 100, Math.round(pct(pts, 0.9) / 100) * 100];
-    if (out.stars[1] <= target) out.stars[1] = target + 500;
-    if (out.stars[2] <= out.stars[1]) out.stars[2] = out.stars[1] + 1000;
-    out.botWin = res.filter(function (r) { return r.score >= target; }).length / res.length;
+    var at = function (p) { return Math.floor(pct(pts, 1 - p) / 100) * 100; };
+    out.stars = [at(pass[0]), at(pass[1]), at(pass[2])];
+    if (out.stars[1] <= out.stars[0]) out.stars[1] = out.stars[0] + 100;
+    if (out.stars[2] <= out.stars[1]) out.stars[2] = out.stars[1] + 100;
+    out.target = out.stars[0];
+    out.got = out.stars.map(function (t) { return res.filter(function (r) { return r.score >= t; }).length / res.length; });
   } else {
-    var lo, hi, cache = {};
     if (sized) {
-      // Biggest goal counts (scale 0.2 to 4, in steps of 0.05) where the bot wins often enough
+      // Biggest goal counts (scale 0.1 to 4, in steps of 0.05) where the bot wins often enough
       out.moves = lv.moves;
-      var rateF = function (i) { if (cache[i] === undefined) { var r = playMany(lv, lv.moves, seed, Math.round(GAMES / 2), rand, scaled(lv.goals, i * 0.05)); cache[i] = r.filter(function (x) { return x.won; }).length / r.length; } return cache[i]; };
-      lo = 4; hi = 80;
-      while (lo < hi) { var midF = (lo + hi + 1) >> 1; if (rateF(midF) >= lv.win) lo = midF; else hi = midF - 1; }
+      var rateF = function (i) { if (cache[i] === undefined) cache[i] = winRate(playMany(lv, lv.moves, seed, GAMES / 2, rand, scaled(lv.goals, i * 0.05))); return cache[i]; };
+      lo = 2; hi = 80;
+      while (lo < hi) { var midF = (lo + hi + 1) >> 1; if (rateF(midF) >= pass[0]) lo = midF; else hi = midF - 1; }
       goals = scaled(lv.goals, lo * 0.05);
     } else {
-      // Fewest moves where the bot wins often enough (binary search)
-      var rate = function (M) { if (cache[M] === undefined) { var r = playMany(lv, M, seed, Math.round(GAMES / 2), rand); cache[M] = r.filter(function (x) { return x.won; }).length / r.length; } return cache[M]; };
-      lo = 5; hi = 80;
-      while (lo < hi) { var mid = (lo + hi) >> 1; if (rate(mid) >= lv.win) hi = mid; else lo = mid + 1; }
+      // Fewest moves where the bot wins often enough
+      var rate = function (M) { if (cache[M] === undefined) cache[M] = winRate(playMany(lv, M, seed, GAMES / 2, rand)); return cache[M]; };
+      lo = 3; hi = 80;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (rate(mid) >= pass[0]) hi = mid; else lo = mid + 1; }
       out.moves = lo;
     }
     res = playMany(lv, out.moves, seed, GAMES, rand, goals);
-    out.botWin = res.filter(function (r) { return r.won; }).length / res.length;
-    var wins = res.filter(function (r) { return r.won; }).map(function (r) { return r.left; }).sort(function (a, b) { return a - b; });
-    var two = Math.max(1, pct(wins, 0.5)), three = Math.max(two + 1, pct(wins, 0.85));
+    // Moves left at the finish; a loss counts as -1
+    var left = res.map(function (r) { return r.won ? r.left : -1; });
+    var two = closest(left, pass[1], 1), three = closest(left, pass[2], two + 1);
     out.stars = [0, two, three];
+    out.got = [0, two, three].map(function (t) { return left.filter(function (v) { return v >= t; }).length / left.length; });
   }
   out.goals = goals;
-  out.botWin = Math.round(out.botWin * 100) / 100;
   return out;
 }
 
@@ -160,8 +161,8 @@ if (!W.isMainThread) {
         if (lv.dust) L.dust = lv.dust;
         if (lv.specials) L.specials = lv.specials;
         if (o.teachMove) { L.teach = lv.teach; L.teachMove = o.teachMove; }
-        L.botWin = o.botWin;
-        console.log(('     ' + (s * 5 + l + 1)).slice(-3) + ' ' + lv.id + ': ' + o.moves + ' moves, ' + goals.map(function (g) { return g.t + (g.k || g.s ? ' ' + (g.k || g.s) : '') + (g.n ? ' ' + g.n : ''); }).join(', ') + ', ' + (lv.bot || 'casual') + ' bot wins ' + Math.round(o.botWin * 100) + '% (aim ' + Math.round(lv.win * 100) + '%), stars ' + o.stars.join('/'));
+        L.firstTry = o.got.map(function (g) { return Math.round(g * 100) / 100; });
+        console.log(('     ' + (s * 5 + l + 1)).slice(-3) + ' ' + lv.id + ': ' + o.moves + ' moves, ' + goals.map(function (g) { return g.t + (g.k || g.s ? ' ' + (g.k || g.s) : '') + (g.n ? ' ' + g.n : ''); }).join(', ') + ', stars ' + o.stars.join('/') + ', first try ' + o.got.map(function (g) { return Math.round(g * 100) + '%'; }).join(' / ') + ' (aim ' + passFor(l).map(function (g) { return Math.round(g * 100) + '%'; }).join(' / ') + ')');
         return L;
       }) };
     });
@@ -171,7 +172,7 @@ if (!W.isMainThread) {
     }).join(',\n');
     var js = '/*\n * Sweet Tooth levels, written by tools/tune_levels.js from tools/levels_design.js (edit that, not this).\n' +
       ' * STAGES: 5 levels each; the 5th is the challenge. TRAIL lists the level ids on Sweet Tooth Trail,\n' +
-      ' * in order; every level is in Sweet Tooth Beta. botWin: how often the casual tuning bot won.\n */\n' +
+      ' * in order; every level is in Sweet Tooth Beta. firstTry: the player bot\'s chance of 1, 2 and 3 stars on a first try.\n */\n' +
       '(function (root) {\n  var STAGES = [\n' + body + '\n  ];\n' +
       '  var TRAIL = ' + JSON.stringify(TRAIL) + ';\n' +
       '  var Levels = { stages: STAGES, trail: TRAIL };\n' +

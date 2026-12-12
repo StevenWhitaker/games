@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.1';
+  var APP_VERSION = '0.1.2';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -24,10 +24,24 @@
   }
 
   var setup = load(KEY.setup) || {};
-  if ([10, 20, 30].indexOf(setup.moves) < 0) setup.moves = 20;
+  if ([20, 30, 40].indexOf(setup.moves) < 0) setup.moves = 20;
+  if ([4, 5, 6].indexOf(setup.kinds) < 0) setup.kinds = 5;
   setup.shaped = !!setup.shaped; setup.dust = !!setup.dust;
 
-  function setupKey(s) { return 'm' + s.moves + (s.shaped ? '-shaped' : '') + (s.dust ? '-dust' : ''); }
+  // A setup: moves, kinds of sweets (Easy 4 / Medium 5 / Hard 6) and gimmicks. Each keeps its own top 10.
+  function setupKey(s) { return 'm' + s.moves + '-k' + s.kinds + (s.shaped ? '-shaped' : '') + (s.dust ? '-dust' : ''); }
+  // Scores from before difficulties were all with 6 kinds of sweets: they become Hard. 10-move games are gone.
+  (function () {
+    var all = load(KEY.scores), changed = false;
+    if (!all) return;
+    Object.keys(all).forEach(function (k) {
+      if (k.indexOf('-k') >= 0) return;
+      var m = /^m(\d+)(.*)$/.exec(k);
+      if (m && m[1] !== '10') all['m' + m[1] + '-k6' + m[2]] = all[k];
+      delete all[k]; changed = true;
+    });
+    if (changed) store(KEY.scores, all);
+  })();
   function allScores() { return load(KEY.scores) || {}; }
   function scoresFor(s) { return allScores()[setupKey(s)] || []; }
 
@@ -83,12 +97,6 @@
   function starsOf(r) { return r.stars !== undefined ? r.stars : r.left === 0 ? 3 : undefined; }
   function describe(r) { return r.left === 0 ? 'Cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns'; }
 
-  // The same board for everyone on a given day (per kind count).
-  function hashSeed(text) {
-    var h = 2166136261;
-    for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  }
   function monthSlot(d) { return (d.getFullYear() * 12 + d.getMonth()) % window.Boards.list.length; }
   var DIFF = { 4: ['Easy', '#5cb85c'], 5: ['Medium', '#f2a71b'], 6: ['Hard', '#e2574c'] };
 
@@ -184,6 +192,7 @@
 
   function renderRush() {
     document.querySelectorAll('#seg-moves button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-value') === setup.moves); });
+    document.querySelectorAll('#seg-rush-kinds button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-value') === setup.kinds); });
     $('tog-shaped').classList.toggle('on', setup.shaped);
     $('tog-dust').classList.toggle('on', setup.dust);
     var list = scoresFor(setup), t = $('rush-scores');
@@ -195,7 +204,7 @@
     var save = load(KEY.save);
     $('rush-resume').classList.toggle('hidden', !save);
     if (save) {
-      var s = save.state, bits = [s.moves + ' moves'];
+      var s = save.state, bits = [DIFF[s.kindSet.length] ? DIFF[s.kindSet.length][0] : '', s.moves + ' moves'].filter(Boolean);
       if (s.shaped) bits.push('Shaped'); if (s.dustOn) bits.push('Dust');
       $('rush-resume-info').textContent = bits.join(' · ') + ' — ' + s.movesLeft + ' left, ' + fmt(s.score) + ' pts';
     }
@@ -204,6 +213,9 @@
 
   document.querySelectorAll('#seg-moves button').forEach(function (b) {
     b.addEventListener('click', function () { setup.moves = +b.getAttribute('data-value'); store(KEY.setup, setup); renderRush(); });
+  });
+  document.querySelectorAll('#seg-rush-kinds button').forEach(function (b) {
+    b.addEventListener('click', function () { setup.kinds = +b.getAttribute('data-value'); store(KEY.setup, setup); renderRush(); });
   });
   $('tog-shaped').addEventListener('click', function () { setup.shaped = !setup.shaped; store(KEY.setup, setup); renderRush(); });
   $('tog-dust').addEventListener('click', function () { setup.dust = !setup.dust; store(KEY.setup, setup); renderRush(); });
@@ -219,7 +231,8 @@
   });
 
   function newRush() {
-    startGame(E.newGame({ mode: 'rush', moves: setup.moves, shaped: setup.shaped, dust: setup.dust, kinds: 6 }), { mode: 'rush' });
+    // A random set of that many sweets each game
+    startGame(E.newGame({ mode: 'rush', moves: setup.moves, shaped: setup.shaped, dust: setup.dust, kinds: setup.kinds }), { mode: 'rush' });
   }
 
   // ---------- Clear-out screen ----------
@@ -239,30 +252,36 @@
     var day = dayBests(date);
     [['daily', 'daily-best'], ['random', 'random-best']].forEach(function (d) {
       var r = day[d[0] + clearKinds];
-      var s = r && starsOf(r);
-      $(d[1]).innerHTML = r ? 'Today\'s best: ' + (r.left === 0 ? 'cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns') +
-        (s !== undefined ? ' <span class="stars">' + starText(s) + '</span>' : '') : d[0] === 'daily' ? 'Today\'s board for everyone' : 'A new board every time';
+      var s = r && starsOf(r), tile = $('clear-' + d[0]), chk = tile.querySelector('.chk');
+      // 3 stars or an all clear today: beaten, with a check like the monthly boards
+      if (s === 3 && !chk) { chk = document.createElement('span'); chk.className = 'chk'; chk.textContent = '✓'; tile.appendChild(chk); }
+      if (s !== 3 && chk) chk.remove();
+      // Before playing: what the board is. After: a shorter reminder, then today's best (turns are in the end dialog)
+      $(d[1]).innerHTML = !r ? (d[0] === 'daily' ? 'Today\'s board, guaranteed to be clearable' : 'A new board every time, not always clearable') :
+        (d[0] === 'daily' ? 'Always clearable' : 'Maybe clearable') + '<br>Best: ' +
+        (r.left === 0 ? '<span class="clear-badge">✦ All clear</span>' : r.left + ' left' + (s !== undefined ? ' <span class="stars">' + starText(s) + '</span>' : ''));
     });
     // This month's boards
     var bests = monthBests(month), seeds = window.Boards.list[monthSlot(now)], per = window.Boards.per;
     var next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     $('month-name').textContent = MONTH_NAMES[now.getMonth()] + ' boards';
     $('month-note').innerHTML = 'Every board can be cleared to 0. New set ' + MONTHS[next.getMonth()] + '&nbsp;1.';
-    var html = '', total = 0;
+    var html = '', total = 0, totalClears = 0;
     window.Boards.kinds.forEach(function (k, g) {
-      var cells = '', got = 0;
+      var cells = '', got = 0, clears = 0;
       for (var i = g * per; i < (g + 1) * per && i < seeds.length; i++) {
         var b = bests[i], cleared = b && b.left === 0, s = b && starsOf(b);
-        got += s || 0;
-        cells += '<button type="button" class="fb' + (cleared ? ' done' : '') + '" data-index="' + i + '">' + (i + 1) +
-          (!b ? '<small></small>' : s !== undefined ? '<span class="stars">' + starText(s) + '</span>' : '<small>' + b.left + ' left</small>') + '</button>';
+        got += s || 0; if (cleared) clears++;
+        cells += '<button type="button" class="fb' + (cleared ? ' clear' : s === 3 ? ' three' : '') + '" data-index="' + i + '">' + (i + 1) +
+          (!b ? '<small></small>' : s !== undefined ? '<span class="stars">' + starText(s) + '</span>' : '<small>' + b.left + ' left</small>') +
+          (s === 3 ? '<span class="chk">✓</span>' : '') + '</button>'; // 3 stars or an all clear: beaten, like a level
       }
-      total += got;
-      html += '<div class="diff"><b style="background:' + DIFF[k][1] + '">' + DIFF[k][0].toUpperCase() + '</b>' + k + ' kinds of sweets<span class="n">' + got + ' / ' + per * 3 + ' ★</span></div>' +
+      total += got; totalClears += clears;
+      html += '<div class="diff"><b style="background:' + DIFF[k][1] + '">' + DIFF[k][0].toUpperCase() + '</b>' + k + ' kinds of sweets<span class="n">' + got + ' / ' + per * 3 + ' ★' + (clears ? ' · ' + clears + ' ✦' : '') + '</span></div>' +
         '<div class="boards">' + cells + '</div>';
     });
     $('month-boards').innerHTML = html;
-    $('month-count').textContent = total + ' / ' + seeds.length * 3 + ' ★';
+    $('month-count').textContent = total + ' / ' + seeds.length * 3 + ' ★' + (totalClears ? ' · ' + totalClears + ' ✦' : '');
     // Resume
     var save = load(KEY.clearSave);
     $('clear-resume').classList.toggle('hidden', !save);
@@ -289,7 +308,13 @@
     if (load(KEY.clearSave)) confirmBox('Start a new board?', 'The board in progress will be lost.', 'New Board', go);
     else go();
   }
-  function dailyCtx() { var d = today(); return { type: 'daily', kinds: clearKinds, date: d, seed: hashSeed('daily ' + d + ' ' + clearKinds) }; }
+  // Today's Daily: from dailies.js (each proven clearable), the same for everyone on a given day.
+  function dailySeed(date, kinds) {
+    var D = window.Dailies, p = date.split('-'), s = D.start.split('-');
+    var n = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(+s[0], +s[1] - 1, +s[2])) / 86400000);
+    return D.list[((n % D.list.length) + D.list.length) % D.list.length][D.kinds.indexOf(kinds)];
+  }
+  function dailyCtx() { var d = today(); return { type: 'daily', kinds: clearKinds, date: d, seed: dailySeed(d, clearKinds) }; }
   function randomCtx() { return { type: 'random', kinds: clearKinds, date: today(), seed: Math.floor(Math.random() * 4294967296) }; }
   function monthCtx(i) {
     var now = new Date(), B = window.Boards;
@@ -363,7 +388,7 @@
     }
     return null;
   }
-  var MAKE_NAMES = { stick: ['Twist Stick', 'Twist Sticks'], bomb: ['Flame', 'Flames'], crystal: ['Sugar Crystal', 'Sugar Crystals'] };
+  var MAKE_NAMES = { stick: ['Zip Drop', 'Zip Drops'], bomb: ['Flame Drop', 'Flame Drops'], crystal: ['Sugar Crystal', 'Sugar Crystals'] };
   function goalText(g) {
     if (g.t === 'score') return 'Score ' + fmt(g.n) + ' points';
     if (g.t === 'collect') return 'Collect ' + g.n;
@@ -424,16 +449,16 @@
   var HINTS = {
     swap: { title: 'How to play', pics: ['cookie', 'cookie', 'cookie'],
       text: 'Swap two sweets side by side to line up 3 or more of a kind. Meet the level\'s goals before the moves run out!' },
-    stick: { title: 'Twist Sticks', pics: ['row:donut', 'col:mint'],
-      text: 'Match 4 in a row to make a Twist Stick. Match it to set it off: it clears its whole row (gold) or column (teal).' },
-    bomb: { title: 'Flames & Crystals', pics: ['bomb:cookie', 'crystal'],
-      text: 'Match in an L or T shape for a Flame, which clears the sweets around it. Match 5 in a row for a Sugar Crystal: swap it with a sweet to clear every one of that sweet.' },
+    stick: { title: 'Zip Drops', pics: ['row:donut', 'col:mint'],
+      text: 'Match 4 in a row to make a Zip Drop. Match it to set it off: it zips across its whole row (lime) or column (teal).' },
+    bomb: { title: 'Flame Drops & Crystals', pics: ['bomb:cookie', 'crystal'],
+      text: 'Match in an L or T shape for a Flame Drop, which clears the sweets around it. Match 5 in a row for a Sugar Crystal: swap it with a sweet to clear every one of that sweet.' },
     shape: { title: 'Shaped Boards', pics: ['@shape'],
       text: 'Some boards have holes. Sweets fall straight past a hole, and no match can cross one.' },
     dust: { title: 'Sugar Dust', pics: ['@dust'],
       text: 'Sugar dust sits under the sweets. A match on top of it (or a blast) clears a layer. Thick patches take two.' },
     combo: { title: 'Combos', pics: ['row:cupcake', '@plus', 'bomb:cotton'],
-      text: 'Swap two specials together for a combo! A Twist Stick and a Flame fire three rows and three columns at once.' }
+      text: 'Swap two specials together for a combo! A Zip Drop and a Flame Drop fire three rows and three columns at once.' }
   };
   function showHint(name) {
     var h = HINTS[name], pics = $('hint-pics');
@@ -451,6 +476,46 @@
       var seen = load(KEY.hints) || {}; seen[name] = true; store(KEY.hints, seen);
     };
   }
+
+  // ---------- Specials guide: the ? button while playing ----------
+
+  var GUIDE = [
+    ['Making them'],
+    [['cookie', 'cookie', 'cookie', 'cookie'], '<strong>4 in a row</strong> makes a <strong>Zip Drop</strong>, pointing the way the match ran.'],
+    [['row:cookie', 'col:cookie'], 'Match a Zip Drop to set it off: a lime one clears its whole <strong>row</strong>, a teal one its whole <strong>column</strong>.'],
+    [['bomb:cookie'], 'An <strong>L or T</strong> shape makes a <strong>Flame Drop</strong>. Set off, it clears the 3 × 3 around it.'],
+    [['crystal'], '<strong>5 in a row</strong> makes a <strong>Sugar Crystal</strong>. Swap it with a sweet to clear every one of that sweet.'],
+    [['@blast'], 'A special caught in a blast goes off too. A crystal set off that way clears the sweet there\'s the most of.'],
+    ['Combos: swap two specials'],
+    [['row:cookie', '+', 'col:donut'], 'Zip + Zip: a whole row <strong>and</strong> a whole column.'],
+    [['row:cookie', '+', 'bomb:donut'], 'Zip + Flame: <strong>3 rows and 3 columns</strong> at once.'],
+    [['bomb:cookie', '+', 'bomb:donut'], 'Flame + Flame: clears the <strong>5 × 5</strong> around it, sugar dust and all.'],
+    [['crystal', '+', 'row:donut'], 'Crystal + Zip or Flame: every sweet of that kind <strong>turns into that special</strong>, and they all go off.'],
+    [['crystal', '+', 'crystal'], 'Crystal + Crystal: clears the <strong>whole board</strong>.']
+  ];
+  function buildGuide() {
+    var list = $('guide-list');
+    if (list.firstChild) return;
+    GUIDE.forEach(function (g) {
+      if (g.length === 1) { var h = document.createElement('h4'); h.textContent = g[0]; list.appendChild(h); return; }
+      var row = document.createElement('div'), pics = document.createElement('div'), text = document.createElement('div');
+      row.className = 'guide-row'; pics.className = 'guide-pics';
+      var n = g[0].filter(function (p) { return p !== '+'; }).length, size = n >= 4 ? 17 : n === 3 ? 24 : 28;
+      g[0].forEach(function (p) {
+        if (p === '+') { var b = document.createElement('b'); b.textContent = '+'; pics.appendChild(b); }
+        else if (p === '@blast') { ['bomb:mint', 'col:cupcake'].forEach(function (q) { pics.appendChild(A.icon(q, 28)); }); }
+        else pics.appendChild(A.icon(p, size));
+      });
+      text.innerHTML = g[1];
+      row.appendChild(pics); row.appendChild(text); list.appendChild(row);
+    });
+  }
+  $('help').addEventListener('click', function () {
+    if (!game) return;
+    buildGuide(); clearTimeout(idle.timer);
+    $('guide').classList.remove('hidden');
+  });
+  $('guide-ok').addEventListener('click', function () { $('guide').classList.add('hidden'); idle(); });
 
   // ---------- Sweet Tooth Beta: every level, all open ----------
 
@@ -556,7 +621,7 @@
   var busy = false;       // animating: input waits
   var shownScore = 0;
 
-  function setupOf(st) { return { moves: st.moves, shaped: st.shaped, dust: st.dustOn }; }
+  function setupOf(st) { return { moves: st.moves, kinds: st.kindSet.length, shaped: st.shaped, dust: st.dustOn }; }
 
   function saveKeyOf(mode) { return { rush: KEY.save, clear: KEY.clearSave, trail: KEY.trailSave, beta: KEY.betaSave }[mode]; }
   function saveKey() { return saveKeyOf(meta.mode); }
@@ -571,7 +636,7 @@
     shownScore = st.score; shownLeft = E.piecesLeft(st);
     saveGame();
     var clear = meta.mode === 'clear', level = isLevel();
-    $('game-title').textContent = clear ? titleFor(meta.ctx) : level ? (meta.mode === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(meta.ctx) : 'Score Rush';
+    $('game-title').textContent = clear ? titleFor(meta.ctx) : level ? (meta.mode === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(meta.ctx) : 'Score Rush' + (DIFF[gameSetup.kinds] ? ' · ' + DIFF[gameSetup.kinds][0] : '');
     $('hud-best-box').classList.toggle('hidden', level);
     $('hud-goal-box').classList.toggle('hidden', !level);
     if (level) buildGoals();
@@ -935,6 +1000,7 @@
 
   function finish() {
     store(saveKey(), null);
+    $('end').classList.remove('all-clear');
     if (meta.mode === 'clear') return finishClear();
     if (isLevel()) return finishLevel();
     $('end-stars').classList.add('hidden');
@@ -971,11 +1037,13 @@
     var res = { left: left, turns: game.movesUsed, stars: E.clearStarsFor(left, t) }, r = recordClear(meta.ctx, res);
     $('end-stars').innerHTML = starText(res.stars);
     $('end-stars').classList.remove('hidden');
+    // A full clear is the real prize: rainbow stars and a shining dialog
+    $('end').classList.toggle('all-clear', left === 0);
     $('end-title').textContent = res.left === 0 ? 'All clear!' : 'No moves left';
     $('end-score').textContent = res.left === 0 ? res.turns + ' turns' : res.left + ' left';
     $('end-note').textContent = (res.left === 0 ? 'Every sweet cleared. ' : 'in ' + res.turns + ' turns. ') +
       (!r.old ? '' : r.isBest ? 'A new best!' : 'Your best: ' + describe(r.old) + '.') +
-      (res.stars < 3 ? ' Next star: ' + t[res.stars] + ' or fewer left.' : '');
+      (res.stars < 3 ? ' Next star: ' + t[res.stars] + ' or fewer left.' : left ? ' Clear every sweet for an All clear!' : '');
     $('end-again').textContent = meta.ctx.type === 'random' ? 'New Board' : 'Try Again';
     $('end-again').className = 'mode m-teal center-label';
     setTimeout(function () { $('end').classList.remove('hidden'); }, res.left === 0 ? 900 : 500);
@@ -994,7 +1062,7 @@
     startGame(clearGame(ctx), { mode: 'clear', ctx: ctx });
   });
   $('end-done').addEventListener('click', function () { $('end').classList.add('hidden'); game = null; show(meta.mode); });
-  function newRushSame() { setup = { moves: gameSetup.moves, shaped: gameSetup.shaped, dust: gameSetup.dust }; store(KEY.setup, setup); newRush(); }
+  function newRushSame() { setup = { moves: gameSetup.moves, kinds: gameSetup.kinds, shaped: gameSetup.shaped, dust: gameSetup.dust }; store(KEY.setup, setup); newRush(); }
 
   // A hint after a while with no move
   function idle() {
@@ -1043,6 +1111,10 @@
     draw(); idle();
   }
   boardC.addEventListener('pointerup', release);
+  // A tap anywhere off the board drops the selected sweet.
+  $('game').addEventListener('pointerdown', function (ev) {
+    if (selected >= 0 && !boardC.contains(ev.target)) { selected = -1; draw(); }
+  });
   boardC.addEventListener('pointercancel', function () { press = null; });
 
   // ---------- Pause and quit ----------
@@ -1051,9 +1123,9 @@
   $('paused-resume').addEventListener('click', function () { $('paused').classList.add('hidden'); idle(); });
   $('paused-quit').addEventListener('click', function () {
     $('paused').classList.add('hidden');
-    confirmBox('Quit this game?', isLevel() ? 'Your moves on this level will be lost.' : meta.mode === 'clear' ? 'It won\'t count toward your bests.' : 'It won\'t count toward your high scores.', 'Quit', function () {
-      store(saveKey(), null); game = null; show(meta.mode);
-    });
+    function quit() { store(saveKey(), null); game = null; show(meta.mode); }
+    if (!game.movesUsed) { quit(); return; } // nothing to lose yet
+    confirmBox('Quit this game?', isLevel() ? 'Your moves on this level will be lost.' : meta.mode === 'clear' ? 'It won\'t count toward your bests.' : 'It won\'t count toward your high scores.', 'Quit', quit);
   });
 
   // Block pinch-zoom on iOS.

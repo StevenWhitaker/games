@@ -41,11 +41,17 @@
         <div class="resume-row"><span id="rush-resume-info"></span><button class="pill m-gold" id="rush-resume-btn" type="button">Resume</button></div>
       </div>
       <div class="card">
+        <div class="label">Difficulty</div>
+        <div class="seg dseg" id="seg-rush-kinds">
+          <button type="button" data-value="4">Easy<small>4 kinds of sweets</small></button>
+          <button type="button" data-value="5">Medium<small>5 kinds of sweets</small></button>
+          <button type="button" data-value="6">Hard<small>6 kinds of sweets</small></button>
+        </div>
         <div class="label">Moves</div>
         <div class="seg" id="seg-moves">
-          <button type="button" data-value="10">10</button>
           <button type="button" data-value="20">20</button>
           <button type="button" data-value="30">30</button>
+          <button type="button" data-value="40">40</button>
         </div>
         <div class="label">Gimmicks</div>
         <button class="tog" id="tog-shaped" type="button"><canvas class="tog-icon" id="icon-shaped"></canvas>Shaped Boards<span class="sw"></span></button>
@@ -119,7 +125,6 @@
   <section id="game" class="screen hidden">
     <canvas id="scene" class="scene"></canvas>
     <div class="game-top">
-      <button class="back" id="pause" type="button">Pause</button>
       <div class="sign-wrap"><span class="sign" id="game-title">Score Rush</span></div>
     </div>
     <div class="hud">
@@ -129,6 +134,10 @@
       <div class="box"><div class="big small-num" id="hud-score">0</div><div class="lbl" id="hud-score-lbl">Score</div></div>
     </div>
     <div class="board-wrap" id="board-wrap"><canvas id="board"></canvas></div>
+    <div class="game-bottom">
+      <button class="back" id="pause" type="button">Pause</button>
+      <button class="back help-btn" id="help" type="button" aria-label="Specials">?</button>
+    </div>
   </section>
 
   <!-- Paused -->
@@ -183,6 +192,15 @@
     </div>
   </div>
 
+  <!-- Specials guide (the ? button while playing) -->
+  <div id="guide" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-box guide-box">
+      <h3 id="guide-title">Specials</h3>
+      <div class="guide-list" id="guide-list"></div>
+      <div class="modal-col"><button id="guide-ok" class="mode m-gold center-label" type="button">Back to Game</button></div>
+    </div>
+  </div>
+
   <!-- Are you sure? -->
   <div id="confirm" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
     <div class="modal-box">
@@ -199,6 +217,7 @@
 
   <script src="engine.js"></script>
   <script src="boards.js"></script>
+  <script src="dailies.js"></script>
   <script src="levels.js"></script>
   <script src="art.js"></script>
   <script src="app.js"></script>

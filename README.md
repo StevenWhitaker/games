@@ -472,34 +472,42 @@ Note: This game was created by AI, with a lot of human prompting and design disc
 - 1 player match-3: swap two side-by-side sweets to line up 3 or more of a kind. Swipe a sweet toward its
   neighbor, or tap one and then the neighbor. A swap that makes no match slides back and costs nothing
 - Seven sweets, drawn in matte 3D: star cookie, donut, peppermint, gumdrop, cupcake, cotton candy and gummy
-  bear. Each Score Rush game uses a random 6 of the 7
+  bear. Each Score Rush game uses a random set of them: 4, 5 or 6 by difficulty
 - Specials are see-through hard candies with their sweet inside, so they still match as that sweet:
-  - 4 in a row: a stick that fires along the way the match ran (gold for a row, teal for a column)
-  - an L or T: a flame bomb (clears the 3 x 3 around it)
+  - 4 in a row: a Zip Drop that fires along the way the match ran (lime for a row, teal for a column)
+  - an L or T: a Flame Drop (clears the 3 x 3 around it)
   - 5 in a row: a sugar crystal (no sweet of its own)
   - A special appears where the moved sweet ends up, else at the match's left-middle or lower-middle spot.
     Specials caught in a blast go off too; a crystal set off by a blast clears the sweet there's most of
-- Swapping two specials makes a combo, centered where the moved one lands: line + line fires a row and a
-  column; line + bomb fires 3 rows and 3 columns; bomb + bomb clears the 5 x 5 around it outright (sugar dust
-  too). The crystal swapped with: a sweet clears every one of that sweet; a stick or bomb turns every one of
+- Swapping two specials makes a combo, centered where the moved one lands: Zip + Zip fires a row and a
+  column; Zip + Flame fires 3 rows and 3 columns; Flame + Flame clears the 5 x 5 around it outright (sugar dust
+  too). The crystal swapped with: a sweet clears every one of that sweet; a Zip Drop or Flame Drop turns every one of
   that sweet into that special and sets them all off; another crystal clears the whole board
 - Scoring: 60 / 120 / 200 for a match of 3 / 4 / 5 or more, 20 for each sweet a special clears, 50 for each
   layer of sugar dust (Score Rush with dust). Each wave of a chain reaction scores more: wave n scores n times
 - New sweets fall in from the top. If no move is left, the board shuffles
-- **Score Rush**: the most points in 10, 20 or 30 moves. Optional gimmicks: **Shaped Boards** (one of six board
+- **Score Rush**: the most points in 20, 30 or 40 moves, at Easy, Medium or Hard (4, 5 or 6 kinds of sweets;
+  fewer kinds means more chain reactions and bigger scores). Optional gimmicks: **Shaped Boards** (one of six board
   shapes with holes; sweets fall straight through holes and no match crosses one) and **Sugar Dust** (patches
   of powdered sugar, 1 or 2 layers, under the sweets; each hit on a spot clears a layer for bonus points). Each
-  setup (moves x gimmicks) keeps its own top-10 high scores
-- After 8 seconds without a move, a possible move gently pulses
+  setup (difficulty x moves x gimmicks) keeps its own top-10 high scores. Scores from before difficulties
+  (always 6 kinds) count as Hard
+- After 8 seconds without a move, a possible move gently pulses. Tapping off the board drops a selected sweet
+- The **?** button while playing shows the specials: how to make each, what it does, and every combo
 - **Clear-out**: an 8 x 8 board with no refills and no move limit: cleared spots stay empty (sweets above
   still fall), and the game ends when no move is left. The fewer sweets left the better; a tie goes to fewer
-  turns. No points are shown. 1 to 3 stars, measured against random play (80 games of random moves,
-  worked out when the board opens): 1 star for leaving no more than a typical random game, 2 for its best
-  10%, 3 for clearing the board. The top bar shows how few sweets to leave for the next star. Three kinds of boards:
-  - **Daily**: the same board for everyone each day. **Random**: a new board each time. Both come in Easy,
+  turns. No points are shown. 1 to 3 stars, measured against random play, which is about how a casual first
+  try goes (100 games of random moves, worked out when the board opens): the targets are set so a first try
+  earns 1 / 2 / 3 stars about 85% / 60% / 30% of the time on Easy, 75% / 50% / 20% on Medium and 65% / 40% / 10%
+  on Hard. The top bar shows how few sweets to leave for the next star. Clearing every sweet is an **All clear**:
+  3 stars plus its own highlight (a rainbow dialog, and a shimmering rainbow tile with a ✦ on the monthly
+  boards). Three kinds of boards:
+  - **Daily**: the same board for everyone each day, proven clearable to 0 by a solver (a two-year cycle
+    of 730 days in `dailies.js`). **Random**: a new board each time (not always clearable). Both come in Easy,
     Medium and Hard (4, 5 or 6 kinds of sweets), and keep today's best for each
   - **Monthly boards**: 30 boards a month (10 Easy, 10 Medium, 10 Hard, each group easiest first), every one
-    proven clearable to 0 by a solver. Each board keeps your best and its stars until the month ends. The boards run on a two-year cycle (24 sets), so a month's set returns two years later, fresh
+    proven clearable to 0 by a solver. Each board keeps your best and its stars until the month ends; the
+    header counts stars and all clears (✦). The boards run on a two-year cycle (24 sets), so a month's set returns two years later, fresh
 - **Levels**: each level has goals to meet within a number of moves: reach a score, collect some of a sweet,
   clear all the sugar dust, or make some specials. A level ends as soon as its goals are met (a score level
   plays all its moves); each move left becomes 300 bonus points. 1 to 3 stars: by points for score levels,
@@ -510,13 +518,15 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. Levels move here from Beta once tested; the Trail keeps its own stars, so they're beaten again.
     It's empty for now. To preview the map with every level, open the game with `?trail=all`
-  - 30 levels so far in six stages: First Bites, Twist Sticks, Flames & Crystals, Shaped Boards, Sugar
-    Dust, Mix 1. World 1 uses 4 kinds of sweets, except its last level (5). Moves (or goal counts) and star
-    targets are set by a casual bot (a random move half the time) that plays each level a few hundred times;
-    the first stage uses a bot that only makes random moves, so it's easy for someone brand new
+  - 30 levels so far in six stages: First Bites, Zip Drops, Flame Drops & Crystals, Shaped Boards, Sugar
+    Dust, Mix 1. World 1 uses 4 kinds of sweets, except its last level (5). Moves, goal counts and star
+    targets are set by a bot that plays like a casual person on a first try (it judges moves only by what's on
+    the board, and picks the best-looking one 15% of the time). It plays each level a few hundred times, and
+    the targets are set so a first try earns 1 / 2 / 3 stars about 95% / 80% / 60% of the time on a stage's
+    first level, 70% / 50% / 30% on the others, and 40% / 20% / 5% on a challenge
 - A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail and Beta.
   Resume is offered on that mode's screen (or the level's intro); starting another game asks first. A quit
-  game doesn't count
+  game doesn't count; quitting asks first only once a move has been made
 
 | File | Purpose |
 | --- | --- |
@@ -524,18 +534,21 @@ Note: This game was created by AI, with a lot of human prompting and design disc
 | `engine.js` | Rules: matching, specials, combos, chain reactions, falling, refills, shuffles, scoring, shapes, dust, and a simple bot |
 | `art.js` | Drawing: the sweets and special candies, sugar dust, and the bakery scenery |
 | `boards.js` | Clear-out's monthly boards (made by `tools/make_boards.js`) |
+| `dailies.js` | Clear-out's Daily boards: 730 days x 3 difficulties, each proven clearable (made by `tools/make_boards.js daily`) |
 | `levels.js` | The levels and which are on the Trail (made by `tools/tune_levels.js`; edit `tools/levels_design.js`) |
 | `sw.js` | Service worker: caches the game so it works offline |
 | `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
 | `tools/make_icons.js` | Regenerates the icons (a sugar crystal with a cupcake and a star cookie) with the game's own drawing, using Playwright (`node sugarshift/tools/make_icons.js`) |
 | `tools/test_engine.js` | Rules tests, plus 90 bot games (`node sugarshift/tools/test_engine.js`) |
 | `tools/solver.js` | Clear-out solver: searches for a way to clear a board to 0 |
-| `tools/make_boards.js` | Picks the 720 monthly boards with the solver, a few minutes on many cores (`node sugarshift/tools/make_boards.js`) |
-| `tools/boards-solutions.json` | A clearing path for each monthly board (not part of the app) |
-| `tools/levels_design.js` | The levels as designed: sweets, goals, board shapes, dust, target bot win rate |
-| `tools/tune_levels.js` | Plays each level with a bot to set its moves and stars, and writes `levels.js` (`node sugarshift/tools/tune_levels.js`, about a minute) |
+| `tools/make_boards.js` | Picks the 720 monthly boards with the solver, about 12 minutes on many cores (`node sugarshift/tools/make_boards.js`); with `daily`, the 2,190 Daily boards (about 30 minutes) |
+| `tools/boards-solutions.json`, `tools/dailies-solutions.json` | A clearing path for each monthly and Daily board (not part of the app) |
+| `tools/levels_design.js` | The levels as designed: sweets, goals, board shapes, dust, moves |
+| `tools/player.js` | The player bot: plays like a casual person on a first try (used by the two tools below) |
+| `tools/tune_levels.js` | Plays each level with the player bot to set its moves, goals and stars, and writes `levels.js` (`node sugarshift/tools/tune_levels.js`, under a minute) |
+| `tools/crucial.js` | How forgiving each level is: finds positions with a must-make move (`node sugarshift/tools/crucial.js`, a few minutes) |
 | `tools/test_levels.js` | Level checks, including that the bot can win each one (`node sugarshift/tools/test_levels.js`) |
-| `tools/test_boards.js` | Replays each monthly board's path to prove it still clears (`node sugarshift/tools/test_boards.js`) |
+| `tools/test_boards.js` | Replays each monthly and Daily board's path to prove it still clears (`node sugarshift/tools/test_boards.js`) |
 | `tools/prototype/` | The design-review sheets (sweets, specials, dust, screen mockups) |
 
 ## Tic-Tac-Toe

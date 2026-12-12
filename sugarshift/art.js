@@ -244,9 +244,9 @@
   }
   // How big the sweet inside a stick is. Cotton candy is tall, so it's smaller to stay inside the glass.
   var STICK_INNER = { cotton: 0.45 };
-  var LOOK = { row: { base: '#e8b030', glow: '#f2c040' }, col: { base: '#22b3a6', glow: '#2cc9b8' }, bomb: { base: '#f07a1a', glow: '#ff8a2a' }, crystal: { glow: '#c58cff' } };
+  var LOOK = { row: { base: '#7fbf2a', glow: '#96d83a' }, col: { base: '#22b3a6', glow: '#2cc9b8' }, bomb: { base: '#f07a1a', glow: '#ff8a2a' }, crystal: { glow: '#c58cff' } };
 
-  // A see-through hard candy with a small copy of its sweet inside: gold row stick, teal
+  // A see-through hard candy with a small copy of its sweet inside: lime row stick, teal
   // column stick (the same, turned), or the flame bomb.
   function special(ctx, r, type, kind) {
     if (type === 'bomb') {

@@ -265,8 +265,8 @@ console.log('     bot, Clear-out: sweets left ' + cLeft.sort(function (a, b) { r
   var b = E.newGame({ mode: 'clear', moves: 0, kinds: 5, seed: 99, refill: false });
   var t = E.clearStars(b), t2 = E.clearStars(E.newGame({ mode: 'clear', moves: 0, kinds: 5, seed: 99, refill: false }));
   check('Clear-out stars are the same each time', t2, t);
-  check('Clear-out stars in order', t[0] > t[1] && t[1] > t[2] && t[2] === 0, true);
-  check('Clear-out stars graded', [t[0] + 1, t[0], t[1], 0].map(function (n) { return E.clearStarsFor(n, t); }), [0, 1, 2, 3]);
+  check('Clear-out stars in order', t[0] > t[1] && t[1] > t[2] && t[2] >= 0, true);
+  check('Clear-out stars graded', [t[0] + 1, t[0], t[1], t[2]].map(function (n) { return E.clearStarsFor(n, t); }), [0, 1, 2, 3]);
 })();
 
 console.log(failures ? failures + ' FAILED' : 'all passed');

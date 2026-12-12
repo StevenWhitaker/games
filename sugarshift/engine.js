@@ -512,11 +512,14 @@
     return v;
   }
 
-  // Clear-out stars for a board, measured against random play: plays `games` games of random
-  // moves (the same games every time, from the board's seed) and returns the most sweets left
-  // for [1 star, 2 stars, 3 stars]: a typical random game, its best 10%, and all clear.
+  // Clear-out stars for a board, measured against random play (which is about how a casual first
+  // try goes: making the biggest move each turn does no better). Plays `games` games of random moves
+  // (the same games every time, from the board's seed) and returns the most sweets left for
+  // [1 star, 2 stars, 3 stars], set so a first try earns them about CLEAR_PASS of the time
+  // (higher for Easy). Clearing the board always earns 3 stars, and its own highlight.
+  var CLEAR_PASS = { 4: [0.85, 0.6, 0.3], 5: [0.75, 0.5, 0.2], 6: [0.65, 0.4, 0.1] };
   function clearStars(st, games) {
-    games = games || 80;
+    games = games || 100;
     var seq = st.seed >>> 0, left = [];
     function rnd() { seq = (Math.imul(seq, 1664525) + 1013904223) >>> 0; return seq / 4294967296; }
     for (var g = 0; g < games; g++) {
@@ -529,9 +532,11 @@
       left.push(piecesLeft(p));
     }
     left.sort(function (a, b) { return a - b; });
-    var one = Math.max(2, left[Math.floor((games - 1) / 2)]);
-    var two = Math.max(1, Math.min(one - 1, left[Math.floor((games - 1) / 10)]));
-    return [one, two, 0];
+    var pass = CLEAR_PASS[st.kindSet.length] || CLEAR_PASS[5];
+    // The most left that a share `r` of games reach (left <= it)
+    function at(r) { return left[Math.max(0, Math.ceil(r * games) - 1)]; }
+    var one = Math.max(2, at(pass[0])), two = Math.max(1, Math.min(one - 1, at(pass[1]))), three = Math.max(0, Math.min(two - 1, at(pass[2])));
+    return [one, two, three];
   }
   function clearStarsFor(left, t) { return left <= t[2] ? 3 : left <= t[1] ? 2 : left <= t[0] ? 1 : 0; }
 
@@ -554,7 +559,7 @@
     goalDone: goalDone, goalsMet: goalsMet, starsFor: starsFor, hasScoreGoal: hasScoreGoal,
     newGame: newGame, move: move, moveWorks: moveWorks, findMoves: findMoves, hasMove: hasMove,
     findGroups: findGroups, settle: settle, piecesLeft: piecesLeft, shuffle: shuffle, clone: clone, botMove: botMove, adjacent: adjacent,
-    clearStars: clearStars, clearStarsFor: clearStarsFor
+    clearStars: clearStars, clearStarsFor: clearStarsFor, CLEAR_PASS: CLEAR_PASS
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
