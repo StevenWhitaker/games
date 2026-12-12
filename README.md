@@ -504,7 +504,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   boards). Three kinds of boards:
   - **Daily**: the same board for everyone each day, proven clearable to 0 by a solver (a two-year cycle
     of 730 days in `dailies.js`). **Random**: a new board each time (not always clearable). Both come in Easy,
-    Medium and Hard (4, 5 or 6 kinds of sweets), and keep today's best for each
+    Medium and Hard (4, 5 or 6 kinds of sweets), and keep today's best for each (the tiles stay the same height
+    whichever difficulty is shown)
   - **Monthly boards**: 30 boards a month (10 Easy, 10 Medium, 10 Hard, each group easiest first), every one
     proven clearable to 0 by a solver. Each board keeps your best and its stars until the month ends; the
     header counts stars and all clears (✦). The boards run on a two-year cycle (24 sets), so a month's set returns two years later, fresh
@@ -513,7 +514,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   plays all its moves); each move left becomes 300 bonus points. 1 to 3 stars: by points for score levels,
   otherwise by moves left. Each level always starts the same, and each column refills the same way every
   time. Levels come in stages of 5; the 5th is a challenge (a crown). A stage's first level shows a hint
-  card once, and a level that teaches a move starts with that move glowing
+  card once, and a level that teaches a move starts with that move glowing. Tapping the goal box lists every
+  goal with how many are still needed
   - **Sweet Tooth Beta**: every level, all open: new levels to try out while they're tuned
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. Levels move here from Beta once tested; the Trail keeps its own stars, so they're beaten again.

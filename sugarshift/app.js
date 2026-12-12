@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.3';
+  var APP_VERSION = '0.1.4';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -256,10 +256,16 @@
       // 3 stars or an all clear today: beaten, with a check like the monthly boards
       if (s === 3 && !chk) { chk = document.createElement('span'); chk.className = 'chk'; chk.textContent = '✓'; tile.appendChild(chk); }
       if (s !== 3 && chk) chk.remove();
-      // Before playing: what the board is. After: a shorter reminder, then today's best (turns are in the end dialog)
-      $(d[1]).innerHTML = !r ? (d[0] === 'daily' ? 'Today\'s board, guaranteed to be clearable' : 'A new board every time, not always clearable') :
-        (d[0] === 'daily' ? 'Always clearable' : 'Maybe clearable') + '<br>Best: ' +
-        (r.left === 0 ? '<span class="clear-badge">✦ All clear</span>' : r.left + ' left' + (s !== undefined ? ' <span class="stars">' + starText(s) + '</span>' : ''));
+      // Before playing: what the board is. After: a shorter reminder, then today's best (turns are in the end dialog).
+      // All three difficulties' captions sit in the same spot with only this one shown, so the tile keeps the
+      // height of the longest and the screen doesn't jump when switching difficulty.
+      $(d[1]).innerHTML = window.Boards.kinds.map(function (k) {
+        var r = day[d[0] + k], s = r && starsOf(r);
+        var cap = !r ? (d[0] === 'daily' ? 'Today\'s board, guaranteed to be clearable' : 'A new board every time, not always clearable') :
+          (d[0] === 'daily' ? 'Always clearable' : 'Maybe clearable') + '<br>Best: ' +
+          (r.left === 0 ? '<span class="clear-badge">✦ All clear</span>' : r.left + ' left' + (s !== undefined ? ' <span class="stars">' + starText(s) + '</span>' : ''));
+        return '<span class="cap' + (k === clearKinds ? '' : ' off') + '"' + (k === clearKinds ? '' : ' aria-hidden="true"') + '>' + cap + '</span>';
+      }).join('');
     });
     // This month's boards
     var bests = monthBests(month), seeds = window.Boards.list[monthSlot(now)], per = window.Boards.per;
@@ -517,6 +523,31 @@
     $('guide').classList.remove('hidden');
   });
   $('guide-ok').addEventListener('click', function () { $('guide').classList.add('hidden'); idle(); });
+
+  // Tapping the goal box lists every goal with its progress, even when they all fit in the box
+  function openGoals() {
+    if (!game || game.over || !isLevel()) return;
+    var lv = BY_ID[meta.ctx.id].lv, box = $('goals-list'); box.innerHTML = '';
+    game.goals.forEach(function (g, i) {
+      var line = document.createElement('div'), met, txt;
+      // Counted the way the goal box counts: how many are still needed
+      if (g.t === 'score') { met = shownScore >= g.n; txt = fmt(g.n - shownScore) + ' more points'; }
+      else { met = shownGot[i] >= g.n; txt = (g.n - shownGot[i]) + ' to go'; }
+      line.className = 'goal-line' + (met ? ' met' : '');
+      line.appendChild(document.createTextNode(goalText(lv.goals[i])));
+      var ic = goalIcon(lv.goals[i], 26, lv); if (ic) line.appendChild(ic);
+      var prog = document.createElement('span'); prog.className = 'goal-prog'; prog.textContent = met ? '✓ Done' : txt;
+      line.appendChild(prog);
+      box.appendChild(line);
+    });
+    var left = game.movesLeft;
+    $('goals-moves').textContent = left + (left === 1 ? ' move' : ' moves') + ' left';
+    clearTimeout(idle.timer);
+    $('goals-dlg').classList.remove('hidden');
+  }
+  $('hud-goal-box').addEventListener('click', openGoals);
+  $('hud-goal-box').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openGoals(); } });
+  $('goals-ok').addEventListener('click', function () { $('goals-dlg').classList.add('hidden'); idle(); });
 
   // ---------- Sweet Tooth Beta: every level, all open ----------
 

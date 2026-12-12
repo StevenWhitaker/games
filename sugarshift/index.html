@@ -130,7 +130,7 @@
     <div class="hud">
       <div class="box"><div class="big" id="hud-moves">20</div><div class="lbl" id="hud-moves-lbl">Moves</div></div>
       <div class="box" id="hud-best-box"><div class="big small-num" id="hud-best">0</div><div class="lbl" id="hud-best-lbl">Best</div></div>
-      <div class="box goal-box hidden" id="hud-goal-box"><div class="goals" id="hud-goals"></div><div class="lbl">Goal</div></div>
+      <div class="box goal-box hidden" id="hud-goal-box" role="button" tabindex="0" aria-label="Show all goals"><div class="goals" id="hud-goals"></div><div class="lbl">Goal</div></div>
       <div class="box"><div class="big small-num" id="hud-score">0</div><div class="lbl" id="hud-score-lbl">Score</div></div>
     </div>
     <div class="board-wrap" id="board-wrap"><canvas id="board"></canvas></div>
@@ -198,6 +198,16 @@
       <h3 id="guide-title">Specials</h3>
       <div class="guide-list" id="guide-list"></div>
       <div class="modal-col"><button id="guide-ok" class="mode m-gold center-label" type="button">Back to Game</button></div>
+    </div>
+  </div>
+
+  <!-- The level's goals, from tapping the goal box -->
+  <div id="goals-dlg" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goals-title">
+    <div class="modal-box">
+      <h3 id="goals-title">Goals</h3>
+      <div class="intro-goals" id="goals-list"></div>
+      <p class="intro-moves" id="goals-moves"></p>
+      <div class="modal-col"><button id="goals-ok" class="mode m-gold center-label" type="button">Back to Game</button></div>
     </div>
   </div>
 

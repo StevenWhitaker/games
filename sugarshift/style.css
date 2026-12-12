@@ -187,7 +187,9 @@ button { font-family: var(--font); color: inherit; }
 .mode.dr { flex: 1; width: auto; padding: 9px 10px 10px 12px; border-radius: 18px; align-items: flex-start; }
 .mode.dr .ttl { display: flex; align-items: center; gap: 4px; font-size: 19px; }
 .mode.dr .ttl canvas { margin: -8px -4px -8px -4px; }
-.mode.dr .sub { font-size: 11.5px; margin-top: 3px; }
+.mode.dr .sub { font-size: 11.5px; margin-top: 3px; display: grid; }
+.mode.dr .sub .cap { grid-area: 1 / 1; }
+.mode.dr .sub .cap.off { visibility: hidden; }
 .month-card { background: #e3f4f0; gap: 6px; padding: 10px 12px 12px; }
 .month-head { display: flex; justify-content: space-between; }
 .month-count { color: var(--teal-d); }
@@ -304,7 +306,14 @@ button { font-family: var(--font); color: inherit; }
 .hint-pics { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 4px 0 12px; min-height: 48px; }
 .end-stars { font-size: 44px; letter-spacing: 4px; color: #f2a71b; line-height: 1; margin: 2px 0 4px; text-shadow: 0 3px 0 rgba(160, 100, 10, 0.3); }
 .end-stars .off { color: #ead8cf; text-shadow: none; }
-.goal-box { flex: 1.5; }
+.goal-box { flex: 1.5; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.08s; }
+.goal-box:active { transform: scale(0.96); }
+.goal-line { flex-wrap: wrap; justify-content: center; }
+.goal-line.met { color: #2f9e3c; }
+.goal-prog { flex-basis: 100%; text-align: center; font-size: 14px; line-height: 1.1; margin-top: -4px; color: var(--text-soft, #8a5a44); }
+#goals-list { gap: 14px; margin: 6px 0 12px; }
+#goals-list .goal-line { row-gap: 0; }
+.goal-line.met .goal-prog { color: #2f9e3c; }
 .goals { display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; }
 .goal { display: flex; align-items: center; gap: 2px; font-size: 18px; font-weight: 900; }
 .goal canvas { flex: none; margin: -6px -3px; }
