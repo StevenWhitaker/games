@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.4';
+  var APP_VERSION = '0.1.5';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -69,7 +69,7 @@
   }
 
   // ---------- Clear-out results ----------
-  // A result is { left, turns, stars }: fewer sweets left is better, then fewer turns.
+  // A result is { left, turns, stars }: fewer sweets left is better, then fewer moves (shown as moves; saved as turns).
   // (Results from before stars were added have no stars.)
   function better(a, b) { return !b || a.left < b.left || (a.left === b.left && a.turns < b.turns); }
   // Daily and Random keep today's best for each kind count; older days are dropped.
@@ -95,7 +95,8 @@
     return dayBests(ctx.date)[ctx.type + ctx.kinds];
   }
   function starsOf(r) { return r.stars !== undefined ? r.stars : r.left === 0 ? 3 : undefined; }
-  function describe(r) { return r.left === 0 ? 'Cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns'; }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function describe(r) { return r.left === 0 ? 'Cleared in ' + plural(r.turns, 'move') : r.left + ' left in ' + plural(r.turns, 'move'); }
 
   function monthSlot(d) { return (d.getFullYear() * 12 + d.getMonth()) % window.Boards.list.length; }
   var DIFF = { 4: ['Easy', '#5cb85c'], 5: ['Medium', '#f2a71b'], 6: ['Hard', '#e2574c'] };
@@ -256,7 +257,7 @@
       // 3 stars or an all clear today: beaten, with a check like the monthly boards
       if (s === 3 && !chk) { chk = document.createElement('span'); chk.className = 'chk'; chk.textContent = '✓'; tile.appendChild(chk); }
       if (s !== 3 && chk) chk.remove();
-      // Before playing: what the board is. After: a shorter reminder, then today's best (turns are in the end dialog).
+      // Before playing: what the board is. After: a shorter reminder, then today's best (moves are in the end dialog).
       // All three difficulties' captions sit in the same spot with only this one shown, so the tile keeps the
       // height of the longest and the screen doesn't jump when switching difficulty.
       $(d[1]).innerHTML = window.Boards.kinds.map(function (k) {
@@ -292,7 +293,7 @@
     // Resume
     var save = load(KEY.clearSave);
     $('clear-resume').classList.toggle('hidden', !save);
-    if (save) $('clear-resume-info').textContent = titleFor(save.ctx) + ' — ' + E.piecesLeft(save.state) + ' left, ' + save.state.movesUsed + ' turns';
+    if (save) $('clear-resume-info').textContent = titleFor(save.ctx) + ' — ' + E.piecesLeft(save.state) + ' left, ' + plural(save.state.movesUsed, 'move');
   }
 
   function titleFor(ctx) {
@@ -395,15 +396,29 @@
     }
     return null;
   }
+  var SWEET_NAMES = { cookie: ['Cookie', 'Cookies'], donut: ['Donut', 'Donuts'], mint: ['Peppermint', 'Peppermints'],
+    gumdrop: ['Gumdrop', 'Gumdrops'], cupcake: ['Cupcake', 'Cupcakes'], cotton: ['Cotton Candy', 'Cotton Candy'], bear: ['Gummy Bear', 'Gummy Bears'] };
   var MAKE_NAMES = { stick: ['Zip Drop', 'Zip Drops'], bomb: ['Flame Drop', 'Flame Drops'], crystal: ['Sugar Crystal', 'Sugar Crystals'] };
   function goalText(g) {
     if (g.t === 'score') return 'Score ' + fmt(g.n) + ' points';
-    if (g.t === 'collect') return 'Collect ' + g.n;
+    if (g.t === 'collect') return 'Collect ' + g.n + ' ' + SWEET_NAMES[g.k][g.n === 1 ? 0 : 1];
     if (g.t === 'dust') return 'Clear all the sugar dust';
     return 'Make ' + g.n + ' ' + MAKE_NAMES[g.s][g.n === 1 ? 0 : 1];
   }
 
   // ---------- Before a level ----------
+
+  // If any goal is too long for one line (like "Collect 100 Cotton Candy" on a small phone), every goal in the
+  // list gets the same slightly smaller text, so they still match
+  function fitGoals(box) {
+    var texts = [].slice.call(box.querySelectorAll('.gl-text'));
+    if (!texts.length) return;
+    texts.forEach(function (t) { t.style.fontSize = ''; t.style.whiteSpace = 'nowrap'; });
+    var fs = parseFloat(getComputedStyle(texts[0]).fontSize), room = box.clientWidth;
+    function tooWide() { return texts.some(function (t) { return t.parentNode.offsetWidth > room; }); }
+    while (tooWide() && fs > 13) { fs -= 0.5; texts.forEach(function (t) { t.style.fontSize = fs + 'px'; }); }
+    texts.forEach(function (t) { t.style.whiteSpace = ''; });
+  }
 
   var introCtx = null;
   function openIntro(ctx) {
@@ -415,7 +430,7 @@
     var box = $('intro-goals'); box.innerHTML = '';
     lv.goals.forEach(function (g) {
       var line = document.createElement('div'); line.className = 'goal-line';
-      line.appendChild(document.createTextNode(goalText(g)));
+      var tx = document.createElement('span'); tx.className = 'gl-text'; tx.textContent = goalText(g); line.appendChild(tx);
       var ic = goalIcon(g, 26, lv); if (ic) line.appendChild(ic);
       box.appendChild(line);
     });
@@ -427,6 +442,7 @@
     $('intro-play').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
     $('intro-restart').classList.toggle('hidden', !same);
     $('intro').classList.remove('hidden');
+    fitGoals($('intro-goals'));
   }
   $('intro-cancel').addEventListener('click', function () { $('intro').classList.add('hidden'); });
   $('intro-play').addEventListener('click', function () {
@@ -524,29 +540,79 @@
   });
   $('guide-ok').addEventListener('click', function () { $('guide').classList.add('hidden'); idle(); });
 
-  // Tapping the goal box lists every goal with its progress, even when they all fit in the box
-  function openGoals() {
-    if (!game || game.over || !isLevel()) return;
-    var lv = BY_ID[meta.ctx.id].lv, box = $('goals-list'); box.innerHTML = '';
-    game.goals.forEach(function (g, i) {
-      var line = document.createElement('div'), met, txt;
-      // Counted the way the goal box counts: how many are still needed
-      if (g.t === 'score') { met = shownScore >= g.n; txt = fmt(g.n - shownScore) + ' more points'; }
-      else { met = shownGot[i] >= g.n; txt = (g.n - shownGot[i]) + ' to go'; }
-      line.className = 'goal-line' + (met ? ' met' : '');
-      line.appendChild(document.createTextNode(goalText(lv.goals[i])));
-      var ic = goalIcon(lv.goals[i], 26, lv); if (ic) line.appendChild(ic);
-      var prog = document.createElement('span'); prog.className = 'goal-prog'; prog.textContent = met ? '✓ Done' : txt;
-      line.appendChild(prog);
-      box.appendChild(line);
-    });
-    var left = game.movesLeft;
-    $('goals-moves').textContent = left + (left === 1 ? ' move' : ' moves') + ' left';
+  // Tapping the middle box of the top bar shows more: a level's goals, a Clear-out board's star targets,
+  // or Score Rush's top 10 with this game's score placed among them.
+  function openInfo() {
+    if (!game || game.over) return;
+    var box = $('goals-list'), table = $('goals-scores'), foot;
+    box.innerHTML = ''; table.innerHTML = '';
+    box.classList.toggle('hidden', meta.mode === 'rush'); table.classList.toggle('hidden', meta.mode !== 'rush');
+    // A goal: a row of [lead] text [picture] (long text wraps beside the picture), then how far there is to go
+    function line(text, icon, prog, met, lead) {
+      var el = document.createElement('div'); el.className = 'goal-item' + (met ? ' met' : '') + (icon ? ' pic' : '');
+      var row = document.createElement('div'); row.className = 'goal-line'; el.appendChild(row);
+      if (lead) row.appendChild(lead);
+      var tx = document.createElement('span'); tx.className = 'gl-text'; tx.textContent = text; row.appendChild(tx);
+      if (icon) row.appendChild(icon);
+      if (prog !== null) { var p = document.createElement('span'); p.className = 'goal-prog'; p.textContent = met ? '✓ Done' : prog; el.appendChild(p); }
+      box.appendChild(el);
+    }
+    if (isLevel()) {
+      var lv = BY_ID[meta.ctx.id].lv;
+      $('goals-title').textContent = 'Goals';
+      game.goals.forEach(function (g, i) {
+        // Counted the way the goal box counts: how many are still needed
+        if (g.t === 'score') line(goalText(lv.goals[i]), null, fmt(g.n - shownScore) + ' more points', shownScore >= g.n);
+        else line(goalText(lv.goals[i]), goalIcon(lv.goals[i], 26, lv), (g.n - shownGot[i]) + ' to go', shownGot[i] >= g.n);
+      });
+      // What each star takes: points on a score level, otherwise moves to spare when the goals are met
+      var h = document.createElement('h4'); h.className = 'info-head'; h.textContent = 'Stars'; box.appendChild(h);
+      var scored = game.goals.some(function (g) { return g.t === 'score'; });
+      [0, 1, 2].forEach(function (n) {
+        var star = document.createElement('span'); star.className = 'info-star'; star.textContent = '★★★'.slice(0, n + 1);
+        var need = lv.stars[n];
+        if (scored) { line(fmt(need) + ' points', null, fmt(need - shownScore) + ' more points', shownScore >= need, star); return; }
+        // Meet the goals within a fixed number of moves; underneath, how many of those are left
+        var within = game.moves - need, left = within - game.movesUsed;
+        line('Within ' + plural(within, 'move'), null, left > 0 ? plural(left, 'move') + ' left' : 'No moves left', false, star);
+        if (left <= 0) box.lastChild.classList.add('off');
+      });
+      // Same units as the star lines: moves used against "within", moves left against points
+      foot = scored ? plural(game.movesLeft, 'move') + ' left' : plural(game.movesUsed, 'move') + ' used';
+    } else if (meta.mode === 'clear') {
+      var t = meta.ctx.stars;
+      $('goals-title').textContent = 'Stars';
+      [0, 1, 2].forEach(function (n) {
+        var star = document.createElement('span'); star.className = 'info-star'; star.textContent = '★★★'.slice(0, n + 1);
+        line(t[n] + ' or fewer left', null, (shownLeft - t[n]) + ' more to clear', shownLeft <= t[n], star);
+      });
+      foot = plural(shownLeft, 'sweet') + ' left'; // moves used don't count toward stars (they're in the top bar)
+    } else {
+      // This game's score goes where it would place if the game ended now; up to 11 rows
+      var list = scoresFor(gameSetup).slice(0, 10), rows = [], placed = false;
+      list.forEach(function (e) {
+        if (!placed && shownScore > e.score) { rows.push(null); placed = true; }
+        rows.push(e);
+      });
+      if (!placed) rows.push(null);
+      $('goals-title').textContent = 'High Scores';
+      table.innerHTML = rows.map(function (e, n) {
+        var rank = '<span class="rank' + (n < 3 ? ' r' + (n + 1) : '') + '">' + (n + 1) + '</span>';
+        return e ? '<tr><td>' + rank + '</td><td>' + fmt(e.score) + '</td><td>' + shortDate(e.date) + '</td></tr>' :
+          '<tr class="now"><td>' + rank + '</td><td>' + fmt(shownScore) + '</td><td>This game</td></tr>';
+      }).join('');
+      foot = 'Top 10 for ' + (DIFF[gameSetup.kinds] ? DIFF[gameSetup.kinds][0] + ' · ' : '') + gameSetup.moves + ' moves' +
+        (gameSetup.shaped ? ' · Shaped' : '') + (gameSetup.dust ? ' · Dust' : '');
+    }
+    $('goals-moves').textContent = foot;
     clearTimeout(idle.timer);
     $('goals-dlg').classList.remove('hidden');
+    fitGoals(box);
   }
-  $('hud-goal-box').addEventListener('click', openGoals);
-  $('hud-goal-box').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openGoals(); } });
+  ['hud-goal-box', 'hud-best-box'].forEach(function (id) {
+    $(id).addEventListener('click', openInfo);
+    $(id).addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openInfo(); } });
+  });
   $('goals-ok').addEventListener('click', function () { $('goals-dlg').classList.add('hidden'); idle(); });
 
   // ---------- Sweet Tooth Beta: every level, all open ----------
@@ -673,7 +739,7 @@
     $('hud-goal-box').classList.toggle('hidden', !level);
     if (level) buildGoals();
     $('hud-moves-lbl').textContent = clear ? 'Left' : 'Moves';
-    $('hud-score-lbl').textContent = clear ? 'Turns' : 'Score';
+    $('hud-score-lbl').textContent = clear ? 'Moves' : 'Score';
     $('hud-best-lbl').textContent = 'Best';
     if (!clear) { var best = scoresFor(gameSetup)[0]; $('hud-best').textContent = best ? fmt(best.score) : '–'; }
     show('game');
@@ -1072,8 +1138,8 @@
     // A full clear is the real prize: rainbow stars and a shining dialog
     $('end').classList.toggle('all-clear', left === 0);
     $('end-title').textContent = res.left === 0 ? 'All clear!' : 'No moves left';
-    $('end-score').textContent = res.left === 0 ? res.turns + ' turns' : res.left + ' left';
-    $('end-note').textContent = (res.left === 0 ? 'Every sweet cleared. ' : 'in ' + res.turns + ' turns. ') +
+    $('end-score').textContent = res.left === 0 ? plural(res.turns, 'move') : res.left + ' left';
+    $('end-note').textContent = (res.left === 0 ? 'Every sweet cleared. ' : 'in ' + plural(res.turns, 'move') + '. ') +
       (!r.old ? '' : r.isBest ? 'A new best!' : 'Your best: ' + describe(r.old) + '.') +
       (res.stars < 3 ? ' Next star: ' + t[res.stars] + ' or fewer left.' : left ? ' Clear every sweet for an All clear!' : '');
     $('end-again').textContent = meta.ctx.type === 'random' ? 'New Board' : 'Try Again';
@@ -1149,14 +1215,13 @@
   });
   boardC.addEventListener('pointercancel', function () { press = null; });
 
-  // ---------- Pause and quit ----------
+  // ---------- Back and quit ----------
 
-  $('pause').addEventListener('click', function () { if (game && !game.over) $('paused').classList.remove('hidden'); });
-  $('paused-resume').addEventListener('click', function () { $('paused').classList.add('hidden'); idle(); });
-  $('paused-quit').addEventListener('click', function () {
-    $('paused').classList.add('hidden');
+  // There's nothing to pause (no timers), so Back leaves at once, asking first only once a move has been made
+  $('game-back').addEventListener('click', function () {
+    if (!game) return;
     function quit() { store(saveKey(), null); game = null; show(meta.mode); }
-    if (!game.movesUsed) { quit(); return; } // nothing to lose yet
+    if (!game.movesUsed || game.over) { quit(); return; } // nothing to lose
     confirmBox('Quit this game?', isLevel() ? 'Your moves on this level will be lost.' : meta.mode === 'clear' ? 'It won\'t count toward your bests.' : 'It won\'t count toward your high scores.', 'Quit', quit);
   });
 

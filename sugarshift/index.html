@@ -129,27 +129,16 @@
     </div>
     <div class="hud">
       <div class="box"><div class="big" id="hud-moves">20</div><div class="lbl" id="hud-moves-lbl">Moves</div></div>
-      <div class="box" id="hud-best-box"><div class="big small-num" id="hud-best">0</div><div class="lbl" id="hud-best-lbl">Best</div></div>
-      <div class="box goal-box hidden" id="hud-goal-box" role="button" tabindex="0" aria-label="Show all goals"><div class="goals" id="hud-goals"></div><div class="lbl">Goal</div></div>
+      <div class="box tap-box" id="hud-best-box" role="button" tabindex="0" aria-label="Show details"><div class="big small-num" id="hud-best">0</div><div class="lbl" id="hud-best-lbl">Best</div></div>
+      <div class="box goal-box tap-box hidden" id="hud-goal-box" role="button" tabindex="0" aria-label="Show all goals"><div class="goals" id="hud-goals"></div><div class="lbl">Goal</div></div>
       <div class="box"><div class="big small-num" id="hud-score">0</div><div class="lbl" id="hud-score-lbl">Score</div></div>
     </div>
     <div class="board-wrap" id="board-wrap"><canvas id="board"></canvas></div>
     <div class="game-bottom">
-      <button class="back" id="pause" type="button">Pause</button>
+      <button class="back game-back" id="game-back" type="button">‹ Back</button>
       <button class="back help-btn" id="help" type="button" aria-label="Specials">?</button>
     </div>
   </section>
-
-  <!-- Paused -->
-  <div id="paused" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="paused-title">
-    <div class="modal-box">
-      <h3 id="paused-title">Paused</h3>
-      <div class="modal-col">
-        <button id="paused-resume" class="mode m-gold center-label" type="button">Resume</button>
-        <button id="paused-quit" class="pill-btn" type="button">Quit Game</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Game over -->
   <div id="end" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
@@ -201,11 +190,12 @@
     </div>
   </div>
 
-  <!-- The level's goals, from tapping the goal box -->
+  <!-- More about the game, from tapping the middle box of the top bar -->
   <div id="goals-dlg" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goals-title">
     <div class="modal-box">
       <h3 id="goals-title">Goals</h3>
       <div class="intro-goals" id="goals-list"></div>
+      <table class="scores hidden" id="goals-scores"></table>
       <p class="intro-moves" id="goals-moves"></p>
       <div class="modal-col"><button id="goals-ok" class="mode m-gold center-label" type="button">Back to Game</button></div>
     </div>

@@ -496,7 +496,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
 - The **?** button while playing shows the specials: how to make each, what it does, and every combo
 - **Clear-out**: an 8 x 8 board with no refills and no move limit: cleared spots stay empty (sweets above
   still fall), and the game ends when no move is left. The fewer sweets left the better; a tie goes to fewer
-  turns. No points are shown. 1 to 3 stars, measured against random play, which is about how a casual first
+  moves. No points are shown. 1 to 3 stars, measured against random play, which is about how a casual first
   try goes (100 games of random moves, worked out when the board opens): the targets are set so a first try
   earns 1 / 2 / 3 stars about 85% / 60% / 30% of the time on Easy, 75% / 50% / 20% on Medium and 65% / 40% / 10%
   on Hard. The top bar shows how few sweets to leave for the next star. Clearing every sweet is an **All clear**:
@@ -514,8 +514,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   plays all its moves); each move left becomes 300 bonus points. 1 to 3 stars: by points for score levels,
   otherwise by moves left. Each level always starts the same, and each column refills the same way every
   time. Levels come in stages of 5; the 5th is a challenge (a crown). A stage's first level shows a hint
-  card once, and a level that teaches a move starts with that move glowing. Tapping the goal box lists every
-  goal with how many are still needed
+  card once, and a level that teaches a move starts with that move glowing
   - **Sweet Tooth Beta**: every level, all open: new levels to try out while they're tuned
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. Levels move here from Beta once tested; the Trail keeps its own stars, so they're beaten again.
@@ -528,7 +527,10 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     first level, 70% / 50% / 30% on the others, and 40% / 20% / 5% on a challenge
 - A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail and Beta.
   Resume is offered on that mode's screen (or the level's intro); starting another game asks first. A quit
-  game doesn't count; quitting asks first only once a move has been made
+  game doesn't count. In a game, Back (bottom left) leaves at once, asking first only once a move has been made
+- Tapping the middle box of the top bar shows more: a level's goals with how many are still needed and
+  what each star takes (points, or the moves it must be done within and how many of those are left), a Clear-out board's star targets with how many more sweets to clear for each, or Score Rush's top 10 for that
+  setup with this game's score placed among them
 
 | File | Purpose |
 | --- | --- |
