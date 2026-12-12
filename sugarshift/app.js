@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.6';
+  var APP_VERSION = '0.1.7';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -740,7 +740,7 @@
     if (level) buildGoals();
     $('hud-moves-lbl').textContent = clear ? 'Left' : 'Moves';
     $('hud-score-lbl').textContent = clear ? 'Moves' : 'Score';
-    $('hud-best-lbl').textContent = 'Best'; $('hud-best-lbl').style.fontSize = '';
+    $('hud-best-lbl').textContent = 'Best'; $('hud-best-lbl').style.fontSize = ''; $('hud-best').classList.remove('met');
     $('hud-best-box').classList.toggle('wide', clear); // room for SWEETS FOR ★★★
     lblFit = false;
     // Points can get big, so the score is in smaller digits; Clear-out's moves don't, so they match LEFT
@@ -770,7 +770,7 @@
     var els = $('hud-goals').children;
     game.goals.forEach(function (g, i) {
       var el = els[i]; if (!el) return;
-      if (g.t === 'score') { el.textContent = shownScore >= g.n ? '✓ ' + fmt(g.n) : fmt(g.n); el.classList.toggle('met', shownScore >= g.n); return; }
+      if (g.t === 'score') { el.innerHTML = (shownScore >= g.n ? '<span class="goal-chk">✓</span>' : '') + fmt(g.n); el.classList.toggle('met', shownScore >= g.n); return; }
       var left = Math.max(0, g.n - shownGot[i]);
       el.lastChild.textContent = left ? left : '✓';
       el.classList.toggle('met', !left);
@@ -788,6 +788,7 @@
       var t = meta.ctx.stars, n = E.clearStarsFor(shownLeft, t);
       // Middle box: the most sweets you can leave for the next star, e.g. "≤ 28 / SWEETS FOR ★★"
       $('hud-best').textContent = n < 3 ? '≤ ' + t[n] : '✓';
+      $('hud-best').classList.toggle('met', n >= 3);
       var lbl = $('hud-best-lbl'), html = n < 3 ? 'Sweets for <span class="hud-star">' + '★★★'.slice(0, n + 1) + '</span>' : '<span class="hud-star">★★★</span>';
       if (!lblFit) {
         // Once per game: the size that fits the longest label (SWEETS FOR ★★★), kept for every label so the

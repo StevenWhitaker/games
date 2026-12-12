@@ -332,8 +332,9 @@ button { font-family: var(--font); color: inherit; }
 .goals { display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; }
 .goal { display: flex; align-items: center; gap: 2px; font-size: 18px; font-weight: 900; }
 .goal canvas { flex: none; margin: -6px -3px; }
-.goal.met { color: #2f9e3c; }
-.goal-target { font-size: 19px; font-weight: 900; }
+.goal.met, .goal-target.met, .hud .big.met { color: #2f9e3c; } /* a met goal or target turns green with its check */
+.goal-target { font-size: 19px; font-weight: 900; white-space: nowrap; }
+.goal-chk { font-size: 0.8em; margin-right: 2px; } /* keeps "✓ 19,800" on one line */
 
 /* ---------- Playing ---------- */
 
