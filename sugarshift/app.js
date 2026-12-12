@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.2';
+  var APP_VERSION = '0.1.3';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -281,6 +281,7 @@
         '<div class="boards">' + cells + '</div>';
     });
     $('month-boards').innerHTML = html;
+    $('clear').style.setProperty('--sync', -Math.round(performance.now()) + 'ms');
     $('month-count').textContent = total + ' / ' + seeds.length * 3 + ' ★' + (totalClears ? ' · ' + totalClears + ' ✦' : '');
     // Resume
     var save = load(KEY.clearSave);

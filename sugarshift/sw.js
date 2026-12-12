@@ -3,7 +3,7 @@
  * When you change any file, bump CACHE_VERSION so phones pick up the update.
  */
 var CACHE_PREFIX = 'ss-';
-var CACHE_VERSION = CACHE_PREFIX + 'v0.1.2';
+var CACHE_VERSION = CACHE_PREFIX + 'v0.1.3';
 var ASSETS = [
   './',
   './index.html',

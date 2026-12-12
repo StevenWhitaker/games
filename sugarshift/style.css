@@ -209,14 +209,19 @@ button { font-family: var(--font); color: inherit; }
 .fb.three { background: #fffaf0; color: #7a4a10; box-shadow: 0 3px 0 #d9962a, inset 0 0 0 3px #f2b52a; }
 /* An all-clear board: a shimmering rainbow candy tile with rainbow stars and a twinkle */
 .fb.clear {
-  background: linear-gradient(120deg, #ffe48a, #ffb3d9, #b9e7ff, #c9f7b0, #ffe48a); background-size: 300% 300%;
-  animation: shimmer 5s linear infinite; color: #7a3b12; box-shadow: 0 3px 0 #d9962a, inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  background: repeating-linear-gradient(120deg, #ffe48a 0, #ffb3d9 40px, #b9e7ff 80px, #c9f7b0 120px, #ffe48a 160px);
+  background-size: calc(100% + 185px) 100%; animation: shimmer 2.5s linear infinite; color: #7a3b12; box-shadow: 0 3px 0 #d9962a, inset 0 0 0 2px rgba(255, 255, 255, 0.9);
 }
 .fb.clear::after {
   content: '✦'; position: absolute; top: -7px; left: -5px; font-size: 16px; color: #fff;
   text-shadow: 0 0 6px #ffcf3a, 0 0 2px #e8a317; animation: twinkle 1.8s ease-in-out infinite;
 }
-@keyframes shimmer { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
+/* A diagonal stripe pattern 160px apart across the stripes is 185px apart along a row (160 / sin 120deg).
+   Each loop slides the image 185px, exactly one repeat, so it loops without a jump; the image is 185px
+   wider than the tile, so its edge never shows. */
+@keyframes shimmer { from { background-position: 0 0; } to { background-position: -185px 0; } }
+/* The same for a 200%-wide gradient */
+@keyframes shimmer2 { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
 @keyframes twinkle { 0%, 100% { transform: scale(0.8) rotate(0deg); opacity: 0.75; } 50% { transform: scale(1.2) rotate(20deg); opacity: 1; } }
 
 /* ---------- Crowns, checks and stars (Trail and Beta) ---------- */
@@ -385,7 +390,7 @@ button { font-family: var(--font); color: inherit; }
 .fb.clear .stars, .end-stars.rainbow, #end.all-clear .end-stars {
   background: linear-gradient(90deg, #ff5fa2, #ffb21e, #49c96a, #3aa7f0, #a067e8, #ff5fa2); background-size: 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-  animation: shimmer 3s linear infinite;
+  animation: shimmer2 3s linear infinite;
 }
 .fb.clear .stars { font-size: 12px; }
 #end.all-clear .end-stars { text-shadow: none; filter: drop-shadow(0 2px 0 rgba(160, 100, 10, 0.25)); }
@@ -396,7 +401,12 @@ button { font-family: var(--font); color: inherit; }
 @keyframes glowpulse { 0%, 100% { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffcf3a, 0 0 22px 6px rgba(255, 200, 80, 0.6), 0 10px 30px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffb3d9, 0 0 34px 14px rgba(255, 170, 210, 0.75), 0 10px 30px rgba(0, 0, 0, 0.3); } }
 .clear-badge {
   display: inline-block; padding: 0 6px; border-radius: 8px; font-weight: 900; color: #7a3b12;
-  background: linear-gradient(120deg, #ffe48a, #ffb3d9, #b9e7ff, #ffe48a); background-size: 300% 300%; animation: shimmer 5s linear infinite;
+  background: repeating-linear-gradient(120deg, #ffe48a 0, #ffb3d9 53px, #b9e7ff 107px, #ffe48a 160px);
+  background-size: calc(100% + 185px) 100%; animation: shimmer 2.5s linear infinite;
 }
 .mode.dr .chk { right: -5px; top: -5px; width: 22px; height: 22px; font-size: 13px; text-shadow: none; }
 .mode .stars { display: inline; font-size: 12px; margin: 0; letter-spacing: 0; }
+
+/* Redrawing the Clear-out screen keeps these in step with the clock instead of starting them over (app.js
+   sets --sync). Last in the file, so no animation shorthand above resets the delay. */
+.fb.clear, .fb.clear::after, .fb.clear .stars, .clear-badge { animation-delay: var(--sync, 0s); }
