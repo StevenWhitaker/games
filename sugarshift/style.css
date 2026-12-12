@@ -347,3 +347,8 @@ button { font-family: var(--font); color: inherit; }
   .logo { height: 160px; margin-bottom: -30px; }
   .mode.big { padding: 9px 14px 9px 11px; }
 }
+/* Clear-out stars */
+.hud .lbl .hud-star { color: #e8a317; letter-spacing: 0; }
+.fb .stars { font-size: 11px; margin-top: 1px; }
+.fb.done .stars { color: #ffe27a; }
+.mode .stars { display: inline; font-size: 12px; margin: 0; letter-spacing: 0; }

@@ -260,5 +260,14 @@ for (var cs = 1; cs <= 20; cs++) {
 check('Clear-out games play to the end without refills', cProblems.slice(0, 3), []);
 console.log('     bot, Clear-out: sweets left ' + cLeft.sort(function (a, b) { return a - b; }).join(' '));
 
+// Clear-out stars: the same targets every time for a board, in order, and graded right
+(function () {
+  var b = E.newGame({ mode: 'clear', moves: 0, kinds: 5, seed: 99, refill: false });
+  var t = E.clearStars(b), t2 = E.clearStars(E.newGame({ mode: 'clear', moves: 0, kinds: 5, seed: 99, refill: false }));
+  check('Clear-out stars are the same each time', t2, t);
+  check('Clear-out stars in order', t[0] > t[1] && t[1] > t[2] && t[2] === 0, true);
+  check('Clear-out stars graded', [t[0] + 1, t[0], t[1], 0].map(function (n) { return E.clearStarsFor(n, t); }), [0, 1, 2, 3]);
+})();
+
 console.log(failures ? failures + ' FAILED' : 'all passed');
 process.exit(failures ? 1 : 0);

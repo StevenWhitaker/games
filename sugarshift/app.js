@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.0';
+  var APP_VERSION = '0.1.1';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -55,7 +55,8 @@
   }
 
   // ---------- Clear-out results ----------
-  // A result is { left, turns }: fewer sweets left is better, then fewer turns.
+  // A result is { left, turns, stars }: fewer sweets left is better, then fewer turns.
+  // (Results from before stars were added have no stars.)
   function better(a, b) { return !b || a.left < b.left || (a.left === b.left && a.turns < b.turns); }
   // Daily and Random keep today's best for each kind count; older days are dropped.
   function dayBests(date) { var d = load(KEY.clearDay); return d && d.date === date ? d.best : {}; }
@@ -79,6 +80,7 @@
     if (ctx.type === 'month') return monthBests(ctx.month)[ctx.index];
     return dayBests(ctx.date)[ctx.type + ctx.kinds];
   }
+  function starsOf(r) { return r.stars !== undefined ? r.stars : r.left === 0 ? 3 : undefined; }
   function describe(r) { return r.left === 0 ? 'Cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns'; }
 
   // The same board for everyone on a given day (per kind count).
@@ -237,7 +239,9 @@
     var day = dayBests(date);
     [['daily', 'daily-best'], ['random', 'random-best']].forEach(function (d) {
       var r = day[d[0] + clearKinds];
-      $(d[1]).textContent = r ? 'Today\'s best: ' + (r.left === 0 ? 'cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns') : d[0] === 'daily' ? 'Today\'s board for everyone' : 'A new board every time';
+      var s = r && starsOf(r);
+      $(d[1]).innerHTML = r ? 'Today\'s best: ' + (r.left === 0 ? 'cleared in ' + r.turns + ' turns' : r.left + ' left in ' + r.turns + ' turns') +
+        (s !== undefined ? ' <span class="stars">' + starText(s) + '</span>' : '') : d[0] === 'daily' ? 'Today\'s board for everyone' : 'A new board every time';
     });
     // This month's boards
     var bests = monthBests(month), seeds = window.Boards.list[monthSlot(now)], per = window.Boards.per;
@@ -246,19 +250,19 @@
     $('month-note').innerHTML = 'Every board can be cleared to 0. New set ' + MONTHS[next.getMonth()] + '&nbsp;1.';
     var html = '', total = 0;
     window.Boards.kinds.forEach(function (k, g) {
-      var cells = '', done = 0;
+      var cells = '', got = 0;
       for (var i = g * per; i < (g + 1) * per && i < seeds.length; i++) {
-        var b = bests[i], cleared = b && b.left === 0;
-        if (cleared) done++;
+        var b = bests[i], cleared = b && b.left === 0, s = b && starsOf(b);
+        got += s || 0;
         cells += '<button type="button" class="fb' + (cleared ? ' done' : '') + '" data-index="' + i + '">' + (i + 1) +
-          '<small>' + (!b ? '' : cleared ? '✓' : b.left + ' left') + '</small></button>';
+          (!b ? '<small></small>' : s !== undefined ? '<span class="stars">' + starText(s) + '</span>' : '<small>' + b.left + ' left</small>') + '</button>';
       }
-      total += done;
-      html += '<div class="diff"><b style="background:' + DIFF[k][1] + '">' + DIFF[k][0].toUpperCase() + '</b>' + k + ' kinds of sweets<span class="n">' + done + ' / ' + per + ' ✓</span></div>' +
+      total += got;
+      html += '<div class="diff"><b style="background:' + DIFF[k][1] + '">' + DIFF[k][0].toUpperCase() + '</b>' + k + ' kinds of sweets<span class="n">' + got + ' / ' + per * 3 + ' ★</span></div>' +
         '<div class="boards">' + cells + '</div>';
     });
     $('month-boards').innerHTML = html;
-    $('month-count').textContent = total + ' / ' + seeds.length + ' ✓';
+    $('month-count').textContent = total + ' / ' + seeds.length * 3 + ' ★';
     // Resume
     var save = load(KEY.clearSave);
     $('clear-resume').classList.toggle('hidden', !save);
@@ -270,6 +274,11 @@
     return (ctx.type === 'daily' ? 'Daily' : 'Random') + ' · ' + DIFF[ctx.kinds][0];
   }
 
+  // The board's star targets (most sweets left for 1, 2, 3 stars), worked out once and kept in ctx.
+  function clearTargets(ctx) {
+    if (!ctx.stars) ctx.stars = E.clearStars(clearGame(ctx));
+    return ctx.stars;
+  }
   function clearGame(ctx) {
     var opts = { mode: 'clear', moves: 0, kinds: ctx.kinds, seed: ctx.seed, refill: false };
     return E.newGame(opts);
@@ -557,6 +566,7 @@
   function startGame(st, m) {
     game = st; meta = m;
     gameSetup = setupOf(st);
+    if (m.mode === 'clear') clearTargets(m.ctx);
     busy = false; selected = -1; hint = null;
     shownScore = st.score; shownLeft = E.piecesLeft(st);
     saveGame();
@@ -567,8 +577,8 @@
     if (level) buildGoals();
     $('hud-moves-lbl').textContent = clear ? 'Left' : 'Moves';
     $('hud-score-lbl').textContent = clear ? 'Turns' : 'Score';
-    if (clear) { var b = bestFor(meta.ctx); $('hud-best').textContent = b ? (b.left === 0 ? '✓ ' + b.turns : b.left + ' left') : '–'; }
-    else { var best = scoresFor(gameSetup)[0]; $('hud-best').textContent = best ? fmt(best.score) : '–'; }
+    $('hud-best-lbl').textContent = 'Best';
+    if (!clear) { var best = scoresFor(gameSetup)[0]; $('hud-best').textContent = best ? fmt(best.score) : '–'; }
     show('game');
     setBoard({ cells: st.cells, dust: st.dust });
     updateHud();
@@ -607,6 +617,10 @@
       $('hud-moves').textContent = shownLeft;
       $('hud-moves').parentNode.classList.remove('low');
       $('hud-score').textContent = game.movesUsed;
+      // Middle box: how few sweets to leave for the next star
+      var t = meta.ctx.stars, n = E.clearStarsFor(shownLeft, t);
+      $('hud-best').textContent = n < 3 ? t[n] : '✓';
+      $('hud-best-lbl').innerHTML = '<span class="hud-star">' + (n < 3 ? 'for ' + '★★★'.slice(0, n + 1) : '★★★') + '</span>';
       return;
     }
     $('hud-moves').textContent = game.movesLeft;
@@ -953,12 +967,15 @@
   }
 
   function finishClear() {
-    $('end-stars').classList.add('hidden');
-    var res = { left: E.piecesLeft(game), turns: game.movesUsed }, r = recordClear(meta.ctx, res);
+    var t = clearTargets(meta.ctx), left = E.piecesLeft(game);
+    var res = { left: left, turns: game.movesUsed, stars: E.clearStarsFor(left, t) }, r = recordClear(meta.ctx, res);
+    $('end-stars').innerHTML = starText(res.stars);
+    $('end-stars').classList.remove('hidden');
     $('end-title').textContent = res.left === 0 ? 'All clear!' : 'No moves left';
     $('end-score').textContent = res.left === 0 ? res.turns + ' turns' : res.left + ' left';
     $('end-note').textContent = (res.left === 0 ? 'Every sweet cleared. ' : 'in ' + res.turns + ' turns. ') +
-      (!r.old ? '' : r.isBest ? 'A new best!' : 'Your best: ' + describe(r.old) + '.');
+      (!r.old ? '' : r.isBest ? 'A new best!' : 'Your best: ' + describe(r.old) + '.') +
+      (res.stars < 3 ? ' Next star: ' + t[res.stars] + ' or fewer left.' : '');
     $('end-again').textContent = meta.ctx.type === 'random' ? 'New Board' : 'Try Again';
     $('end-again').className = 'mode m-teal center-label';
     setTimeout(function () { $('end').classList.remove('hidden'); }, res.left === 0 ? 900 : 500);

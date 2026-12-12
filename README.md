@@ -493,12 +493,13 @@ Note: This game was created by AI, with a lot of human prompting and design disc
 - After 8 seconds without a move, a possible move gently pulses
 - **Clear-out**: an 8 x 8 board with no refills and no move limit: cleared spots stay empty (sweets above
   still fall), and the game ends when no move is left. The fewer sweets left the better; a tie goes to fewer
-  turns. No points are shown. Three kinds of boards:
+  turns. No points are shown. 1 to 3 stars, measured against random play (80 games of random moves,
+  worked out when the board opens): 1 star for leaving no more than a typical random game, 2 for its best
+  10%, 3 for clearing the board. The top bar shows how few sweets to leave for the next star. Three kinds of boards:
   - **Daily**: the same board for everyone each day. **Random**: a new board each time. Both come in Easy,
     Medium and Hard (4, 5 or 6 kinds of sweets), and keep today's best for each
   - **Monthly boards**: 30 boards a month (10 Easy, 10 Medium, 10 Hard, each group easiest first), every one
-    proven clearable to 0 by a solver. Each board keeps your best (a check once cleared) until the month
-    ends. The boards run on a two-year cycle (24 sets), so a month's set returns two years later, fresh
+    proven clearable to 0 by a solver. Each board keeps your best and its stars until the month ends. The boards run on a two-year cycle (24 sets), so a month's set returns two years later, fresh
 - **Levels**: each level has goals to meet within a number of moves: reach a score, collect some of a sweet,
   clear all the sugar dust, or make some specials. A level ends as soon as its goals are met (a score level
   plays all its moves); each move left becomes 300 bonus points. 1 to 3 stars: by points for score levels,
@@ -510,7 +511,9 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     is beaten. Levels move here from Beta once tested; the Trail keeps its own stars, so they're beaten again.
     It's empty for now. To preview the map with every level, open the game with `?trail=all`
   - 30 levels so far in six stages: First Bites, Twist Sticks, Flames & Crystals, Shaped Boards, Sugar
-    Dust, Mix 1. Moves and star targets are set by a bot that plays each level a few hundred times
+    Dust, Mix 1. World 1 uses 4 kinds of sweets, except its last level (5). Moves (or goal counts) and star
+    targets are set by a casual bot (a random move half the time) that plays each level a few hundred times;
+    the first stage uses a bot that only makes random moves, so it's easy for someone brand new
 - A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail and Beta.
   Resume is offered on that mode's screen (or the level's intro); starting another game asks first. A quit
   game doesn't count

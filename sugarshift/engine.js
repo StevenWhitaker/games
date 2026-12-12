@@ -512,6 +512,29 @@
     return v;
   }
 
+  // Clear-out stars for a board, measured against random play: plays `games` games of random
+  // moves (the same games every time, from the board's seed) and returns the most sweets left
+  // for [1 star, 2 stars, 3 stars]: a typical random game, its best 10%, and all clear.
+  function clearStars(st, games) {
+    games = games || 80;
+    var seq = st.seed >>> 0, left = [];
+    function rnd() { seq = (Math.imul(seq, 1664525) + 1013904223) >>> 0; return seq / 4294967296; }
+    for (var g = 0; g < games; g++) {
+      var p = st;
+      while (!p.over) {
+        var ms = findMoves(p); if (!ms.length) break;
+        var m = ms[Math.floor(rnd() * ms.length)];
+        p = move(p, m.a, m.b, true).state;
+      }
+      left.push(piecesLeft(p));
+    }
+    left.sort(function (a, b) { return a - b; });
+    var one = Math.max(2, left[Math.floor((games - 1) / 2)]);
+    var two = Math.max(1, Math.min(one - 1, left[Math.floor((games - 1) / 10)]));
+    return [one, two, 0];
+  }
+  function clearStarsFor(left, t) { return left <= t[2] ? 3 : left <= t[1] ? 2 : left <= t[0] ? 1 : 0; }
+
   // Looks one move ahead and usually picks the best; sometimes a random good move instead.
   // random: a function like Math.random.
   function botMove(st, random) {
@@ -530,7 +553,8 @@
     KINDS: KINDS, SHAPES: SHAPES, POINTS: POINTS, BLAST_POINTS: BLAST_POINTS, DUST_POINTS: DUST_POINTS, LEFTOVER_POINTS: LEFTOVER_POINTS,
     goalDone: goalDone, goalsMet: goalsMet, starsFor: starsFor, hasScoreGoal: hasScoreGoal,
     newGame: newGame, move: move, moveWorks: moveWorks, findMoves: findMoves, hasMove: hasMove,
-    findGroups: findGroups, settle: settle, piecesLeft: piecesLeft, shuffle: shuffle, clone: clone, botMove: botMove, adjacent: adjacent
+    findGroups: findGroups, settle: settle, piecesLeft: piecesLeft, shuffle: shuffle, clone: clone, botMove: botMove, adjacent: adjacent,
+    clearStars: clearStars, clearStarsFor: clearStarsFor
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
