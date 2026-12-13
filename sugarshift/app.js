@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.9';
+  var APP_VERSION = '0.1.10';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -695,6 +695,15 @@
     var b = ev.target.closest('.lv'); if (b) openIntro({ list: 'beta', id: b.getAttribute('data-id') });
   });
   $('beta-back').addEventListener('click', function () { show('home'); });
+  // Tucked away: Options, then Reset Beta Progress, then a confirm. Only the Beta stars and save go.
+  $('beta-options').addEventListener('click', function () {
+    confirmBox('Beta Options', 'Your Beta stars are kept apart from the Trail.', 'Reset Beta Progress', function () {
+      confirmBox('Reset Beta progress?', 'This clears your stars on every Beta level and any Beta level in progress. Your Trail progress and scores stay.', 'Reset', function () {
+        store(KEY.betaProgress, null); store(KEY.betaSave, null);
+        renderBeta(); toast('Beta progress reset');
+      });
+    }, { cancel: 'Done', stack: true });
+  });
   $('beta-resume-btn').addEventListener('click', function () {
     var save = load(KEY.betaSave); if (save) startLevel(save.ctx, save.state);
   });

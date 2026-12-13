@@ -515,7 +515,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   otherwise by moves left. Each level always starts the same, and each column refills the same way every
   time. Levels come in stages of 5; the 5th is a challenge (a crown). A stage's first level shows a hint
   card once, and a level that teaches a move starts with that move glowing
-  - **Sweet Tooth Beta**: every level, all open: new levels to try out while they're tuned
+  - **Sweet Tooth Beta**: every level, all open: new levels to try out while they're tuned. Options at the bottom of its page can reset its stars
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. Levels move here from Beta once tested; the Trail keeps its own stars, so they're beaten again.
     It's empty for now. To preview the map with every level, open the game with `?trail=all`
