@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.11';
+  var APP_VERSION = '0.1.12';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -1298,7 +1298,10 @@
     game = res.state;
     updateHud(); // moves left
     saveGame();
+    var mine = game;
     playSteps(res.steps, function () {
+      // Left or ended while the move played out: nothing more to do for it
+      if (game !== mine || mine.endedEarly) return;
       busy = false;
       shownScore = game.score; shownLeft = E.piecesLeft(game); shownMoves = game.movesLeft;
       if (game.goals) shownGot = game.goals.map(function (g) { return g.got; });
@@ -1321,7 +1324,7 @@
     var place = addScore(gameSetup, game.score);
     lastAt = place ? scoresFor(gameSetup)[place - 1].at : 0;
     $('end-score').textContent = fmt(game.score);
-    $('end-title').textContent = 'Out of moves!';
+    $('end-title').textContent = game.endedEarly ? 'Game ended' : 'Out of moves!';
     $('end-note').textContent = place === 1 ? 'New best score!' : place ? 'That\'s #' + place + ' on your high scores!' : 'Not in your top 10 this time.';
     setTimeout(function () { $('end').classList.remove('hidden'); }, 500);
   }
@@ -1333,7 +1336,7 @@
       if (miss && miss.t === 'dust') return 'You reached the score, but some sugar dust was left. Clear it all to win!';
       if (miss) return 'You reached the score, but not every goal was met.';
     }
-    return 'So close! Give it another try.';
+    return game.endedEarly ? 'Not every goal was met.' : 'So close! Give it another try.';
   }
   function finishLevel() {
     var ctx = meta.ctx, e = BY_ID[ctx.id], won = !!game.won, stars = E.starsFor(game, e.lv.stars);
@@ -1345,12 +1348,12 @@
     // Count losses toward the offer to skip; a win clears them.
     var mercy = false;
     if (ctx.list === 'trail' && won) setTries(ctx.id, null);
-    else if (ctx.list === 'trail' && !old) {
+    else if (ctx.list === 'trail' && !old && !game.endedEarly) { // ending a level early isn't a try
       var t = triesFor(ctx.id); t.n++; setTries(ctx.id, t);
       mercy = canSkip(ctx) && !t.asked;
     }
     $('end-skip').classList.toggle('hidden', won || !canSkip(ctx));
-    $('end-title').textContent = won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : 'Out of moves';
+    $('end-title').textContent = won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : game.endedEarly ? 'Game ended' : 'Out of moves';
     $('end-stars').innerHTML = starText(stars);
     $('end-stars').classList.toggle('hidden', !won);
     $('end-score').textContent = fmt(game.score);
@@ -1375,7 +1378,7 @@
     $('end-stars').classList.remove('hidden');
     // A full clear is the real prize: rainbow stars and a shining dialog
     $('end').classList.toggle('all-clear', left === 0);
-    $('end-title').textContent = res.left === 0 ? 'All clear!' : 'No moves left';
+    $('end-title').textContent = res.left === 0 ? 'All clear!' : game.endedEarly ? 'Game ended' : 'No moves left';
     $('end-score').textContent = res.left === 0 ? plural(res.turns, 'move') : res.left + ' left';
     $('end-note').textContent = (res.left === 0 ? 'Every sweet cleared. ' : 'in ' + plural(res.turns, 'move') + '. ') +
       (!r.old ? '' : r.isBest ? 'A new best!' : 'Your best: ' + describe(r.old) + '.') +
@@ -1458,17 +1461,37 @@
   // ---------- Back and quit ----------
 
   // There's nothing to pause (no timers), so Back leaves at once, asking first only once a move has been made
+  // The End Game confirmation: what ending now gives (keeps: whether it counts). Score Rush's score and
+  // Clear-out's sweets left always count; a level counts as won only once every goal is met, otherwise
+  // ending it is a loss.
+  function endWording() {
+    if (meta.mode === 'clear') {
+      var left = E.piecesLeft(game);
+      return { keeps: true, text: 'You have ' + left + (left === 1 ? ' sweet' : ' sweets') + ' left.' };
+    }
+    if (!isLevel() || E.goalsMet(game) && E.hasScoreGoal(game)) return { keeps: true, text: 'Your score is ' + fmt(game.score) + '.' };
+    var sg = game.goals.filter(function (g) { return g.t === 'score'; })[0];
+    if (sg && game.score >= sg.n) return { keeps: false, text: 'Your score is ' + fmt(game.score) + ', but some sugar dust is left.' };
+    return { keeps: false, text: 'The level\'s goals aren\'t met yet.' };
+  }
+  // Ends the game where it stands (no bonus for moves left) and shows its end box
+  function endEarly() {
+    game.over = true; game.endedEarly = true;
+    if (game.goals) game.won = E.goalsMet(game);
+    busy = false; selected = -1; hint = null;
+    finish();
+  }
   $('game-back').addEventListener('click', function () {
     if (!game) return;
     function quit() { store(saveKey(), null); game = null; show(meta.mode); }
     if (!game.movesUsed || game.over) { quit(); return; } // nothing to lose
-    // Continue Later leaves the game saved (it's saved after every move), to resume from its mode's page;
-    // Quit Game asks once more
+    // Continue Later leaves the game saved (it's saved after every move), to resume from its mode's page.
+    // A game with something to keep (Score Rush's score, a Clear-out result, a won score level) can be
+    // ended now, keeping it; otherwise Quit Game. Either asks once more.
     function later() { game = null; show(meta.mode); }
-    function askQuit() {
-      confirmBox('Quit this game?', isLevel() ? 'Your moves on this level will be lost.' : meta.mode === 'clear' ? 'It won\'t count toward your bests.' : 'It won\'t count toward your high scores.', 'Quit', quit);
-    }
-    confirmBox('Leave this game?', '', 'Continue Later', later, { safe: true, stack: true, cancel: 'Keep Playing', alt: { label: 'Quit Game', fn: askQuit } });
+    function askEnd() { var w = endWording(); confirmBox('End this game?', w.text, 'End Game', endEarly, { safe: w.keeps }); }
+    confirmBox('Leave this game?', '', 'Continue Later', later, { safe: true, stack: true, cancel: 'Keep Playing',
+      alt: { label: 'End Game', fn: askEnd } });
   });
 
   // Block pinch-zoom on iOS.

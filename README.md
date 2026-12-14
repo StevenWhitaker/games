@@ -567,9 +567,14 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   its old place
 - A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail and Beta.
   A game with no move made yet isn't kept. Resume is offered on that mode's screen (or the level's intro);
-  starting another game asks first. A quit game doesn't count. In a game, Back (bottom left) leaves at once
-  if no move has been made; otherwise it offers Continue Later (back to the mode's page, with the game kept
-  to resume), Quit Game (which asks once more), or Keep Playing
+  starting another game asks first. In a game, Back (bottom left) leaves at once if no move has been made;
+  otherwise it offers Continue Later (back to the mode's page, with the game kept to resume), End Game, or
+  Keep Playing. End Game asks once more, saying where the game stands ("Your score is 12,360.", "You have
+  25 sweets left.", "The level's goals aren't met yet.", or on level 22 "Your score is 25,000, but some
+  sugar dust is left."), then ends it there and shows its end box ("Game ended"). Score Rush's score goes
+  on the high scores and Clear-out's sweets left count toward bests and stars; a level counts as won only if
+  every goal is met (no bonus for moves left), otherwise it's a loss, though not one that counts toward
+  the Trail's offer to skip a level
 - Each mode's page has its Back pinned at the bottom left, where it is in a game, so it's there however far
   the page scrolls; each page's scrolling ends with room for it. Its header holds just the title, centered
 - Tapping the middle box of the top bar shows more: a level's goals with how many are still needed and
