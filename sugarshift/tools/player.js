@@ -17,7 +17,7 @@ function optsFor(lv, moves, seed, goals) {
   goals = goals || lv.goals;
   var kinds = lv.sweets.split(' ').map(function (n) { return E.KINDS.indexOf(n); }).sort(function (a, b) { return a - b; });
   return {
-    mode: 'level', moves: moves, seed: seed, kindSet: kinds, rows: lv.shape, dustRows: lv.dust, specials: lv.specials,
+    mode: 'level', moves: moves, seed: seed, kindSet: kinds, rows: lv.shape, dustRows: lv.dust, specials: lv.specials, place: lv.place,
     start: lv.start, boost: lv.boost, dustPoints: lv.dustPoints,
     goals: goals.map(function (g) { return { t: g.t, n: g.t === 'score' && !g.n ? 1e9 : g.n, k: g.k ? E.KINDS.indexOf(g.k) : undefined, s: g.s }; })
   };

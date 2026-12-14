@@ -142,14 +142,10 @@
     }
     if (!s) return null;
     for (var p = 0; p < (prefer || []).length; p++) if (g.cells.indexOf(prefer[p]) >= 0) { at = prefer[p]; break; }
-    // A spot whose piece is a special fires instead, so pick another.
-    if (st.cells[at] && st.cells[at].s) {
-      var free = g.cells.filter(function (i) { return st.cells[i] && !st.cells[i].s; });
-      if (!free.length) return null;
-      at = free[0];
-    }
+    // A spot whose piece is a special (like a Zip Drop the player moved into the match): that
+    // special fires, and the new one appears in its spot once it's gone (fresh).
     var k = st.cells[at].k;
-    return { at: at, s: s, k: s === 'crystal' ? -1 : k };
+    return { at: at, s: s, k: s === 'crystal' ? -1 : k, fresh: !!st.cells[at].s };
   }
 
   function groupPoints(g) { return POINTS[Math.min(5, g.cells.length)]; }
@@ -334,7 +330,8 @@
   // goals (see GOALS below), and their refills come one stream per column. Also, optionally:
   //   specials: [{ i, s }] placed on the first board; start: ['stick'|'bomb'|'crystal', ...] placed
   //   at spots picked from the seed; boost: specials whose blasts score double, like ['stick'];
-  //   dustPoints: points for each layer of sugar dust cleared.
+  //   dustPoints: points for each layer of sugar dust cleared; place: [{ i, k }] plain sweets at
+  //   fixed spots on the first board (k a sweet's index or name, like 'mint').
   function newGame(opts) {
     var seed = (opts.seed === undefined ? Math.floor(Math.random() * 4294967296) : opts.seed) >>> 0;
     var st = {
@@ -371,6 +368,7 @@
       for (var cs = 0; cs < st.w; cs++) st.colSeeds.push((seed * 31 + cs * 7919 + 12345) >>> 0);
     }
     fillFresh(st);
+    if (opts.place) opts.place.forEach(function (q) { var p = st.cells[q.i]; if (p) p.k = typeof q.k === 'string' ? KINDS.indexOf(q.k) : q.k; });
     if (opts.specials) opts.specials.forEach(function (sp) { var p = st.cells[sp.i]; if (p) { p.s = sp.s; if (sp.s === 'crystal') p.k = -1; } });
     if (opts.start) placeSpecials(st, opts.start);
     if (st.dustOn) placeDust(st);
@@ -498,12 +496,15 @@
       groups.forEach(function (g) {
         matchPoints += groupPoints(g);
         var sp = specialFor(st, g, prefer);
-        if (sp) { keep.push(sp.at); made.push(sp); }
+        if (sp) { if (!sp.fresh) keep.push(sp.at); made.push(sp); }
         g.cells.forEach(function (i) { hits.push(i); });
       });
       var s0 = start || {};
       res = clearWave(st, { fire: s0.fire, hits: hits, blast: s0.blast, outright: s0.outright, keep: keep, src: s0.src }, wave);
-      made.forEach(function (sp) { var p = st.cells[sp.at]; if (p) { p.s = sp.s; p.k = sp.k; } });
+      made.forEach(function (sp) {
+        if (sp.fresh) { if (!st.cells[sp.at]) st.cells[sp.at] = newPiece(st, sp.k, sp.s); return; }
+        var p = st.cells[sp.at]; if (p) { p.s = sp.s; p.k = sp.k; }
+      });
       track(st, { cleared: res.cleared, dustCleared: res.dustCleared, made: made });
       var pts = res.points + matchPoints * wave;
       total += pts;

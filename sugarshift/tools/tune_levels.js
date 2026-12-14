@@ -7,7 +7,8 @@
  * the time (otherwise any move that works).
  *
  * Each level's first-try chances for 1, 2 and 3 stars (PASS, by its place in the stage):
- *   first level of a stage 95% / 80% / 60%, other levels 70% / 50% / 30%, challenge 40% / 20% / 5%.
+ *   first level of a stage 95% / 80% / 60%, other levels 70% / 50% / 30%, challenge 40% / 20% / 5%
+ *   (a level's own pass, if it has one, instead).
  * For each level it plays a few hundred games and sets:
  *   - score levels (moves fixed): the 1-, 2- and 3-star scores at those chances
  *   - score levels with another goal too (like clearing the dust, needed to win): the fewest moves
@@ -77,7 +78,7 @@ function closest(values, rate, min) {
 
 function tune(lv, n) {
   var seq = 1; function rand() { seq = (seq * 1664525 + 1013904223) >>> 0; return seq / 4294967296; }
-  var out = { id: lv.id }, pass = passFor(n % 5);
+  var out = { id: lv.id }, pass = lv.pass || passFor(n % 5); // a level may set its own
   // Starting board
   var seed = 1000 + n * 97;
   if (lv.teach === 'combo' && !lv.specials) {
@@ -174,6 +175,7 @@ if (!W.isMainThread) {
         if (lv.shape) L.shape = lv.shape;
         if (lv.dust) L.dust = lv.dust;
         if (lv.specials) L.specials = lv.specials;
+        if (lv.place) L.place = lv.place;
         if (lv.start) L.start = lv.start;
         if (lv.hint) L.hint = lv.hint;
         if (lv.boost) L.boost = lv.boost;

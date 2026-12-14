@@ -478,6 +478,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   - an L or T: a Flame Drop (clears the 3 x 3 around it)
   - 5 in a row: a sugar crystal (no sweet of its own)
   - A special appears where the moved sweet ends up, else at the match's left-middle or lower-middle spot.
+    If that spot holds a special (a Zip Drop moved into a 4, say), it goes off and the new one appears there
+    once it's gone.
     Specials caught in a blast go off too; a crystal set off by a blast clears the sweet there's most of
 - Swapping two specials makes a combo, centered where the moved one lands: Zip + Zip fires a row and a
   column; Zip + Flame fires 3 rows and 3 columns; Flame + Flame clears the 5 x 5 around it outright (sugar dust
@@ -499,7 +501,11 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   moves. No points are shown. 1 to 3 stars, measured against random play, which is about how a casual first
   try goes (100 games of random moves, worked out when the board opens): the targets are set so a first try
   earns 1 / 2 / 3 stars about 85% / 60% / 30% of the time on Easy, 75% / 50% / 20% on Medium and 65% / 40% / 10%
-  on Hard. The top bar shows how few sweets to leave for the next star. Clearing every sweet is an **All clear**:
+  on Hard. The top bar's Goal box shows a pile of sweets and how many more to clear for the next star
+  (FOR ★★), with a pill of the stars earned so far under it, and a ✓ after the third. Its picture is a pile
+  of a big Crystal, a star cookie and a cupcake, since Crystals must be cleared too.
+  Each star earned shows a note under the board ("★★ 27 or fewer left", checked off in green), except on
+  the move that ends the game. Clearing every sweet is an **All clear**:
   3 stars plus its own highlight (a rainbow dialog, and a shimmering rainbow tile with a ✦ on the monthly
   boards). Three kinds of boards:
   - **Daily**: the same board for everyone each day, proven clearable to 0 by a solver (a two-year cycle
@@ -515,7 +521,9 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   otherwise by moves left. Each level always starts the same, and each column refills the same way every
   time. Levels come in stages of 5; the 5th is a challenge (a crown). A stage's first level shows a hint
   card once, and a level that teaches a move starts with that move glowing
-  - **Sweet Tooth Beta**: every level, all open: new levels to try out while they're tuned. Options at the bottom of its page can reset its stars
+  - **Sweet Tooth Beta**: every level, all open: new levels to try out while they're tuned (only the levels
+    scroll; the note and legend above them stay). Options at the bottom of its page can reset its stars
+    (and show its tip cards again). The Trail and Beta each keep their own record of tip cards seen
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. Levels move here from Beta once tested; the Trail keeps its own stars, so they're beaten again.
     It's empty for now. To preview the map with every level, open the game with `?trail=all`
@@ -529,7 +537,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     the board, picks the best-looking one 15% of the time, and sets off a Sugar Crystal half the time it has
     one). It plays each level a few hundred times, and
     the targets are set so a first try earns 1 / 2 / 3 stars about 95% / 80% / 60% of the time on a stage's
-    first level, 70% / 50% / 30% on the others, and 40% / 20% / 5% on a challenge
+    first level, 70% / 50% / 30% on the others, and 40% / 20% / 5% on a challenge (level 15, which played
+    harder than the bot found it, aims for 60% / 35% / 10%)
   - Goals: score points, collect sweets, clear the sugar dust, make specials, or set off specials (in a combo
     too). Levels lean into their stage's special: in the Zip Drops and Flame Drops & Crystals stages, every
     level after the teaching ones starts with 2 or 3 of them on the board (spots picked from the level's seed,
@@ -539,12 +548,34 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     Drop and a Flame Drop on level 14, each with its own card and the swap shown at the start
   - A score level can have one more goal: level 22 must clear all the sugar dust to win, and its stars
     still go by points
+  - A win with fewer than 3 stars offers Replay Level under Next Level (even if an earlier play got 3)
+  - On a score level, the Goal box shows the score for the next star once the first is earned (FOR ★★),
+    and turns green with a ✓ after the third
+  - While playing, a pill of stars hangs under the Goal box: on a score level the stars earned so far, otherwise
+    the stars still in reach. When one is earned or slips out of reach, the pill pops or shakes, and a note
+    under the board shows that star's line as the Goals box words it ("★★ 10,400 points", "★★★ Within 13
+    moves"), checked off in green or crossed out in red. Levels keep room under the board for it, so it never
+    covers the board. A star is earned as soon as the score shown reaches it; one slips out of reach only
+    once the move has fully played out (chain reactions and refills included). A newer note replaces one
+    still showing, and no note shows on the move that ends the level. The Goals box keeps up while it's
+    open, even during a chain reaction
+  - A level can start with a sweet in a fixed spot: level 16 has a peppermint on its middle island, which only
+    a special's blast can reach
+- **Score Rush** shows a note under the board each time this game's score passes one on the top 10 for
+  that setup: the two rows, styled as in the high scores with this game's highlighted, trade places and
+  take their new ranks. Passing several at once shows only the highest, with this game's row jumping from
+  its old place
 - A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail and Beta.
-  Resume is offered on that mode's screen (or the level's intro); starting another game asks first. A quit
-  game doesn't count. In a game, Back (bottom left) leaves at once, asking first only once a move has been made
+  A game with no move made yet isn't kept. Resume is offered on that mode's screen (or the level's intro);
+  starting another game asks first. A quit game doesn't count. In a game, Back (bottom left) leaves at once
+  if no move has been made; otherwise it offers Continue Later (back to the mode's page, with the game kept
+  to resume), Quit Game (which asks once more), or Keep Playing
+- Each mode's page has its Back pinned at the bottom left, where it is in a game, so it's there however far
+  the page scrolls; each page's scrolling ends with room for it. Its header holds just the title, centered
 - Tapping the middle box of the top bar shows more: a level's goals with how many are still needed and
   what each star takes (points, or the moves it must be done within and how many of those are left), a Clear-out board's star targets with how many more sweets to clear for each, or Score Rush's top 10 for that
   setup with this game's score placed among them
+- A game in progress shows on its mode's page as a card in the mode's color, with a gently pulsing Resume
 
 | File | Purpose |
 | --- | --- |
@@ -559,7 +590,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
 | `tools/make_icons.js` | Regenerates the icons (a sugar crystal with a cupcake and a star cookie) with the game's own drawing, using Playwright (`node sugarshift/tools/make_icons.js`) |
 | `tools/test_engine.js` | Rules tests, plus 90 bot games (`node sugarshift/tools/test_engine.js`) |
 | `tools/solver.js` | Clear-out solver: searches for a way to clear a board to 0 |
-| `tools/make_boards.js` | Picks the 720 monthly boards with the solver, about 12 minutes on many cores (`node sugarshift/tools/make_boards.js`); with `daily`, the 2,190 Daily boards (about 30 minutes) |
+| `tools/make_boards.js` | Picks the 720 monthly boards with the solver, about 12 minutes on many cores (`node sugarshift/tools/make_boards.js`); with `daily`, the 2,190 Daily boards (about 30 minutes); with `fix`, after a rule change, new solutions for the boards it broke (same boards), and new boards only where one can't be cleared anymore (a couple of minutes) |
 | `tools/boards-solutions.json`, `tools/dailies-solutions.json` | A clearing path for each monthly and Daily board (not part of the app) |
 | `tools/levels_design.js` | The levels as designed: sweets, goals, board shapes, dust, moves |
 | `tools/player.js` | The player bot: plays like a casual person on a first try (used by the two tools below) |

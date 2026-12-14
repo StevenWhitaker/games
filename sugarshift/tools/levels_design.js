@@ -17,7 +17,10 @@
  *   start: specials on the first board, like ['stick', 'stick'] (spots picked from the seed)
  *   boost: specials whose blasts score double, like ['stick'] (said on the level's intro)
  *   specials: [{ i, s }] specials at fixed spots on the first board (like two side by side for a combo)
+ *   place: [{ i, k }] sweets at fixed spots on the first board, like [{ i: 27, k: 'mint' }]
  *   hint: a hint card shown the first time the level starts (each stage's first level shows the stage's)
+ *   pass: first-try chances for 1, 2 and 3 stars, in place of the usual ones for its place in the
+ *     stage (for a level the bot finds easier than people do)
  * A score level can have one more goal, like clearing the dust: then it's won only if that goal is met
  * too, the stars still go by points, and the tuner sets the moves.
  * }
@@ -70,10 +73,12 @@ module.exports = [
     { id: 'fc2', sweets: FOUR_C, goals: [{ t: 'use', s: 'crystal', n: 2 }], teach: 'crystal' },
     { id: 'fc3', sweets: FOUR_C, goals: [{ t: 'score' }], moves: 20, start: ['bomb', 'bomb', 'crystal'], boost: ['bomb', 'crystal'] },
     { id: 'fc4', sweets: FOUR_E, goals: [{ t: 'make', s: 'bomb', n: 3 }, { t: 'collect', k: 'cupcake', n: 40 }], moves: 20, specials: pair('row', 'bomb'), start: ['bomb'], teach: 'combo', hint: 'combo2' },
-    { id: 'fc5', sweets: FOUR_C, goals: [{ t: 'make', s: 'bomb', n: 3 }, { t: 'make', s: 'crystal', n: 1 }, { t: 'collect', k: 'cotton', n: 40 }], moves: 24, start: ['bomb', 'bomb', 'crystal'] }
+    { id: 'fc5', sweets: FOUR_C, goals: [{ t: 'make', s: 'bomb', n: 3 }, { t: 'make', s: 'crystal', n: 1 }, { t: 'collect', k: 'cotton', n: 40 }], moves: 24, start: ['bomb', 'bomb', 'crystal'],
+      pass: [0.6, 0.35, 0.1] } // played harder than the bot found it: Crystals come down to luck
   ] },
   { name: 'Shaped Boards', hint: 'shape', levels: [
-    { id: 'sb1', sweets: FOUR, goals: [{ t: 'collect', k: 'mint', n: 12 }], shape: RING, moves: 16 },
+    { id: 'sb1', sweets: FOUR, goals: [{ t: 'collect', k: 'mint', n: 12 }], shape: RING, moves: 16,
+      place: [{ i: 27, k: 'mint' }] }, // a peppermint on the middle island (only a special can reach it)
     { id: 'sb2', sweets: FOUR, goals: [{ t: 'score' }], moves: 18, shape: HOURGLASS },
     { id: 'sb3', sweets: FOUR_B, goals: [{ t: 'collect', k: 'cotton', n: 25 }, { t: 'make', s: 'stick', n: 2 }], shape: TWIN, moves: 18 },
     { id: 'sb4', sweets: FOUR_E, goals: [{ t: 'collect', k: 'gumdrop', n: 45 }, { t: 'collect', k: 'cupcake', n: 45 }], shape: CROSS, moves: 20 },

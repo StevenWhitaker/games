@@ -34,7 +34,7 @@
 
   <!-- Score Rush: setup and high scores -->
   <section id="rush" class="screen hidden">
-    <header class="head" data-color="#f2b12c"><button class="back" id="rush-back" type="button">‹ Back</button><span class="head-title">Score Rush</span></header>
+    <header class="head" data-color="#f2b12c"><span class="head-title">Score Rush</span></header>
     <div class="page scroll">
       <div class="card resume-card hidden" id="rush-resume">
         <div class="label">Game in progress</div>
@@ -64,11 +64,12 @@
         <p class="note">Each setup keeps its own top 10.</p>
       </div>
     </div>
+    <button class="back page-back" id="rush-back" type="button">‹ Back</button>
   </section>
 
   <!-- Clear-out: Daily, Random and the month's boards -->
   <section id="clear" class="screen hidden">
-    <header class="head" data-color="#22b3a6"><button class="back" id="clear-back" type="button">‹ Back</button><span class="head-title">Clear-out</span></header>
+    <header class="head" data-color="#22b3a6"><span class="head-title">Clear-out</span></header>
     <div class="page scroll">
       <div class="card resume-card hidden" id="clear-resume">
         <div class="label">Game in progress</div>
@@ -92,11 +93,12 @@
         <p class="note" id="month-note"></p>
       </div>
     </div>
+    <button class="back page-back" id="clear-back" type="button">‹ Back</button>
   </section>
 
   <!-- Sweet Tooth Trail: the map -->
   <section id="trail" class="screen hidden">
-    <header class="head" data-color="#e8578a"><button class="back" id="trail-back" type="button">‹ Back</button><span class="head-title">Sweet Tooth Trail</span></header>
+    <header class="head" data-color="#e8578a"><span class="head-title">Sweet Tooth Trail</span></header>
     <div class="world-sign" id="world-sign"></div>
     <div class="map-scroll" id="map-scroll"><div class="map" id="map"></div></div>
     <div class="card trail-empty hidden" id="trail-empty">
@@ -104,21 +106,25 @@
       <p>Levels join the Trail once they've been tried out in <b>Sweet Tooth Beta</b>. Play them there for now!</p>
       <button class="mode m-grape center-label" id="trail-to-beta" type="button">Go to Sweet Tooth Beta</button>
     </div>
+    <button class="back page-back" id="trail-back" type="button">‹ Back</button>
   </section>
 
   <!-- Sweet Tooth Beta: every level, all open -->
   <section id="beta" class="screen hidden">
-    <header class="head" data-color="#9a5bd0"><button class="back" id="beta-back" type="button">‹ Back</button><span class="head-title">Sweet Tooth Beta</span></header>
-    <div class="page scroll">
+    <header class="head" data-color="#9a5bd0"><span class="head-title">Sweet Tooth Beta</span></header>
+    <div class="page beta-page">
       <div class="card resume-card hidden" id="beta-resume">
         <div class="label">Level in progress</div>
         <div class="resume-row"><span id="beta-resume-info"></span><button class="pill m-grape" id="beta-resume-btn" type="button">Resume</button></div>
       </div>
       <p class="beta-intro">Future levels, still being tuned. All open; they may change before they join the Trail.</p>
       <div class="legend"><i></i>Challenge level</div>
-      <div class="beta-grid" id="beta-grid"></div>
-      <button class="text-btn" id="beta-options" type="button">Options</button>
+      <div class="beta-scroll" id="beta-scroll">
+        <div class="beta-grid" id="beta-grid"></div>
+        <button class="text-btn" id="beta-options" type="button">Options</button>
+      </div>
     </div>
+    <button class="back page-back" id="beta-back" type="button">‹ Back</button>
   </section>
 
   <!-- Playing -->
@@ -130,10 +136,11 @@
     <div class="hud">
       <div class="box"><div class="big" id="hud-moves">20</div><div class="lbl" id="hud-moves-lbl">Moves</div></div>
       <div class="box tap-box" id="hud-best-box" role="button" tabindex="0" aria-label="Show details"><div class="big small-num" id="hud-best">0</div><div class="lbl" id="hud-best-lbl">Best</div></div>
-      <div class="box goal-box tap-box hidden" id="hud-goal-box" role="button" tabindex="0" aria-label="Show all goals"><div class="goals" id="hud-goals"></div><div class="lbl">Goal</div></div>
+      <div class="box goal-box tap-box hidden" id="hud-goal-box" role="button" tabindex="0" aria-label="Show all goals"><div class="goals" id="hud-goals"></div><div class="lbl" id="hud-goal-lbl">Goal</div></div>
       <div class="box"><div class="big small-num" id="hud-score">0</div><div class="lbl" id="hud-score-lbl">Score</div></div>
+      <div class="hud-stars hidden" id="hud-stars"></div>
     </div>
-    <div class="board-wrap" id="board-wrap"><canvas id="board"></canvas></div>
+    <div class="board-wrap" id="board-wrap"><div class="star-note" id="star-note"></div><canvas id="board"></canvas></div>
     <div class="game-bottom">
       <button class="back game-back" id="game-back" type="button">‹ Back</button>
       <button class="back help-btn" id="help" type="button" aria-label="Specials">?</button>
@@ -149,6 +156,7 @@
       <p id="end-note"></p>
       <div class="modal-col">
         <button id="end-again" class="mode m-gold center-label" type="button">Play Again</button>
+        <button id="end-replay" class="pill-btn hidden" type="button">Replay Level</button>
         <button id="end-skip" class="pill-btn hidden" type="button">Skip Level</button>
         <button id="end-done" class="pill-btn" type="button">Done</button>
       </div>
@@ -211,6 +219,7 @@
       <p id="confirm-text"></p>
       <div class="modal-buttons" id="confirm-buttons">
         <button id="confirm-cancel" class="pill-btn" type="button">Cancel</button>
+        <button id="confirm-alt" class="pill-btn danger hidden" type="button"></button>
         <button id="confirm-ok" class="pill-btn danger" type="button">OK</button>
       </div>
     </div>

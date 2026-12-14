@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.10';
+  var APP_VERSION = '0.1.11';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -14,7 +14,7 @@
   var KEY = { setup: 'sugarshift.rush.setup', scores: 'sugarshift.rush.scores', save: 'sugarshift.rush.save',
     clearKinds: 'sugarshift.clear.kinds', clearDay: 'sugarshift.clear.day', clearMonth: 'sugarshift.clear.month', clearSave: 'sugarshift.clear.save',
     trailSave: 'sugarshift.trail.save', betaSave: 'sugarshift.beta.save', trailProgress: 'sugarshift.trail.progress', betaProgress: 'sugarshift.beta.progress',
-    trailTries: 'sugarshift.trail.tries', hints: 'sugarshift.hints' };
+    trailTries: 'sugarshift.trail.tries', trailHints: 'sugarshift.trail.hints', betaHints: 'sugarshift.beta.hints' };
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function store(key, value) {
     try {
@@ -125,23 +125,32 @@
   var confirmOk = null;
   // opts (optional): { cancel: label, onCancel: fn, safe: true for a friendly OK button instead of red,
   //   stack: true to put the buttons one above the other, OK on top }
-  var confirmCancel = null;
+  var confirmCancel = null, confirmAlt = null;
   function confirmBox(title, text, okLabel, onOk, opts) {
     opts = opts || {};
     $('confirm-title').textContent = title; $('confirm-text').textContent = text;
+    $('confirm-text').classList.toggle('hidden', !text);
     $('confirm-ok').textContent = okLabel; confirmOk = onOk;
     $('confirm-ok').className = 'pill-btn ' + (opts.safe ? 'go' : 'danger');
     $('confirm-cancel').textContent = opts.cancel || 'Cancel'; confirmCancel = opts.onCancel || null;
+    // A third choice (opts.alt = { label, fn }), shown between the two
+    confirmAlt = opts.alt ? opts.alt.fn : null;
+    $('confirm-alt').classList.toggle('hidden', !opts.alt);
+    if (opts.alt) $('confirm-alt').textContent = opts.alt.label;
     $('confirm-buttons').classList.toggle('stack', !!opts.stack);
     $('confirm').classList.remove('hidden');
   }
   $('confirm-cancel').addEventListener('click', function () {
     $('confirm').classList.add('hidden');
-    var f = confirmCancel; confirmOk = confirmCancel = null; if (f) f();
+    var f = confirmCancel; confirmOk = confirmCancel = confirmAlt = null; if (f) f();
+  });
+  $('confirm-alt').addEventListener('click', function () {
+    $('confirm').classList.add('hidden');
+    var f = confirmAlt; confirmOk = confirmCancel = confirmAlt = null; if (f) f();
   });
   $('confirm-ok').addEventListener('click', function () {
     $('confirm').classList.add('hidden');
-    var f = confirmOk; confirmOk = confirmCancel = null; if (f) f();
+    var f = confirmOk; confirmOk = confirmCancel = confirmAlt = null; if (f) f();
   });
 
   // Icing drips under each header, in its color.
@@ -376,7 +385,7 @@
   function kindIdx(name) { return E.KINDS.indexOf(name); }
   function levelGame(lv) {
     return E.newGame({
-      mode: 'level', moves: lv.moves, seed: lv.seed, rows: lv.shape, dustRows: lv.dust, specials: lv.specials,
+      mode: 'level', moves: lv.moves, seed: lv.seed, rows: lv.shape, dustRows: lv.dust, specials: lv.specials, place: lv.place,
       start: lv.start, boost: lv.boost, dustPoints: lv.dustPoints,
       kindSet: lv.sweets.split(' ').map(kindIdx).sort(function (a, b) { return a - b; }),
       goals: lv.goals.map(function (g) { return { t: g.t, n: g.n, k: g.k ? kindIdx(g.k) : undefined, s: g.s }; })
@@ -513,14 +522,21 @@
     confirmBox('Start over?', 'Your moves so far on this level will be lost.', 'Start Over', function () { startLevel(ctx); });
   });
 
+  // Tip cards seen, kept apart for the Trail and Beta: { name: true }. They used to be shared (before
+  // v0.1.11), when only Beta had levels, so those go to Beta.
+  function hintsKey(list) { return list === 'trail' ? KEY.trailHints : KEY.betaHints; }
+  (function () {
+    var old = load('sugarshift.hints');
+    if (old) { if (!load(KEY.betaHints)) store(KEY.betaHints, old); store('sugarshift.hints', null); }
+  })();
   function startLevel(ctx, state) {
     var e = BY_ID[ctx.id];
     startGame(state || levelGame(e.lv), { mode: ctx.list, ctx: ctx });
     if (game.movesUsed === 0 && e.lv.teachMove) { hint = e.lv.teachMove; kick(); }
-    var seen = load(KEY.hints) || {};
+    var seen = load(hintsKey(ctx.list)) || {};
     // A level's own hint card (like combos), or the stage's on its first level
     var hk = e.lv.hint || (e.l === 0 ? e.stage.hint : null);
-    if (hk && !seen[hk] && HINTS[hk]) showHint(hk);
+    if (hk && !seen[hk] && HINTS[hk]) showHint(hk, ctx.list);
   }
 
   // ---------- Hint cards (once, at the start of each stage) ----------
@@ -541,7 +557,7 @@
     combo2: { title: 'More Combos', pics: ['row:cupcake', '@plus', 'bomb:bear'],
       text: 'A Zip Drop and a Flame Drop fire three rows and three columns at once. There are other combos as well; tap ? at the bottom of the screen for the full list.' }
   };
-  function showHint(name) {
+  function showHint(name, list) {
     var h = HINTS[name], pics = $('hint-pics');
     $('hint-title').textContent = h.title; $('hint-text').textContent = h.text;
     pics.innerHTML = '';
@@ -554,7 +570,7 @@
     $('hint').classList.remove('hidden');
     $('hint-ok').onclick = function () {
       $('hint').classList.add('hidden');
-      var seen = load(KEY.hints) || {}; seen[name] = true; store(KEY.hints, seen);
+      var seen = load(hintsKey(list)) || {}; seen[name] = true; store(hintsKey(list), seen);
     };
   }
 
@@ -602,6 +618,13 @@
   // or Score Rush's top 10 with this game's score placed among them.
   function openInfo() {
     if (!game || game.over) return;
+    renderInfo();
+    clearTimeout(idle.timer);
+    $('goals-dlg').classList.remove('hidden');
+    fitGoals($('goals-list'));
+  }
+  // Fills the Goals box; also called while it's open, so points and goals keep up with a chain reaction
+  function renderInfo() {
     var box = $('goals-list'), table = $('goals-scores'), foot;
     box.innerHTML = ''; table.innerHTML = '';
     box.classList.toggle('hidden', meta.mode === 'rush'); table.classList.toggle('hidden', meta.mode !== 'rush');
@@ -664,9 +687,6 @@
         (gameSetup.shaped ? ' · Shaped' : '') + (gameSetup.dust ? ' · Dust' : '');
     }
     $('goals-moves').textContent = foot;
-    clearTimeout(idle.timer);
-    $('goals-dlg').classList.remove('hidden');
-    fitGoals(box);
   }
   ['hud-goal-box', 'hud-best-box'].forEach(function (id) {
     $(id).addEventListener('click', openInfo);
@@ -695,11 +715,11 @@
     var b = ev.target.closest('.lv'); if (b) openIntro({ list: 'beta', id: b.getAttribute('data-id') });
   });
   $('beta-back').addEventListener('click', function () { show('home'); });
-  // Tucked away: Options, then Reset Beta Progress, then a confirm. Only the Beta stars and save go.
+  // Tucked away: Options, then Reset Beta Progress, then a confirm. The Beta stars and save go, and the tip cards show again.
   $('beta-options').addEventListener('click', function () {
     confirmBox('Beta Options', 'Your Beta stars are kept apart from the Trail.', 'Reset Beta Progress', function () {
-      confirmBox('Reset Beta progress?', 'This clears your stars on every Beta level and any Beta level in progress. Your Trail progress and scores stay.', 'Reset', function () {
-        store(KEY.betaProgress, null); store(KEY.betaSave, null);
+      confirmBox('Reset Beta progress?', 'This clears your stars on every Beta level and any Beta level in progress.', 'Reset', function () {
+        store(KEY.betaProgress, null); store(KEY.betaSave, null); store(KEY.betaHints, null);
         renderBeta(); toast('Beta progress reset');
       });
     }, { cancel: 'Done', stack: true });
@@ -716,7 +736,8 @@
     var got = ids.reduce(function (a, id) { return a + (prog[id] ? prog[id].stars : 0); }, 0);
     $('world-sign').innerHTML = 'World 1 · ' + WORLDS[0] + (ids.length ? '<small>★ ' + got + ' / ' + ids.length * 3 + '</small>' : '');
     map.innerHTML = '';
-    var W = Math.min(window.innerWidth, 480), STEP = 70, GAP = 44, TOP = 150, BOTTOM = 80, xs = [0.28, 0.5, 0.72, 0.5];
+    // BOTTOM leaves room under level 1 for the pinned Back button
+    var W = Math.min(window.innerWidth, 480), STEP = 70, GAP = 44, TOP = 150, BOTTOM = 130, xs = [0.28, 0.5, 0.72, 0.5];
     // Where each stop goes, bottom to top; a little extra room where a stage starts.
     var pts = [], y = 0, stagesAt = [];
     ids.forEach(function (id, k) {
@@ -734,7 +755,7 @@
     A.bakery(x, W, H, 21);
     // Props along the edges, clear of the path
     var R = A.rand(5), props = ['cookie', 'donut', 'cupcake', 'mint', 'gumdrop', 'cotton', 'bear'];
-    for (var py = H - 60, n = 0; py > 40; py -= 150 + R() * 60, n++) {
+    for (var py = H - 110, n = 0; py > 40; py -= 150 + R() * 60, n++) {
       var left = n % 2 === 0, px = left ? 14 + R() * 24 : W - 14 - R() * 24;
       if (n % 5 === 2) A.towel(x, left ? -10 : W + 10, py, left ? 0.3 : -0.3, 110, 140);
       else if (n % 5 === 4) A.rollingPin(x, left ? 20 : W - 20, py, left ? 1.2 : -1.2, 110);
@@ -792,7 +813,8 @@
   function saveKeyOf(mode) { return { rush: KEY.save, clear: KEY.clearSave, trail: KEY.trailSave, beta: KEY.betaSave }[mode]; }
   function saveKey() { return saveKeyOf(meta.mode); }
   function isLevel() { return meta.mode === 'trail' || meta.mode === 'beta'; }
-  function saveGame() { store(saveKey(), game.over ? null : { state: game, ctx: meta.ctx }); }
+  // Saved after every move; a game with no move made yet isn't kept (nothing to resume)
+  function saveGame() { store(saveKey(), game.over || !game.movesUsed ? null : { state: game, ctx: meta.ctx }); }
 
   function startGame(st, m) {
     game = st; meta = m;
@@ -803,14 +825,17 @@
     saveGame();
     var clear = meta.mode === 'clear', level = isLevel();
     $('game-title').textContent = clear ? titleFor(meta.ctx) : level ? (meta.mode === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(meta.ctx) : 'Score Rush' + (DIFF[gameSetup.kinds] ? ' · ' + DIFF[gameSetup.kinds][0] : '');
-    $('hud-best-box').classList.toggle('hidden', level);
-    $('hud-goal-box').classList.toggle('hidden', !level);
+    $('hud-best-box').classList.toggle('hidden', level || clear);
+    $('hud-goal-box').classList.toggle('hidden', !level && !clear);
+    $('hud-goal-lbl').textContent = 'Goal';
     if (level) buildGoals();
+    if (clear) buildClearGoal();
     $('hud-moves-lbl').textContent = clear ? 'Left' : 'Moves';
     $('hud-score-lbl').textContent = clear ? 'Moves' : 'Score';
     $('hud-best-lbl').textContent = 'Best'; $('hud-best-lbl').style.fontSize = ''; $('hud-best').classList.remove('met');
-    $('hud-best-box').classList.toggle('wide', clear); // room for SWEETS FOR ★★★
-    lblFit = false;
+    starsShown = -1; rushRank = -1; shownMoves = st.movesLeft;
+    // A new game: the star pill and note start still (no leftover pop or shake from the last level)
+    $('hud-stars').classList.remove('pop', 'drop'); clearTimeout(starNoteTimer); $('star-note').className = 'star-note';
     // Points can get big, so the score is in smaller digits; Clear-out's moves don't, so they match LEFT
     $('hud-score').classList.toggle('small-num', !clear);
     if (!clear) { var best = scoresFor(gameSetup)[0]; $('hud-best').textContent = best ? fmt(best.score) : '–'; }
@@ -838,35 +863,131 @@
     var els = $('hud-goals').children;
     game.goals.forEach(function (g, i) {
       var el = els[i]; if (!el) return;
-      if (g.t === 'score') { el.innerHTML = (shownScore >= g.n ? '<span class="goal-chk">✓</span>' : '') + fmt(g.n); el.classList.toggle('met', shownScore >= g.n); return; }
+      if (g.t === 'score') {
+        // The next star's score to shoot for (FOR ★★), green with a check once all three are in
+        var st3 = BY_ID[meta.ctx.id].lv.stars, k = 0;
+        while (k < 3 && shownScore >= st3[k]) k++;
+        el.innerHTML = (k === 3 ? '<span class="goal-chk">✓</span>' : '') + fmt(st3[Math.min(k, 2)]);
+        el.classList.toggle('met', k === 3);
+        var lbl = k === 0 ? 'Goal' : k < 3 ? 'For <span class="hud-star">' + '★★★'.slice(0, k + 1) + '</span>' : '<span class="hud-star">★★★</span>';
+        if ($('hud-goal-lbl').innerHTML !== lbl) $('hud-goal-lbl').innerHTML = lbl;
+        return;
+      }
       var left = Math.max(0, g.n - shownGot[i]);
       el.lastChild.textContent = left ? left : '✓';
       el.classList.toggle('met', !left);
     });
   }
 
-  var shownLeft = 0, lblFit = false;
+  // Clear-out's Goal box: a pile of sweets and how many more to clear for the next star (FOR ★★); a ✓
+  // once all three are in
+  function buildClearGoal() {
+    var el = document.createElement('span'); el.className = 'goal';
+    el.appendChild(pileIcon(22)); el.appendChild(document.createElement('b'));
+    $('hud-goals').innerHTML = ''; $('hud-goals').appendChild(el);
+  }
+  function updateClearGoal() {
+    var t = meta.ctx.stars, n = E.clearStarsFor(shownLeft, t), el = $('hud-goals').firstChild;
+    if (el) { el.lastChild.textContent = n < 3 ? shownLeft - t[n] : '✓'; el.classList.toggle('met', n >= 3); }
+    var lbl = 'For <span class="hud-star">' + '★★★'.slice(0, Math.min(n, 2) + 1) + '</span>';
+    if ($('hud-goal-lbl').innerHTML !== lbl) $('hud-goal-lbl').innerHTML = lbl;
+  }
+  // A pile of sweets: a big Crystal (they must be cleared too) with a star cookie and a small cupcake
+  function pileIcon(size) {
+    var c = document.createElement('canvas'), S = size * 1.4;
+    c.width = c.height = Math.round(S * dpr); c.style.width = c.style.height = S + 'px'; c.style.margin = '-4px -2px';
+    var x = c.getContext('2d'); x.scale(dpr, dpr);
+    function put(name, cx, cy, d) { var img = A.baked(name, d, dpr), f = d * 1.5; x.drawImage(img, cx - f / 2, cy - f / 2, f, f); }
+    put('crystal', S * 0.62, S * 0.4, S * 0.52); put('cookie', S * 0.36, S * 0.64, S * 0.52); put('cupcake', S * 0.7, S * 0.72, S * 0.36);
+    return c;
+  }
+
+  // A level's stars while playing, in a pill under the Goal box: on a score level the stars earned so far;
+  // otherwise the stars still in reach. When one is earned or slips out of reach, the pill pops or shakes,
+  // and a note in its own space under the board shows that star's line (as the Goals box words it) being
+  // checked off or crossed out.
+  var starsShown = -1, starNoteTimer = 0, shownMoves = 0, rushRank = -1;
+  function levelStarsNow() {
+    if (meta.mode === 'clear') return { n: E.clearStarsFor(shownLeft, meta.ctx.stars), scored: true };
+    var stars = BY_ID[meta.ctx.id].lv.stars, n = 0;
+    if (game.goals.some(function (g) { return g.t === 'score'; })) {
+      stars.forEach(function (t) { if (shownScore >= t) n++; });
+      return { n: n, scored: true };
+    }
+    // Star k needs the goals met with stars[k] moves to spare: in reach while more than that are left
+    // (counted once a move's chain reaction has settled, so a star slips away after the move plays out)
+    stars.forEach(function (t) { if (shownMoves > t || (!busy && game.won && shownMoves >= t)) n++; });
+    return { n: n, scored: false };
+  }
+  function updateStars() {
+    var pill = $('hud-stars');
+    if (meta.mode === 'rush') { pill.classList.add('hidden'); rushPassed(); return; }
+    var now = levelStarsNow(), box = $('hud-goal-box');
+    if (pill.parentNode !== box) box.appendChild(pill);
+    pill.classList.remove('hidden');
+    if (now.n === starsShown) return;
+    pill.innerHTML = starText(now.n);
+    if (starsShown >= 0) {
+      var good = now.scored && now.n > starsShown, bad = !now.scored && now.n < starsShown && now.n > 0;
+      if ((good || bad) && !game.over) { // not on the game's last move: its end box says it all
+        pill.classList.remove('pop', 'drop'); void pill.offsetWidth; pill.classList.add(good ? 'pop' : 'drop');
+        starNote(good ? now.n - 1 : starsShown - 1, good);
+      }
+    }
+    starsShown = now.n;
+  }
+  // The note for star k (0-2): its line from the Goals box, then a check or a cross
+  // A new note replaces one still showing.
+  function starNote(k, good) {
+    var text;
+    if (meta.mode === 'clear') text = meta.ctx.stars[k] + ' or fewer left';
+    else {
+      var need = BY_ID[meta.ctx.id].lv.stars[k];
+      text = game.goals.some(function (g) { return g.t === 'score'; }) ? fmt(need) + ' points' : 'Within ' + plural(game.moves - need, 'move');
+    }
+    showNote('<div class="sn-card"><span class="sn-stars">' + '★★★'.slice(0, k + 1) + '</span><span class="sn-text">' + text +
+      '</span><span class="sn-mark">' + (good ? '✓' : '✕') + '</span></div>', good ? 'good' : 'bad');
+  }
+  function showNote(html, cls) {
+    var el = $('star-note');
+    el.innerHTML = html;
+    el.className = 'star-note';
+    void el.offsetWidth;
+    el.className = 'star-note show ' + cls;
+    clearTimeout(starNoteTimer);
+    starNoteTimer = setTimeout(function () { el.classList.remove('show'); }, 3100);
+  }
+  // Score Rush: passing a score on the top 10 shows the two rows (as in the high scores) trading places,
+  // this game's moving up. Several passed at once: only the highest.
+  function rankBadge(n) { return '<span class="rank' + (n < 4 ? ' r' + n : '') + '">' + n + '</span>'; }
+  function rushPassed() {
+    var list = scoresFor(gameSetup).slice(0, 10);
+    var rank = 1 + list.filter(function (e) { return e.score >= shownScore; }).length;
+    if (rushRank > 0 && rank < rushRank && !game.over) {
+      var e = list[rank - 1];
+      // This game's row starts at its old place (passing several at once jumps it more than one)
+      showNote('<div class="sn-card sn-rush"><div class="sn-rows">' +
+        '<div class="sn-row now"><i data-r="' + rank + '">' + rankBadge(rushRank) + '</i><b>' + fmt(shownScore) + '</b><small>This game</small></div>' +
+        '<div class="sn-row"><i data-r="' + (rank + 1) + '">' + rankBadge(rank) + '</i><b>' + fmt(e.score) + '</b><small>' + shortDate(e.date) + '</small></div>' +
+        '</div></div>', 'rush');
+      // Halfway through the swap, each row takes its new place number
+      setTimeout(function () {
+        [].forEach.call($('star-note').querySelectorAll('.sn-row i'), function (r) { r.innerHTML = rankBadge(+r.getAttribute('data-r')); });
+      }, 750);
+    }
+    rushRank = rank;
+  }
+
+  var shownLeft = 0;
   function updateHud() {
+    updateStars();
+    if (game && !$('goals-dlg').classList.contains('hidden')) { renderInfo(); fitGoals($('goals-list')); }
     if (isLevel()) updateGoals();
     if (meta.mode === 'clear') {
       $('hud-moves').textContent = shownLeft;
       $('hud-moves').parentNode.classList.remove('low');
       $('hud-score').textContent = game.movesUsed;
-      // Middle box: how few sweets to leave for the next star
-      var t = meta.ctx.stars, n = E.clearStarsFor(shownLeft, t);
-      // Middle box: the most sweets you can leave for the next star, e.g. "≤ 28 / SWEETS FOR ★★"
-      $('hud-best').textContent = n < 3 ? '≤ ' + t[n] : '✓';
-      $('hud-best').classList.toggle('met', n >= 3);
-      var lbl = $('hud-best-lbl'), html = n < 3 ? 'Sweets for <span class="hud-star">' + '★★★'.slice(0, n + 1) + '</span>' : '<span class="hud-star">★★★</span>';
-      if (!lblFit) {
-        // Once per game: the size that fits the longest label (SWEETS FOR ★★★), kept for every label so the
-        // text never changes size during play
-        lbl.innerHTML = 'Sweets for <span class="hud-star">★★★</span>'; lbl.style.fontSize = '';
-        var fs = parseFloat(getComputedStyle(lbl).fontSize);
-        while (lbl.scrollWidth > lbl.clientWidth + 0.5 && fs > 8) { fs -= 0.5; lbl.style.fontSize = fs + 'px'; }
-        lblFit = true;
-      }
-      if (lbl.innerHTML !== html) lbl.innerHTML = html;
+      updateClearGoal();
       return;
     }
     $('hud-moves').textContent = game.movesLeft;
@@ -879,10 +1000,13 @@
   var boardC = $('board'), bctx = boardC.getContext('2d');
   var G = { cell: 44, F: 9, W: 8, H: 8, piece: 38 };
 
+  var NOTE_ROOM = 54;
   function layout() {
     if (!game) return;
     var wrap = $('board-wrap'), maxW = Math.min(window.innerWidth, 480) - 20;
-    var maxH = wrap.clientHeight - 24;
+    // Room under the board for the notes (stars, passing a high score), so they never cover the board
+    wrap.classList.add('notes'); wrap.classList.toggle('rush-notes', meta.mode === 'rush');
+    var maxH = wrap.clientHeight - 24 - (meta.mode === 'rush' ? NOTE_ROOM + 24 : NOTE_ROOM);
     G.W = game.w; G.H = game.h; G.F = 9;
     G.cell = Math.max(24, Math.min(56, Math.floor(Math.min((maxW - 2 * G.F) / G.W, (maxH - 2 * G.F) / G.H))));
     G.piece = Math.round(G.cell * 0.86);
@@ -1113,10 +1237,15 @@
     setDust(s.board.dust);
     shownScore += s.points; updateHud();
     var gone = s.cleared.map(function (q) { return view.pieces[q.id]; }).filter(Boolean);
-    var made = s.made.map(function (m) { var p = s.board.cells[m.i]; return p && view.pieces[p.id]; }).filter(Boolean);
+    // A special made where a fired one was (a Zip Drop moved into a match of 4) is a new piece: it grows in.
+    var made = s.made.map(function (m) {
+      var p = s.board.cells[m.i]; if (!p) return null;
+      if (!view.pieces[p.id]) view.pieces[p.id] = { r: Math.floor(m.i / game.w), c: m.i % game.w, name: A.pieceName(p), scale: 0, alpha: 1, fresh: true };
+      return view.pieces[p.id];
+    }).filter(Boolean);
     tween(240, function (t) {
       gone.forEach(function (p) { p.scale = t < 0.3 ? 1 + t * 0.5 : 1.15 * (1 - (t - 0.3) / 0.7); p.alpha = 1 - Math.max(0, t - 0.5) * 2; });
-      made.forEach(function (p) { p.scale = 1 + 0.25 * Math.sin(t * Math.PI); });
+      made.forEach(function (p) { p.scale = (p.fresh ? Math.min(1, t * 1.6) : 1) * (1 + 0.25 * Math.sin(t * Math.PI)); });
     }, function () { setBoard(s.board); done(); });
   }
 
@@ -1171,7 +1300,7 @@
     saveGame();
     playSteps(res.steps, function () {
       busy = false;
-      shownScore = game.score; shownLeft = E.piecesLeft(game);
+      shownScore = game.score; shownLeft = E.piecesLeft(game); shownMoves = game.movesLeft;
       if (game.goals) shownGot = game.goals.map(function (g) { return g.got; });
       updateHud();
       draw();
@@ -1183,6 +1312,7 @@
   function finish() {
     store(saveKey(), null);
     $('end').classList.remove('all-clear');
+    $('end-replay').classList.add('hidden'); $('end-skip').classList.add('hidden'); // only levels show these
     if (meta.mode === 'clear') return finishClear();
     if (isLevel()) return finishLevel();
     $('end-stars').classList.add('hidden');
@@ -1227,6 +1357,9 @@
     $('end-note').textContent = won ? (game.bonus ? 'Includes ' + fmt(game.bonus) + ' bonus points for ' + game.movesLeft + ' move' + (game.movesLeft === 1 ? '' : 's') + ' left.' : '') +
       (old && !old.skipped && stars > old.stars ? ' More stars than before!' : '') : lostNote();
     var next = won && nextCtx(ctx);
+    // Won with fewer than 3 stars this time (even if an earlier play got 3): Next Level comes first,
+    // with a way to replay this one
+    $('end-replay').classList.toggle('hidden', !next || stars >= 3);
     $('end-again').textContent = next ? 'Next Level' : won ? 'Play Again' : 'Try Again';
     $('end-again').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
     setTimeout(function () {
@@ -1265,6 +1398,7 @@
     startGame(clearGame(ctx), { mode: 'clear', ctx: ctx });
   });
   $('end-skip').addEventListener('click', function () { skipLevel(meta.ctx); });
+  $('end-replay').addEventListener('click', function () { $('end').classList.add('hidden'); startLevel(meta.ctx); });
   $('end-done').addEventListener('click', function () { $('end').classList.add('hidden'); game = null; show(meta.mode); });
   function newRushSame() { setup = { moves: gameSetup.moves, kinds: gameSetup.kinds, shaped: gameSetup.shaped, dust: gameSetup.dust }; store(KEY.setup, setup); newRush(); }
 
@@ -1328,7 +1462,13 @@
     if (!game) return;
     function quit() { store(saveKey(), null); game = null; show(meta.mode); }
     if (!game.movesUsed || game.over) { quit(); return; } // nothing to lose
-    confirmBox('Quit this game?', isLevel() ? 'Your moves on this level will be lost.' : meta.mode === 'clear' ? 'It won\'t count toward your bests.' : 'It won\'t count toward your high scores.', 'Quit', quit);
+    // Continue Later leaves the game saved (it's saved after every move), to resume from its mode's page;
+    // Quit Game asks once more
+    function later() { game = null; show(meta.mode); }
+    function askQuit() {
+      confirmBox('Quit this game?', isLevel() ? 'Your moves on this level will be lost.' : meta.mode === 'clear' ? 'It won\'t count toward your bests.' : 'It won\'t count toward your high scores.', 'Quit', quit);
+    }
+    confirmBox('Leave this game?', '', 'Continue Later', later, { safe: true, stack: true, cancel: 'Keep Playing', alt: { label: 'Quit Game', fn: askQuit } });
   });
 
   // Block pinch-zoom on iOS.

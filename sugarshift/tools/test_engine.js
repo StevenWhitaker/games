@@ -89,6 +89,43 @@ st = board(); put(st, 3, 3, 0, 'bomb'); put(st, 3, 4, 0); put(st, 4, 5, 0);
 res = E.move(st, at(4, 5), at(3, 5)); cl = first(res, 'clear');
 check('a bomb clears the 3 x 3 around it (+ the rest of the match)', cl.cleared.length, 9 + 1);
 
+// A Zip Drop moved into a match of 4: it fires, and the new one appears where it was moved to
+st = board(); put(st, 0, 0, 0); put(st, 0, 1, 0); put(st, 0, 3, 0); put(st, 1, 2, 0, 'col');
+res = E.move(st, at(1, 2), at(0, 2)); cl = first(res, 'clear');
+check('a moved Zip Drop in a 4 fires', cl.effects.map(function (e) { return e.t; }), ['col']);
+check('the new Zip Drop is where it was moved to', cl.made, [{ i: at(0, 2), s: 'row' }]);
+check('the new Zip Drop is a new piece with the sweet', [cl.board.cells[at(0, 2)].s, cl.board.cells[at(0, 2)].k, cl.board.cells[at(0, 2)].id !== st.cells[at(1, 2)].id], ['row', 0, true]);
+check('the fired Zip Drop counts as set off', cl.cleared.some(function (q) { return q.i === at(0, 2) && q.s === 'col'; }), true);
+
+// Other ways a special is made while another goes off
+// A Flame Drop moved into an L: it goes off, and the new one is where it was moved to
+st = board(); put(st, 0, 0, 0); put(st, 0, 1, 0); put(st, 1, 2, 0); put(st, 2, 2, 0); put(st, 0, 3, 0, 'bomb');
+res = E.move(st, at(0, 3), at(0, 2)); cl = first(res, 'clear');
+check('a moved Flame Drop in an L goes off', cl.effects.map(function (e) { return e.t; }), ['bomb']);
+check('the new Flame Drop is where it was moved to', [cl.made, cl.board.cells[at(0, 2)].s], [[{ i: at(0, 2), s: 'bomb' }], 'bomb']);
+// A Zip Drop moved into a 5: it goes off, and the Crystal is where it was moved to
+st = board(); put(st, 0, 0, 0); put(st, 0, 1, 0); put(st, 0, 3, 0); put(st, 0, 4, 0); put(st, 1, 2, 0, 'row');
+res = E.move(st, at(1, 2), at(0, 2)); cl = first(res, 'clear');
+check('the Crystal from a moved Zip Drop is where it was moved to', [cl.made, cl.board.cells[at(0, 2)].s, cl.board.cells[at(0, 2)].k], [[{ i: at(0, 2), s: 'crystal' }], 'crystal', -1]);
+// A Zip Drop already in the match (not the moved piece): it goes off along the row, and the new one is
+// where the moved sweet is, safe from that blast
+st = board(); put(st, 0, 0, 0, 'row'); put(st, 0, 1, 0); put(st, 0, 3, 0); put(st, 1, 2, 0);
+res = E.move(st, at(1, 2), at(0, 2)); cl = first(res, 'clear');
+check('a Zip Drop in the match goes off', cl.effects.map(function (e) { return e.t; }), ['row']);
+check('the new Zip Drop is where the moved sweet is, and survives the blast', [cl.made, cl.board.cells[at(0, 2)].s], [[{ i: at(0, 2), s: 'row' }], 'row']);
+// A Zip Drop in the match sets off a Flame Drop with its blast: the new Zip Drop still stands
+st = board(); put(st, 3, 0, 0, 'col'); put(st, 3, 1, 0); put(st, 3, 3, 0); put(st, 4, 2, 0); put(st, 5, 0, 1, 'bomb');
+res = E.move(st, at(4, 2), at(3, 2)); cl = first(res, 'clear');
+check('a blast sets off a Flame Drop, and the new Zip Drop stands', [cl.effects.map(function (e) { return e.t; }).sort(), cl.board.cells[at(3, 2)].s], [['bomb', 'col'], 'row']);
+// A chain reaction: a sweet falls into row 7 to make A, Zip A, A, A. The usual spot (left middle) holds
+// that Zip Drop: it goes off, and the new Zip Drop is in its spot.
+st = board(); put(st, 7, 0, 0); put(st, 7, 1, 0, 'col'); put(st, 7, 3, 0);
+put(st, 7, 2, 1); put(st, 6, 2, 1); put(st, 5, 3, 1); put(st, 4, 2, 0);
+res = E.move(st, at(5, 3), at(5, 2));
+var wave2 = res.steps.filter(function (s) { return s.t === 'clear'; })[1];
+check('chain reaction: the Zip Drop in the usual spot goes off', wave2 && wave2.effects.map(function (e) { return e.t + e.c; }), ['col1']);
+check('chain reaction: the new Zip Drop is in its spot', wave2 && [wave2.made, wave2.board.cells[at(7, 1)].s, wave2.board.cells[at(7, 1)].k], [[{ i: at(7, 1), s: 'row' }], 'row', 0]);
+
 // ----- Combos -----
 st = board(); put(st, 3, 3, 0, 'row'); put(st, 3, 4, 1, 'col');
 res = E.move(st, at(3, 3), at(3, 4)); cl = first(res, 'clear');
