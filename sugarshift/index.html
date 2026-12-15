@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- The gold for finished challenge stars (Trail and Beta), defined once where it always renders -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs><radialGradient id="ch-gold" cx="0.4" cy="0.32" r="0.7"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#f2b12c"/></radialGradient></defs></svg>
   <!-- Home -->
   <section id="home" class="screen">
     <div class="awning"></div>
@@ -118,7 +120,7 @@
         <div class="resume-row"><span id="beta-resume-info"></span><button class="pill m-grape" id="beta-resume-btn" type="button">Resume</button></div>
       </div>
       <p class="beta-intro">Future levels, still being tuned. All open; they may change before they join the Trail.</p>
-      <div class="legend"><i></i>Challenge level</div>
+      <div class="legend"><svg class="lg-star" viewBox="-44 -44 88 88" aria-hidden="true"><path d="M0.00 -40.00L13.52 -18.61L38.04 -12.36L21.87 7.11L23.51 32.36L0.00 23.00L-23.51 32.36L-21.87 7.11L-38.04 -12.36L-13.52 -18.61Z" transform="translate(0 4)" fill="#c47d0e" stroke="#c47d0e" stroke-width="7" stroke-linejoin="round"/><path d="M0.00 -40.00L13.52 -18.61L38.04 -12.36L21.87 7.11L23.51 32.36L0.00 23.00L-23.51 32.36L-21.87 7.11L-38.04 -12.36L-13.52 -18.61Z" fill="url(#ch-gold)" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>Challenge level</div>
       <div class="beta-scroll" id="beta-scroll">
         <div class="beta-grid" id="beta-grid"></div>
         <button class="text-btn" id="beta-options" type="button">Options</button>

@@ -56,7 +56,8 @@ button { font-family: var(--font); color: inherit; }
     radial-gradient(circle at 15.6px 0, #e8578a 15.6px, transparent 16px) 0 0 / 62.5px 14px repeat-x,
     radial-gradient(circle at 15.6px 0, #fff 15.6px, transparent 16px) 31.25px 0 / 62.5px 14px repeat-x;
 }
-.logo { position: relative; width: 100%; height: 176px; margin: -14px 0 -26px; flex: none; }
+/* Low enough that the star cookie clears the awning; the gap below is 8px less, so nothing else moves */
+.logo { position: relative; width: 100%; height: 176px; margin: -6px 0 -34px; flex: none; }
 .logo canvas { position: absolute; }
 .plaque {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -250,7 +251,6 @@ button { font-family: var(--font); color: inherit; }
 
 /* ---------- Crowns, checks and stars (Trail and Beta) ---------- */
 
-.crown { position: absolute; top: -10px; left: 50%; margin-left: -11px; }
 .chk {
   position: absolute; right: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: #3cb44a; color: #fff;
   font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff;
@@ -263,12 +263,13 @@ button { font-family: var(--font); color: inherit; }
 #beta { background-color: #f5effb; }
 .beta-intro { margin: 0; font-size: 13px; font-weight: 800; color: var(--muted); line-height: 1.3; }
 .legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--muted); line-height: 1.25; }
-.legend i { flex: none; position: relative; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #fff3c4, #f2b12c); box-shadow: 0 2px 0 var(--gold-d), 0 0 0 2px #fff; }
+.legend .lg-star { flex: none; width: 26px; height: 26px; overflow: visible; }
 /* The note and legend stay put; only the levels scroll (with room for the crowns, checks and star pills) */
 .beta-page { padding-top: 24px; }
 .beta-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0 -10px -16px; padding: 8px 10px 16px;
   -webkit-mask-image: linear-gradient(transparent, #000 12px); mask-image: linear-gradient(transparent, #000 12px); }
-.beta-grid { display: grid; grid-template-columns: 82px repeat(5, minmax(0, 1fr)); gap: 34px 9px; align-items: center; margin-top: 16px; padding-bottom: 12px; }
+/* Room on the right for the challenge stars, which are wider than the circles */
+.beta-grid { display: grid; grid-template-columns: 82px repeat(5, minmax(0, 1fr)); gap: 34px 7px; align-items: center; margin-top: 16px; padding: 0 10px 12px 2px; }
 .stg { font-size: 12px; font-weight: 900; color: var(--grape-d); line-height: 1.15; }
 /* Like the Trail's stops in lavender: bright means beaten */
 .lv {
@@ -278,10 +279,14 @@ button { font-family: var(--font); color: inherit; }
   background: radial-gradient(circle at 40% 32%, #fff, #f1e7fa 60%, #dcc8ef); box-shadow: 0 4px 0 #a98cc4, 0 0 0 3px #fff;
 }
 .lv:active { transform: translateY(2px); }
+/* Regular levels are a bit smaller than their space, so the challenge stars stand out */
+.lv:not(.ch) { width: 84%; justify-self: center; font-size: 17px; }
 .lv.done { background: radial-gradient(circle at 40% 32%, #d4b0f2, #9a5bd0); color: #fff; box-shadow: 0 4px 0 var(--grape-d), 0 0 0 3px #fff; }
-.lv.ch { background: radial-gradient(circle at 40% 32%, #fffdf5, #fdeec4 60%, #f5d98c); color: #8a5a00; box-shadow: 0 4px 0 #d3a54a, 0 0 0 3px #fff; }
-.lv.ch.done { background: radial-gradient(circle at 40% 32%, #fff3c4, #f2b12c); color: #6b3a05; box-shadow: 0 4px 0 var(--gold-d), 0 0 0 3px #fff; }
-.lv .crown { top: -14px; }
+.lv.ch, .lv.ch.done { background: none; box-shadow: none; z-index: 1; color: #8a5a00; --st-fill: #fdeec4; --st-edge: #fff; --st-sh: #d3a54a; }
+.lv.ch.done { color: #6b3a05; --st-fill: url(#ch-gold); --st-sh: #c47d0e; }
+.lv.ch .ch-star { width: 122%; height: 122%; margin: -61% 0 0 -61%; }
+.lv.ch .chk { right: -9px; top: -8px; }
+.lv.ch .stars { z-index: 3; bottom: calc(-13px + 8%); } /* level with the smaller circles' pills: (100% - 84%) / 2 */
 .lv .chk { right: -6px; top: -6px; }
 .lv .stars { position: absolute; bottom: -13px; font-size: 10px; background: rgba(74, 36, 20, 0.78); border-radius: 8px; padding: 1px 4px 2px; letter-spacing: 0; color: #ffc93c; margin: 0; }
 .lv .stars .off { color: rgba(255, 255, 255, 0.3); }
@@ -289,7 +294,7 @@ button { font-family: var(--font); color: inherit; }
 
 /* ---------- Sweet Tooth Trail ---------- */
 
-#trail { background: #b87a48 repeat-y center top; padding-bottom: 0; }
+#trail { background: #b87a48 no-repeat center top; padding-bottom: 0; }
 #trail .head { z-index: 4; }
 .map-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: -26px; }
 .map { position: relative; width: 100%; max-width: 480px; margin: 0 auto; }
@@ -310,19 +315,39 @@ button { font-family: var(--font); color: inherit; }
   box-shadow: 0 4px 0 #d9a6b6, inset 0 0 0 4px var(--pink), 0 0 0 4px #fff; animation: curpulse 1.6s ease-in-out infinite; }
 @keyframes curpulse { 0%, 100% { box-shadow: 0 4px 0 #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)), 0 0 0 4px #fff, 0 0 0 6px var(--cur-glow, rgba(232, 87, 138, 0.5)); transform: scale(1); }
   50% { box-shadow: 0 4px 0 #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)), 0 0 0 4px #fff, 0 0 0 15px rgba(232, 87, 138, 0); transform: scale(1.08); } }
-.stop.lock { background: rgba(255, 248, 240, 0.75); color: #b89880; box-shadow: 0 3px 0 rgba(94, 50, 23, 0.35); }
+.stop.lock { background: #f0dcc9; color: #b89880; box-shadow: 0 3px 0 rgba(94, 50, 23, 0.35); }
 .stop.ch { width: 58px; height: 58px; font-size: 20px; }
-.stop.ch.done { background: radial-gradient(circle at 40% 32%, #fff3c4, #f2b12c); color: #6b3a05; box-shadow: 0 4px 0 var(--gold-d), 0 0 0 3px #fff; }
-.stop.ch.cur { background: radial-gradient(circle at 40% 32%, #fff, #fff8e6); color: #8a5a00; --cur-ring: #f2b12c; --cur-glow: rgba(242, 177, 44, 0.6); }
-.stop.ch.lock { background: rgba(255, 240, 205, 0.75); color: #b8925a; box-shadow: 0 3px 0 rgba(94, 50, 23, 0.35); }
+/* Challenge stops: a star (the SVG) instead of a circle, with a CHALLENGE sash below it */
+.stop.ch, .stop.ch.done, .stop.ch.cur, .stop.ch.lock, .stop.ch.skip { background: none; box-shadow: none; --st-fill: #f0d6b0; --st-edge: #f0d6b0; --st-sh: rgba(94, 50, 23, 0.35); }
+.stop.ch.lock { color: #b8925a; }
+.stop.ch.done { color: #6b3a05; --st-fill: url(#ch-gold); --st-edge: #fff; --st-sh: #c47d0e; }
+.stop.ch.cur { color: #8a5a00; --st-fill: #fffaf0; --st-edge: #fff; --st-sh: #d9b98a; animation: chpulse 1.6s ease-in-out infinite; }
+.stop.ch.skip { color: #a88a80; --st-fill: #f3ece9; --st-edge: #fff; --st-sh: #b9a59d; }
+@keyframes chpulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.ch-star { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; z-index: -1; overflow: visible; }
+.ch-star path { stroke-width: 7; stroke-linejoin: round; }
+.ch-star .sh { fill: var(--st-sh); stroke: var(--st-sh); }
+.ch-star .fill { fill: var(--st-fill); stroke: var(--st-edge); }
+.ch-star .ring { fill: none; stroke: none; stroke-width: 4; }
+.stop.ch.cur .ch-star .ring { stroke: #f2b12c; }
+.stop.ch .chk { right: -12px; top: -8px; }
+.stop.ch .stars { bottom: -12px; z-index: 3; }
+/* The sash: a gold band, its forked tails folded back behind it (a darker fold where each tucks under) */
+.sash { position: absolute; left: 50%; bottom: -27px; transform: translateX(-50%); z-index: 2; display: block; }
+.sash b { position: relative; z-index: 1; display: block; background: linear-gradient(#ffd866, #eaa21a); color: #6b3a05; border-radius: 2px;
+  font: 900 8.5px/1.2 var(--font); letter-spacing: 0.6px; padding: 2px 6px; white-space: nowrap; box-shadow: 0 1px 0 #b8740c; }
+.sash i { position: absolute; top: 4px; width: 13px; height: 100%; background: #d18f14; }
+.sash i.l { left: -8px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
+.sash i.r { right: -8px; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
+.sash i::after { content: ""; position: absolute; bottom: 0; width: 5px; height: 4px; background: #8f5a06; }
+.sash i.l::after { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.sash i.r::after { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
 .stop.skip { background: radial-gradient(circle at 40% 32%, #fff, #f3ece9 60%, #e2d6d1); color: #a88a80; box-shadow: 0 4px 0 #b9a59d, 0 0 0 3px #fff; }
 .stop .chk.skipped { background: #a8968e; font-size: 14px; padding-bottom: 2px; box-sizing: border-box; }
-.stop .crown { top: -13px; }
 .stop .chk { right: -5px; top: -5px; }
 .stop .stars { position: absolute; bottom: -15px; font-size: 11px; background: rgba(74, 36, 20, 0.78); border-radius: 8px; padding: 1px 4px 2px; letter-spacing: 0; color: #ffc93c; margin: 0; }
 .stop .stars .off { color: rgba(255, 255, 255, 0.3); }
 .ribbon { position: absolute; z-index: 3; font-size: 11px; font-weight: 900; color: #fff; padding: 3px 9px; border-radius: 9px; white-space: nowrap; }
-.ribbon.ch { background: linear-gradient(#f6c349, #d48f12); box-shadow: 0 2px 0 #9a6208; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2); }
 .ribbon.stage { background: #fff8f0; color: #8a5028; box-shadow: 0 2px 0 rgba(94, 50, 23, 0.45); font-size: 12px; }
 .trail-empty { position: absolute; z-index: 5; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); max-width: 440px; margin: 0 auto; text-align: center; }
 .trail-empty p { margin: 0; font-size: 15px; font-weight: 700; color: var(--muted); }
@@ -370,7 +395,13 @@ button { font-family: var(--font); color: inherit; }
 .info-star { color: #e8a317; letter-spacing: 1px; }
 #goals-list .info-head { margin: 4px 0 -6px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
 #goals-list .clear-badge { font-size: 15px; }
-.goals { display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; }
+/* As wide as the goals need, centered in the box (fitHudGoals scales it down if that's too wide) */
+.goals { display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; width: max-content; position: relative; left: 50%; transform: translateX(-50%); }
+.goal-box { min-width: 0; }
+.hud.tight .goal-box { flex: 0 1 auto; }
+.hud.tight .box:not(.goal-box) { flex: 1 1 0; }
+.hud.tight #hud-moves { min-width: 2ch; }
+.hud.tight #hud-score { min-width: 5.8ch; } /* 88,888 */
 .goal { display: flex; align-items: center; gap: 2px; font-size: 18px; font-weight: 900; }
 .goal canvas { flex: none; margin: -6px -3px; }
 .goal.met, .goal-target.met, .hud .big.met { color: #2f9e3c; } /* a met goal or target turns green with its check */
@@ -494,7 +525,7 @@ button { font-family: var(--font); color: inherit; }
 
 /* Short screens: a little tighter. */
 @media (max-height: 600px) {
-  .logo { height: 160px; margin-bottom: -30px; }
+  .logo { height: 160px; margin-bottom: -38px; }
   .mode.big { padding: 9px 14px 9px 11px; }
 }
 /* Clear-out stars */

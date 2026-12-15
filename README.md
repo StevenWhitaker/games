@@ -496,7 +496,10 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   (always 6 kinds) count as Hard
 - Each mode has its color and sweet on the home screen, used through its pages: the Trail pink (cotton
   candy), Score Rush sky blue (Sugar Crystal), Clear-out teal (gumdrop), Beta lavender (peppermint)
-- After 8 seconds without a move, a possible move gently pulses. Tapping off the board drops a selected sweet
+- After 8 seconds without a move, a possible move gently pulses for 16 seconds, then nothing for 8 seconds,
+  then another, showing each possible move once (in a random order) before repeating. A level's opening hint
+  (the move it teaches) stays until the first move. Tapping off the board drops a
+  selected sweet
 - The **?** button while playing shows the specials: how to make each, what it does, and every combo
 - **Clear-out**: an 8 x 8 board with no refills and no move limit: cleared spots stay empty (sweets above
   still fall), and the game ends when no move is left. The fewer sweets left the better; a tie goes to fewer
@@ -521,7 +524,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   clear all the sugar dust, or make or set off some specials. A level ends as soon as its goals are met (a score
   level plays all its moves, and any other goal it has must be met too); each move left becomes 300 bonus points. 1 to 3 stars: by points for score levels,
   otherwise by moves left. Each level always starts the same, and each column refills the same way every
-  time. Levels come in stages of 5; the 5th is a challenge (a crown). A stage's first level shows a hint
+  time. Levels come in stages of 5; the 5th is a challenge (a gold star; on the Trail map, with a
+  CHALLENGE sash below it). A stage's first level shows a hint
   card once, and a level that teaches a move starts with that move glowing
   - **Sweet Tooth Beta**: the levels not yet on the Trail, all open, to try out while they're tuned (only the
     levels scroll; the note and legend above them stay). Options at the bottom of its page can reset its stars
@@ -529,7 +533,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     level's stars (and a Beta game in progress) are dropped whenever the level changes in any way (each is
     saved with the level's fingerprint), and when it moves to the Trail
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
-    is beaten. Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
+    is beaten. A piped-icing path runs through the center of every level, from level 1 to the last one. Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
     Trail keeps its own stars, so they're beaten again. Levels 1-30 moved here in v0.2.0, and the Trail
     started over then (stars, tries, a level in progress and tip cards seen; `TRAIL_EPOCH` in `app.js`).
     Trail levels are frozen: the tuner never retunes them. To preview the map with every level, open the

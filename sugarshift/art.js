@@ -378,9 +378,9 @@
   }
 
   // World 1, The Bakery: a wooden counter dusted with flour, with a tea towel.
-  // opts.inside: the light spots stay inside, so the edges can meet more of the same wood cleanly.
-  // opts.spots === false: no light spots (a strip to repeat top to bottom; with H a multiple of 80π
-  // the grain repeats seamlessly). The same W and seed give the same planks either way.
+  // opts.inside: the light spots and knots stay inside, so the edges can meet more of the same wood cleanly.
+  // opts.straightAt: plain wood that carries on past an edge of the wood drawn with the same W and seed:
+  // no light spots or knots, and each grain line runs straight at the x it has at that y.
   function bakery(x, W, H, seed, opts) {
     opts = opts || {};
     var R = rand(seed), pw = 62;
@@ -391,13 +391,18 @@
       x.strokeStyle = 'rgba(110,60,25,0.22)'; x.lineWidth = 1.2;
       for (var l = 0; l < 6; l++) {
         var gx = px + 6 + R() * (pw - 12), ph = R() * 6; x.beginPath();
-        for (var y = 0; y <= H + 8; y += 8) x.lineTo(gx + Math.sin(y / 40 + ph) * 2.5, y);
+        if (opts.straightAt != null) { var sx = gx + Math.sin(opts.straightAt / 40 + ph) * 2.5; x.moveTo(sx, 0); x.lineTo(sx, H); }
+        else for (var y = 0; y <= H + 8; y += 8) x.lineTo(gx + Math.sin(y / 40 + ph) * 2.5, y);
         x.stroke();
       }
-      if (R() < 0.7) { var kx = px + 10 + R() * (pw - 20), ky = R() * H; x.fillStyle = 'rgba(100,50,20,0.25)'; x.beginPath(); x.ellipse(kx, ky, 3, 7, 0, 0, 7); x.fill(); }
+      if (R() < 0.7) {
+        var kx = px + 10 + R() * (pw - 20), ky = R() * H;
+        if (opts.inside) ky = 8 + (ky / H) * (H - 16);
+        if (opts.straightAt == null) { x.fillStyle = 'rgba(100,50,20,0.25)'; x.beginPath(); x.ellipse(kx, ky, 3, 7, 0, 0, 7); x.fill(); }
+      }
       x.fillStyle = 'rgba(80,40,15,0.45)'; x.fillRect(px, 0, 2, H);
     }
-    for (var f = 0; opts.spots !== false && f < 5 * Math.ceil(H / 650); f++) {
+    for (var f = 0; opts.straightAt == null && f < 5 * Math.ceil(H / 650); f++) {
       var fx = R() * W, fy = R() * H, fr = 40 + R() * 50, fg;
       if (opts.inside) fy = fr + (fy / H) * (H - 2 * fr);
       fg = x.createRadialGradient(fx, fy, 0, fx, fy, fr);
@@ -424,12 +429,14 @@
     var g = x.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, '#f7d6a8'); g.addColorStop(0.45, '#e2b27a'); g.addColorStop(1, '#a8703c');
     x.fillStyle = g; x.fillRect(-len / 2, -14, len, 28); x.restore();
   }
-  // A piped-icing path through the points (the Trail).
+  // A piped-icing path (the Trail): a smooth curve through every point (Catmull-Rom, as cubic Béziers).
   function icingPath(x, pts) {
     function path() {
       x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
-      for (var i = 1; i < pts.length - 1; i++) { var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; x.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); }
-      x.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        x.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+      }
     }
     x.lineCap = 'round'; x.lineJoin = 'round';
     x.strokeStyle = 'rgba(60,30,10,0.3)'; x.lineWidth = 22; x.save(); x.translate(2, 5); path(); x.stroke(); x.restore();

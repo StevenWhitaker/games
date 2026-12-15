@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.1';
+  var APP_VERSION = '0.2.2';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -402,7 +402,6 @@
     if (save && !current(save.ctx.id, save.h)) store(KEY.betaSave, null);
   })();
   var WORLDS = ['The Bakery', 'Chocolate River', 'Candy Cane Forest', 'Frosty Parlor'];
-  var CROWN = '<svg class="crown" width="22" height="15" viewBox="0 0 22 15"><path d="M2 13 L1 3 L6.5 7 L11 1 L15.5 7 L21 3 L20 13 Z" fill="#ffd54a" stroke="#a8670a" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="9" r="1.7" fill="#e8578a"/></svg>';
   function starText(n) { return '★★★'.slice(0, n) + '<span class="off">' + '★★★'.slice(n) + '</span>'; }
 
   function progressKey(list) { return list === 'trail' ? KEY.trailProgress : KEY.betaProgress; }
@@ -558,7 +557,7 @@
   function startLevel(ctx, state) {
     var e = BY_ID[ctx.id];
     startGame(state || levelGame(e.lv), { mode: ctx.list, ctx: ctx });
-    if (game.movesUsed === 0 && e.lv.teachMove) { hint = e.lv.teachMove; kick(); }
+    if (game.movesUsed === 0 && e.lv.teachMove) { hint = e.lv.teachMove; hintKeep = true; kick(); }
     var seen = load(hintsKey(ctx.list)) || {};
     // A level's own hint card (like combos), or the stage's on its first level
     var hk = e.lv.hint || (e.l === 0 ? e.stage.hint : null);
@@ -736,7 +735,7 @@
       html += '<div class="stg">' + (s + 1) + '. ' + stg.name + '</div>';
       lvs.forEach(function (lv) {
         var e = BY_ID[lv.id], b = prog[lv.id];
-        html += '<button type="button" class="lv' + (e.ch ? ' ch' : '') + (b ? ' done' : '') + '" data-id="' + lv.id + '">' + (e.ch ? CROWN : '') + e.n +
+        html += '<button type="button" class="lv' + (e.ch ? ' ch' : '') + (b ? ' done' : '') + '" data-id="' + lv.id + '">' + (e.ch ? CH_STAR : '') + e.n +
           (b ? '<span class="stars">' + starText(b.stars) + '</span><span class="chk">✓</span>' : '') + '</button>';
       });
     });
@@ -764,6 +763,17 @@
 
   // ---------- Sweet Tooth Trail: the map ----------
 
+  // A challenge level: a star, colored by its state in the CSS (the gold is #ch-gold in index.html). On the
+  // Trail it also gets a CHALLENGE sash below it.
+  var CH_STAR = (function () {
+    var d = '';
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 23 : 40; d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2); }
+    d += 'Z';
+    return '<svg class="ch-star" viewBox="-42 -42 84 84" aria-hidden="true">' +
+      '<path class="sh" d="' + d + '" transform="translate(0 4)"/><path class="fill" d="' + d + '"/><path class="ring" d="' + d + '" transform="scale(0.9)"/></svg>';
+  })();
+  var CH_SASH = '<span class="sash"><i class="l"></i><i class="r"></i><b>CHALLENGE</b></span>';
+
   function renderTrail() {
     var ids = trailIds(), prog = progress('trail'), map = $('map');
     $('trail-empty').classList.toggle('hidden', ids.length > 0);
@@ -786,14 +796,19 @@
     var H = Math.max($('map-scroll').clientHeight || 600, TOP + y + BOTTOM - STEP);
     pts.forEach(function (p) { p.y = H - BOTTOM - p.dy; });
     map.style.height = H + 'px';
-    // The same wood behind the map, so pulling past either end (and the strip by the home bar) isn't plain brown
-    var page = $('trail');
-    if (page.woodW !== W) {
-      var TH = 503, t = document.createElement('canvas'); t.width = Math.round(W * dpr); t.height = Math.round(TH * dpr);
-      var tx = t.getContext('2d'); tx.scale(dpr, dpr); A.bakery(tx, W, TH, 21, { spots: false });
-      page.style.backgroundImage = 'url(' + t.toDataURL('image/jpeg', 0.85) + ')';
-      page.style.backgroundSize = W + 'px ' + TH + 'px';
-      page.woodW = W;
+    // Behind the map, seen when pulling past either end: its wood carrying straight on (the top half from
+    // the map's top edge, the bottom half from its bottom edge)
+    var page = $('trail'), PH = page.clientHeight, key = W + ' ' + PH + ' ' + H;
+    if (PH && page.woodKey !== key) {
+      var half = Math.round(PH / 2), t = document.createElement('canvas'); t.width = Math.round(W * dpr); t.height = Math.round(PH * dpr);
+      var tx = t.getContext('2d'); tx.scale(dpr, dpr);
+      A.bakery(tx, W, half, 21, { straightAt: 0 });
+      tx.save(); tx.translate(0, half); tx.beginPath(); tx.rect(0, 0, W, PH - half); tx.clip();
+      A.bakery(tx, W, PH - half, 21, { straightAt: H });
+      tx.restore();
+      page.style.backgroundImage = 'url(' + t.toDataURL('image/jpeg', 0.9) + ')';
+      page.style.backgroundSize = W + 'px ' + PH + 'px';
+      page.woodKey = key;
     }
     var c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     c.style.width = W + 'px'; c.style.height = H + 'px'; map.appendChild(c);
@@ -807,8 +822,8 @@
       else if (n % 5 === 4) A.rollingPin(x, left ? 20 : W - 20, py, left ? 1.2 : -1.2, 110);
       else { var sz = 38 + R() * 10, img = A.baked(props[n % props.length], sz, dpr); x.save(); x.translate(px, py); x.rotate((R() - 0.5) * 0.6); x.drawImage(img, -sz * 0.75, -sz * 0.75, sz * 1.5, sz * 1.5); x.restore(); }
     }
-    // The path comes in from the bottom middle of the screen, clear of the Back button
-    if (pts.length) A.icingPath(x, [[W * 0.5, H + 30], [W * 0.5, H - 40]].concat(pts.map(function (p) { return [p.x, p.y]; })).concat([[pts[pts.length - 1].x + 60, pts[pts.length - 1].y - 60]]));
+    // The path starts at level 1 and ends at the last level on the Trail
+    if (pts.length > 1) A.icingPath(x, pts.map(function (p) { return [p.x, p.y]; }));
     // The stops
     var cur = -1;
     ids.forEach(function (id, k) { if (cur < 0 && !prog[id]) cur = k; });
@@ -817,13 +832,8 @@
       var sz = e.ch ? 58 : st === 'cur' ? 54 : 46, el = document.createElement('button');
       el.type = 'button'; el.className = 'stop ' + st + (e.ch ? ' ch' : ''); el.setAttribute('data-k', k);
       el.style.left = (p.x - sz / 2) + 'px'; el.style.top = (p.y - sz / 2) + 'px';
-      el.innerHTML = (k + 1) + (e.ch ? CROWN : '') + (b ? (b.skipped ? '<span class="chk skipped">»</span>' : '<span class="chk">✓</span>') + '<span class="stars">' + starText(b.stars) + '</span>' : '');
+      el.innerHTML = (k + 1) + (e.ch ? CH_STAR + CH_SASH : '') + (b ? (b.skipped ? '<span class="chk skipped">»</span>' : '<span class="chk">✓</span>') + '<span class="stars">' + starText(b.stars) + '</span>' : '');
       map.appendChild(el);
-      if (e.ch) {
-        var r = document.createElement('div'); r.className = 'ribbon ch'; r.textContent = 'CHALLENGE'; r.style.top = (p.y - 10) + 'px';
-        if (p.x > W / 2) r.style.right = (W - p.x + sz / 2 + 6) + 'px'; else r.style.left = (p.x + sz / 2 + 6) + 'px';
-        map.appendChild(r);
-      }
     });
     // Stage labels: in the gap below each stage's first stop, on the side away from the path.
     stagesAt.forEach(function (k) {
@@ -869,7 +879,7 @@
     game = st; meta = m;
     gameSetup = setupOf(st);
     if (m.mode === 'clear') clearTargets(m.ctx);
-    busy = false; selected = -1; hint = null;
+    busy = false; selected = -1; hint = null; hintKeep = false;
     shownScore = st.score; shownLeft = E.piecesLeft(st);
     saveGame();
     var clear = meta.mode === 'clear', level = isLevel();
@@ -926,6 +936,30 @@
       el.lastChild.textContent = left ? left : '✓';
       el.classList.toggle('met', !left);
     });
+  }
+  // Many goals (like four) can be wider than the Goal box: then the Goal box takes just the room its goals
+  // need, Moves and Score share the rest (never narrower than 2 digits and 5 digits, so they don't change
+  // size during play), and if that's still not enough, the goals are drawn a little smaller to fit.
+  // The fit is worked out once, when the board is laid out, with each goal at the widest it can ever be
+  // (its starting count; for a score goal, a check and the 3-star target), so nothing changes size in play.
+  function fitHudGoals() {
+    var box = $('hud-goal-box'), g = $('hud-goals'), hud = box.parentNode;
+    g.style.transform = ''; box.style.flex = ''; hud.classList.remove('tight');
+    if (!isLevel()) return; // Score Rush and Clear-out: just cleared
+    var lv = BY_ID[meta.ctx.id].lv, els = g.children;
+    game.goals.forEach(function (goal, i) {
+      var el = els[i]; if (!el) return;
+      if (goal.t === 'score') el.innerHTML = '<span class="goal-chk">✓</span>' + fmt(Math.max.apply(null, lv.stars));
+      else if (el.lastChild) el.lastChild.textContent = String(goal.n);
+    });
+    var room = box.clientWidth - 16, need = g.offsetWidth;
+    if (box.clientWidth && need > room) { // (not measurable while the game screen is hidden)
+      hud.classList.add('tight');
+      room = box.clientWidth - 16;
+      if (need > room) g.style.transform = 'translateX(-50%) scale(' + (room / need).toFixed(3) + ')';
+      box.style.flex = '0 0 ' + box.offsetWidth + 'px'; // the Goal box keeps this width
+    }
+    updateGoals(); // the real counts back
   }
 
   // Clear-out's Goal box: a pile of sweets and how many more to clear for the next star (FOR ★★); a ✓
@@ -1050,6 +1084,7 @@
   var G = { cell: 44, F: 9, W: 8, H: 8, piece: 38 };
 
   var NOTE_ROOM = 54;
+  var SHADOW = 4; // room under the tray for its shadow
   function layout() {
     if (!game) return;
     var wrap = $('board-wrap'), maxW = Math.min(window.innerWidth, 480) - 20;
@@ -1057,13 +1092,14 @@
     wrap.classList.add('notes'); wrap.classList.toggle('rush-notes', meta.mode === 'rush');
     var maxH = wrap.clientHeight - 24 - (meta.mode === 'rush' ? NOTE_ROOM + 24 : NOTE_ROOM);
     G.W = game.w; G.H = game.h; G.F = 9;
-    G.cell = Math.max(24, Math.min(56, Math.floor(Math.min((maxW - 2 * G.F) / G.W, (maxH - 2 * G.F) / G.H))));
+    G.cell = Math.max(24, Math.min(56, Math.floor(Math.min((maxW - 2 * G.F) / G.W, (maxH - 2 * G.F - SHADOW) / G.H))));
     G.piece = Math.round(G.cell * 0.86);
-    var w = G.W * G.cell + 2 * G.F, h = G.H * G.cell + 2 * G.F;
+    var w = G.W * G.cell + 2 * G.F, h = G.H * G.cell + 2 * G.F + SHADOW;
     boardC.width = Math.round(w * dpr); boardC.height = Math.round(h * dpr);
     boardC.style.width = w + 'px'; boardC.style.height = h + 'px';
     bgDirty = true;
     draw();
+    fitHudGoals();
   }
   window.addEventListener('resize', function () { if (current === 'game') { layout(); drawScene(); } });
 
@@ -1078,12 +1114,14 @@
   // The tray, the spots and the dust: drawn once, then copied each frame.
   var bgC = document.createElement('canvas'), bgDirty = true;
   function drawBackground() {
+    // The tray is centered on the grid (inset 1px at the sides), so its rounded corners clear the grid's
+    // corners; its shadow falls into the SHADOW strip below.
     var w = G.W * G.cell + 2 * G.F, h = G.H * G.cell + 2 * G.F, C = G.cell, F = G.F;
     bgC.width = boardC.width; bgC.height = boardC.height;
     var x = bgC.getContext('2d'); x.scale(dpr, dpr);
-    x.fillStyle = 'rgba(60,30,10,0.35)'; A.rr(x, 2, 5, w - 2, h - 5, 16); x.fill();
+    x.fillStyle = 'rgba(60,30,10,0.35)'; A.rr(x, 3, 5, w - 4, h - 1, 16); x.fill();
     var tg = x.createLinearGradient(0, 0, 0, h); tg.addColorStop(0, '#f1ece6'); tg.addColorStop(1, '#b9b0a8');
-    x.fillStyle = tg; A.rr(x, 0, 0, w - 2, h - 4, 16); x.fill();
+    x.fillStyle = tg; A.rr(x, 1, 0, w - 2, h, 16); x.fill();
     var i, r, c;
     x.fillStyle = '#e2cdb0';
     for (i = 0; i < game.mask.length; i++) if (game.mask[i]) { r = Math.floor(i / G.W); c = i % G.W; x.fillRect(F + c * C - 3, F + r * C - 3, C + 6, C + 6); }
@@ -1101,6 +1139,7 @@
   // view.pieces: id -> { r, c (may be fractional while moving), name, scale, alpha }
   var view = { pieces: {}, dust: [], effects: [], popups: [] };
   var selected = -1, hint = null;
+  var hintKeep = false; // a level's opening hint: shown until the first move is made
 
   function setBoard(b) {
     var pieces = {};
@@ -1339,11 +1378,12 @@
   function tryMove(a, b) {
     if (busy || !game || game.over) return;
     if (b < 0 || b >= game.cells.length || !game.mask[b] || !E.adjacent(game, a, b)) return;
-    selected = -1; hint = null; clearTimeout(idle.timer);
+    selected = -1; if (!hintKeep) hint = null; clearTimeout(idle.timer);
     prevBoard = { cells: game.cells, dust: game.dust };
     var res = E.move(game, a, b);
     busy = true;
     if (!res) { animBadSwap(a, b, function () { busy = false; draw(); idle(); }); return; }
+    hint = null; hintKeep = false;
     game = res.state;
     updateHud(); // moves left
     saveGame();
@@ -1454,13 +1494,29 @@
   $('end-done').addEventListener('click', function () { $('end').classList.add('hidden'); game = null; show(meta.mode); });
   function newRushSame() { setup = { moves: gameSetup.moves, kinds: gameSetup.kinds, shaped: gameSetup.shaped, dust: gameSetup.dust }; store(KEY.setup, setup); newRush(); }
 
-  // A hint after a while with no move
+  // A hint after a while with no move: after 8 seconds a move pulses for 16 seconds, then nothing for 8
+  // seconds, then another for 16, and so on. Each possible move is shown once, in a random order, before
+  // any is shown again; the order carries on until a move changes the board (or a new game starts).
+  // A level's opening hint stays instead until the first move.
   function idle() {
     clearTimeout(idle.timer);
-    idle.timer = setTimeout(function () {
-      if (!game || busy || game.over || current !== 'game') return;
-      var moves = E.findMoves(game);
-      if (moves.length) { hint = moves[Math.floor(Math.random() * moves.length)]; kick(); }
+    if (hintKeep) return;
+    idle.timer = setTimeout(function next() {
+      if (!game || busy || game.over || current !== 'game' || hintKeep) return;
+      if (idle.game !== game || idle.at !== game.movesUsed) { idle.game = game; idle.at = game.movesUsed; idle.bag = []; idle.last = null; }
+      if (!idle.bag.length) {
+        var moves = E.findMoves(game); if (!moves.length) return;
+        for (var i = moves.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = moves[i]; moves[i] = moves[j]; moves[j] = t; }
+        // A new round doesn't start with the move just shown
+        var L = idle.last, end = moves.length - 1;
+        if (L && end > 0 && moves[end].a === L.a && moves[end].b === L.b) { t = moves[end]; moves[end] = moves[0]; moves[0] = t; }
+        idle.bag = moves;
+      }
+      hint = idle.last = idle.bag.pop(); kick();
+      idle.timer = setTimeout(function () {
+        if (hint === idle.last) { hint = null; draw(); }
+        idle.timer = setTimeout(next, 8000);
+      }, 16000);
     }, 8000);
   }
 
@@ -1481,7 +1537,7 @@
     var i = spotAt(ev);
     if (i < 0) { selected = -1; draw(); return; }
     press = { i: i, x: ev.clientX, y: ev.clientY, id: ev.pointerId, moved: false };
-    if (hint) { hint = null; draw(); }
+    if (hint && !hintKeep) { hint = null; draw(); }
   });
   boardC.addEventListener('pointermove', function (ev) {
     if (!press || press.id !== ev.pointerId || press.moved) return;
