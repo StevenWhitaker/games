@@ -48,13 +48,14 @@ button { font-family: var(--font); color: inherit; }
 .awning {
   flex: none; height: calc(34px + env(safe-area-inset-top)); position: relative; z-index: 1;
   margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
-  background: repeating-linear-gradient(90deg, #e8578a 0 31.25px, #fff 31.25px 62.5px);
+  /* Stripes and scallops are tiled the same whole-pixel width, so they stay in step across the screen */
+  background: linear-gradient(90deg, #e8578a 50%, #fff 50%) 0 0 / 62px 100% repeat-x;
 }
 .awning::after {
   content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px;
   background:
-    radial-gradient(circle at 15.6px 0, #e8578a 15.6px, transparent 16px) 0 0 / 62.5px 14px repeat-x,
-    radial-gradient(circle at 15.6px 0, #fff 15.6px, transparent 16px) 31.25px 0 / 62.5px 14px repeat-x;
+    radial-gradient(circle at 15.5px 0, #e8578a 15.5px, transparent 16px) 0 0 / 62px 14px repeat-x,
+    radial-gradient(circle at 15.5px 0, #fff 15.5px, transparent 16px) 31px 0 / 62px 14px repeat-x;
 }
 /* Low enough that the star cookie clears the awning; the gap below is 8px less, so nothing else moves */
 .logo { position: relative; width: 100%; height: 176px; margin: -6px 0 -34px; flex: none; }
@@ -268,25 +269,28 @@ button { font-family: var(--font); color: inherit; }
 .beta-page { padding-top: 24px; }
 .beta-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0 -10px -16px; padding: 8px 10px 16px;
   -webkit-mask-image: linear-gradient(transparent, #000 12px); mask-image: linear-gradient(transparent, #000 12px); }
-/* Room on the right for the challenge stars, which are wider than the circles */
-.beta-grid { display: grid; grid-template-columns: 82px repeat(5, minmax(0, 1fr)); gap: 34px 7px; align-items: center; margin-top: 16px; padding: 0 10px 12px 2px; }
-.stg { font-size: 12px; font-weight: 900; color: var(--grape-d); line-height: 1.15; }
+/* Each stage: its name, then a row of its levels, the size of the Trail's stops (as in the World list) */
+.beta-grid { margin-top: 4px; padding: 0 12px 12px; }
+.stg { font-size: 13px; font-weight: 900; color: var(--grape-d); margin: 16px 0 12px; }
+.stg:first-child { margin-top: 4px; }
+.lv-row { display: flex; flex-wrap: wrap; gap: 26px 18px; align-items: center; margin: 0 0 26px 6px; }
 /* Like the Trail's stops in lavender: bright means beaten */
 .lv {
   aspect-ratio: 1; border: 0; padding: 0; border-radius: 50%; cursor: pointer; position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   font: 900 18px var(--font); line-height: 1; color: var(--grape-d);
-  background: radial-gradient(circle at 40% 32%, #fff, #f1e7fa 60%, #dcc8ef); box-shadow: 0 4px 0 #a98cc4, 0 0 0 3px #fff;
+  background: radial-gradient(circle at 40% 32%, #fff, #f1e7fa 60%, #dcc8ef); box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #a98cc4;
 }
 .lv:active { transform: translateY(2px); }
 /* Regular levels are a bit smaller than their space, so the challenge stars stand out */
-.lv:not(.ch) { width: 84%; justify-self: center; font-size: 17px; }
-.lv.done { background: radial-gradient(circle at 40% 32%, #d4b0f2, #9a5bd0); color: #fff; box-shadow: 0 4px 0 var(--grape-d), 0 0 0 3px #fff; }
+.lv { flex: none; width: 46px; }
+.lv.done { background: radial-gradient(circle at 40% 32%, #d4b0f2, #9a5bd0); color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px var(--grape-d); }
 .lv.ch, .lv.ch.done { background: none; box-shadow: none; z-index: 1; color: #8a5a00; --st-fill: #fdeec4; --st-edge: #fff; --st-sh: #d3a54a; }
 .lv.ch.done { color: #6b3a05; --st-fill: url(#ch-gold); --st-sh: #c47d0e; }
-.lv.ch .ch-star { width: 122%; height: 122%; margin: -61% 0 0 -61%; }
+.lv.ch { width: 50px; margin: 0 2px; font-size: 19px; }
+.lv.ch .ch-star { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
 .lv.ch .chk { right: -9px; top: -8px; }
-.lv.ch .stars { z-index: 3; bottom: calc(-13px + 8%); } /* level with the smaller circles' pills: (100% - 84%) / 2 */
+.lv.ch .stars { z-index: 3; bottom: -11px; } /* level with the circles' pills (the star is 4px taller) */
 .lv .chk { right: -6px; top: -6px; }
 .lv .stars { position: absolute; bottom: -13px; font-size: 10px; background: rgba(74, 36, 20, 0.78); border-radius: 8px; padding: 1px 4px 2px; letter-spacing: 0; color: #ffc93c; margin: 0; }
 .lv .stars .off { color: rgba(255, 255, 255, 0.3); }
@@ -299,23 +303,64 @@ button { font-family: var(--font); color: inherit; }
 .map-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: -26px; }
 .map { position: relative; width: 100%; max-width: 480px; margin: 0 auto; }
 .map canvas { position: absolute; left: 0; top: 0; }
+/* The world sign: lifted above the map with the Back button's soft shadow, and tapped for the level list */
 .world-sign {
   position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 72px);
-  background: linear-gradient(#a8683a, var(--wood)); color: #fff3e0; border-radius: 12px; padding: 6px 16px;
-  font-weight: 900; font-size: 15px; white-space: nowrap; text-align: center; box-shadow: 0 3px 0 var(--wood-d), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+  background: linear-gradient(#a8683a, var(--wood)); color: #fff3e0; border: 0; border-radius: 12px; padding: 6px 16px; cursor: pointer;
+  font: 900 15px var(--font); line-height: 1.2; white-space: nowrap; text-align: center;
+  box-shadow: 0 3px 0 var(--wood-d), inset 0 0 0 2px rgba(255, 255, 255, 0.15), 0 12px 30px 7px rgba(50, 20, 5, 0.6);
 }
+.world-sign:active { transform: translate(-50%, 2px); box-shadow: 0 1px 0 var(--wood-d), inset 0 0 0 2px rgba(255, 255, 255, 0.15), 0 8px 22px 5px rgba(50, 20, 5, 0.5); }
 .world-sign small { display: block; font-size: 11px; color: #ffd98a; font-weight: 800; }
+/* Back to the current stop, shown at the bottom right while it's off screen: a copy of that stop (its star if a
+   challenge), held still, with the Back button's soft shadow and an arrow toward it */
+#go-cur { left: auto; top: auto; right: calc(18px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; animation: none; }
+#go-cur:not(.ch) { box-shadow: 0 0 0 4px #fff, 0 4px 0 4px #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)), 0 12px 30px 7px rgba(50, 20, 5, 0.6); }
+#go-cur.ch { right: calc(30px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+#go-cur.ch .ch-star { filter: drop-shadow(0 10px 14px rgba(50, 20, 5, 0.6)); }
+#go-cur.hidden { display: none; }
+.gc-arrow { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--pink); color: #fff;
+  font-size: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; z-index: 3; }
+#go-cur.ch .gc-arrow { top: -14px; right: -18px; }
+/* The world's level list: the map's stops in rows by stage */
+.world-box { display: flex; flex-direction: column; max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); box-sizing: border-box; }
+.modal-box p.world-sub { margin: -4px 0 10px; color: var(--gold-d); font-weight: 900; }
+/* All levels | Under ★★★: both choices always showing, the one in use filled in pink */
+.seg { align-self: center; display: flex; background: #f3e6df; border-radius: 15px; padding: 3px; margin-bottom: 6px; box-shadow: inset 0 2px 0 rgba(94, 50, 23, 0.12); }
+.seg button { border: 0; background: none; cursor: pointer; font: 900 14px var(--font); color: var(--muted); padding: 7px 13px; border-radius: 12px; white-space: nowrap; }
+.seg button.on { background: var(--pink); color: #fff; box-shadow: 0 2px 0 var(--pink-d); }
+.seg .hs { color: #f2a71b; }
+.seg .on .hs { color: #ffe27a; }
+.world-list { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; margin: 0 -20px; padding: 4px 20px 14px; text-align: left; }
+.wl-stage { font-size: 12px; font-weight: 900; color: var(--pink-d); margin: 12px 0 8px; }
+.wl-row { display: flex; gap: 12px; padding: 0 4px 10px; align-items: center; min-height: 46px; }
+.world-list .stop { position: relative; flex: none; width: 38px; height: 38px; font-size: 15px; }
+.world-list .stop.cur { width: 42px; height: 42px; font-size: 16px; margin: 0 -2px; }
+/* Held still in the list, a directory of where each level stands (the map's go-to button finds the current one) */
+.world-list .stop.cur, .world-list .stop.ch.cur { animation: none; }
+.world-list .stop.ch { width: 42px; height: 42px; font-size: 15px; margin: 0 0 0 4px; }
+.world-list .ch-star { width: 56px; height: 56px; margin: -28px 0 0 -28px; } /* clear of its neighbor */
+.world-list .stop .stars { bottom: -12px; font-size: 9px; }
+.world-list .stop.ch .stars { bottom: -10px; } /* level with the circles' pills (the star's box is 4px taller) */
+.world-list .stop .chk { width: 16px; height: 16px; font-size: 10px; }
+.world-list .stop.ch .chk { right: -8px; top: -5px; }
+.modal-box p.world-none { margin: 16px 0; }
 .stop {
   position: absolute; width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
   display: flex; align-items: center; justify-content: center; font: 900 18px var(--font); line-height: 1; z-index: 2;
 }
 /* Bright means beaten; the current stop is white with a ring, gently growing (never below its size) and glowing; locked ones are faded */
-.stop.done { background: radial-gradient(circle at 40% 32%, #ff9cbd, var(--pink)); color: #fff; box-shadow: 0 4px 0 var(--pink-d), 0 0 0 3px #fff; }
+/* The white ring is drawn over the 3D edge, so it goes all the way around (as on the challenge stars) */
+.stop.done { background: radial-gradient(circle at 40% 32%, #ff9cbd, var(--pink)); color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px var(--pink-d); }
 .stop.cur { width: 54px; height: 54px; background: radial-gradient(circle at 40% 32%, #fff, #fff4f7); color: var(--pink-d); font-size: 21px;
-  box-shadow: 0 4px 0 #d9a6b6, inset 0 0 0 4px var(--pink), 0 0 0 4px #fff; animation: curpulse 1.6s ease-in-out infinite; }
-@keyframes curpulse { 0%, 100% { box-shadow: 0 4px 0 #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)), 0 0 0 4px #fff, 0 0 0 6px var(--cur-glow, rgba(232, 87, 138, 0.5)); transform: scale(1); }
-  50% { box-shadow: 0 4px 0 #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)), 0 0 0 4px #fff, 0 0 0 15px rgba(232, 87, 138, 0); transform: scale(1.08); } }
-.stop.lock { background: #f0dcc9; color: #b89880; box-shadow: 0 3px 0 rgba(94, 50, 23, 0.35); }
+  box-shadow: 0 0 0 4px #fff, 0 4px 0 4px #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)); animation: curpulse 1.6s ease-in-out infinite; }
+/* As on the current challenge star: a white edge all the way round over the 3D edge, then the pink ring. (No gap
+   before the ring as the star has: on this near-white fill it only reads as a thicker white edge, with a seam.) */
+@keyframes curpulse { 0%, 100% { box-shadow: 0 0 0 4px #fff, 0 4px 0 4px #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)), 0 0 0 6px var(--cur-glow, rgba(232, 87, 138, 0.5)); transform: scale(1); }
+  50% { box-shadow: 0 0 0 4px #fff, 0 4px 0 4px #d9a6b6, inset 0 0 0 4px var(--cur-ring, var(--pink)), 0 0 0 15px rgba(232, 87, 138, 0); transform: scale(1.08); } }
+/* A playable stop dips when pressed (translate, so it works alongside the current stop's pulse) */
+.stop:not(.lock):active { translate: 0 2px; }
+.stop.lock { background: #f0dcc9; color: #b89880; box-shadow: 0 4px 0 rgba(94, 50, 23, 0.35); } /* the 3D edge as deep as a locked star's */
 .stop.ch { width: 58px; height: 58px; font-size: 20px; }
 /* Challenge stops: a star (the SVG) instead of a circle, with a CHALLENGE sash below it */
 .stop.ch, .stop.ch.done, .stop.ch.cur, .stop.ch.lock, .stop.ch.skip { background: none; box-shadow: none; --st-fill: #f0d6b0; --st-edge: #f0d6b0; --st-sh: rgba(94, 50, 23, 0.35); }
@@ -324,6 +369,12 @@ button { font-family: var(--font); color: inherit; }
 .stop.ch.cur { color: #8a5a00; --st-fill: #fffaf0; --st-edge: #fff; --st-sh: #d9b98a; animation: chpulse 1.6s ease-in-out infinite; }
 .stop.ch.skip { color: #a88a80; --st-fill: #f3ece9; --st-edge: #fff; --st-sh: #b9a59d; }
 @keyframes chpulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+/* The current star's glow, as the current circle's: a halo in its own shape and its ring's gold, spreading and fading
+   in time with the pulse. Only there: not in the World list or on the go-to button, which hold still. */
+.ch-star .glow { display: none; fill: none; stroke: rgba(242, 177, 44, 0.55); stroke-linejoin: round; }
+.stop.ch.cur .ch-star .glow { display: inline; animation: chglow 1.6s ease-in-out infinite; }
+.world-list .stop.ch.cur .ch-star .glow, #go-cur .ch-star .glow { display: none; }
+@keyframes chglow { 0%, 100% { stroke-width: 11px; stroke-opacity: 1; } 50% { stroke-width: 30px; stroke-opacity: 0; } }
 .ch-star { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; z-index: -1; overflow: visible; }
 .ch-star path { stroke-width: 7; stroke-linejoin: round; }
 .ch-star .sh { fill: var(--st-sh); stroke: var(--st-sh); }
@@ -342,7 +393,7 @@ button { font-family: var(--font); color: inherit; }
 .sash i::after { content: ""; position: absolute; bottom: 0; width: 5px; height: 4px; background: #8f5a06; }
 .sash i.l::after { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .sash i.r::after { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
-.stop.skip { background: radial-gradient(circle at 40% 32%, #fff, #f3ece9 60%, #e2d6d1); color: #a88a80; box-shadow: 0 4px 0 #b9a59d, 0 0 0 3px #fff; }
+.stop.skip { background: radial-gradient(circle at 40% 32%, #fff, #f3ece9 60%, #e2d6d1); color: #a88a80; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #b9a59d; }
 .stop .chk.skipped { background: #a8968e; font-size: 14px; padding-bottom: 2px; box-sizing: border-box; }
 .stop .chk { right: -5px; top: -5px; }
 .stop .stars { position: absolute; bottom: -15px; font-size: 11px; background: rgba(74, 36, 20, 0.78); border-radius: 8px; padding: 1px 4px 2px; letter-spacing: 0; color: #ffc93c; margin: 0; }

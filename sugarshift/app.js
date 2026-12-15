@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.3';
+  var APP_VERSION = '0.2.4';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -15,7 +15,7 @@
     clearKinds: 'sugarshift.clear.kinds', clearDay: 'sugarshift.clear.day', clearMonth: 'sugarshift.clear.month', clearSave: 'sugarshift.clear.save',
     trailSave: 'sugarshift.trail.save', betaSave: 'sugarshift.beta.save', trailProgress: 'sugarshift.trail.progress', betaProgress: 'sugarshift.beta.progress',
     trailTries: 'sugarshift.trail.tries', trailHints: 'sugarshift.trail.hints', betaHints: 'sugarshift.beta.hints',
-    trailEpoch: 'sugarshift.trail.epoch' };
+    trailEpoch: 'sugarshift.trail.epoch', trailScroll: 'sugarshift.trail.scroll' };
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function store(key, value) {
     try {
@@ -388,7 +388,7 @@
   // cards seen from before. (TRAIL_EPOCH goes up each time levels join the Trail with a reset.)
   var TRAIL_EPOCH = 1;
   if (load(KEY.trailEpoch) !== TRAIL_EPOCH) {
-    [KEY.trailProgress, KEY.trailTries, KEY.trailSave, KEY.trailHints].forEach(function (k) { store(k, null); });
+    [KEY.trailProgress, KEY.trailTries, KEY.trailSave, KEY.trailHints, KEY.trailScroll].forEach(function (k) { store(k, null); });
     store(KEY.trailEpoch, TRAIL_EPOCH);
   }
   // A Beta level's stars (and a Beta game in progress) last only while the level stays the same: once
@@ -568,7 +568,7 @@
 
   var HINTS = {
     swap: { title: 'How to play', pics: ['cookie', 'cookie', 'cookie'],
-      text: 'Swap two sweets side by side to line up 3 or more of a kind. Meet the level\'s goals before the moves run out!' },
+      text: 'Swap two adjacent sweets to line up 3 or more of a kind. Meet the level\'s goals before moves run out!' },
     stick: { title: 'Zip Drops', pics: ['row:donut', 'col:mint'],
       text: 'Match 4 in a row to make a Zip Drop. Match it to set it off: it zips across its whole row (lime) or column (teal).' },
     bomb: { title: 'Flame Drops & Crystals', pics: ['bomb:cookie', 'crystal'],
@@ -732,12 +732,13 @@
     LV.stages.forEach(function (stg, s) {
       var lvs = stg.levels.filter(function (lv) { return beta.indexOf(lv.id) >= 0; });
       if (!lvs.length) return;
-      html += '<div class="stg">' + (s + 1) + '. ' + stg.name + '</div>';
+      html += '<div class="stg">' + (s + 1) + '. ' + stg.name + '</div><div class="lv-row">';
       lvs.forEach(function (lv) {
         var e = BY_ID[lv.id], b = prog[lv.id];
         html += '<button type="button" class="lv' + (e.ch ? ' ch' : '') + (b ? ' done' : '') + '" data-id="' + lv.id + '">' + (e.ch ? CH_STAR : '') + e.n +
           (b ? '<span class="stars">' + starText(b.stars) + '</span><span class="chk">✓</span>' : '') + '</button>';
       });
+      html += '</div>';
     });
     $('beta-grid').innerHTML = html;
     var save = load(KEY.betaSave);
@@ -770,7 +771,7 @@
     for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 23 : 40; d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2); }
     d += 'Z';
     return '<svg class="ch-star" viewBox="-42 -42 84 84" aria-hidden="true">' +
-      '<path class="sh" d="' + d + '" transform="translate(0 4)"/><path class="fill" d="' + d + '"/><path class="ring" d="' + d + '" transform="scale(0.9)"/></svg>';
+      '<path class="glow" d="' + d + '"/><path class="sh" d="' + d + '" transform="translate(0 4)"/><path class="fill" d="' + d + '"/><path class="ring" d="' + d + '" transform="scale(0.9)"/></svg>';
   })();
   var CH_SASH = '<span class="sash"><i class="l"></i><i class="r"></i><b>CHALLENGE</b></span>';
 
@@ -844,15 +845,80 @@
       if (midX < W / 2) r.style.right = '12px'; else r.style.left = '12px';
       map.appendChild(r);
     });
-    // Show the current stop
-    var sc = $('map-scroll'), focus = pts[cur < 0 ? pts.length - 1 : cur];
-    sc.scrollTop = focus ? focus.y - sc.clientHeight * 0.6 : H;
+    // Back where it was last (kept as the distance from the map's bottom, which stays put as levels join),
+    // or the first time, with the current stop in the middle
+    trailMap = { pts: pts, cur: cur, H: H };
+    var sc = $('map-scroll'), saved = load(KEY.trailScroll);
+    sc.scrollTop = typeof saved === 'number' ? H - saved : stopTop(cur < 0 ? pts.length - 1 : cur);
+    trailScrolled();
   }
+  var trailMap = null, trailSaveTimer = 0;
+  // The scroll that puts stop k in the middle of what shows of the map (it runs 26px up under the header);
+  // near either end of the map it can't, and stops there
+  function stopTop(k) {
+    var sc = $('map-scroll'), p = trailMap && trailMap.pts[k];
+    return p ? p.y - 13 - sc.clientHeight / 2 : 0;
+  }
+  function goToStop(k) { $('map-scroll').scrollTo({ top: stopTop(k), behavior: 'smooth' }); }
+  // After any scroll: remember it, and offer a way back to the current stop while it isn't all on screen
+  function trailScrolled() {
+    var sc = $('map-scroll'), btn = $('go-cur'), m = trailMap;
+    clearTimeout(trailSaveTimer);
+    trailSaveTimer = setTimeout(function () { if (trailMap) store(KEY.trailScroll, trailMap.H - sc.scrollTop); }, 150);
+    if (!m || m.cur < 0) { btn.classList.add('hidden'); return; }
+    var p = m.pts[m.cur], top = sc.scrollTop + 26, bottom = sc.scrollTop + sc.clientHeight - 8;
+    var r = BY_ID[trailIds()[m.cur]].ch ? 46 : 36, above = p.y - r < top, below = p.y + r > bottom;
+    btn.classList.toggle('hidden', !above && !below);
+    var ch = !!BY_ID[trailIds()[m.cur]].ch, html = (m.cur + 1) + (ch ? CH_STAR : '') + '<span class="gc-arrow">' + (above ? '↑' : '↓') + '</span>';
+    btn.classList.toggle('ch', ch);
+    if ((above || below) && btn.getAttribute('data-h') !== html) { btn.innerHTML = html; btn.setAttribute('data-h', html); }
+  }
+  $('map-scroll').addEventListener('scroll', trailScrolled, { passive: true });
+  $('go-cur').addEventListener('click', function () { if (trailMap && trailMap.cur >= 0) goToStop(trailMap.cur); });
   $('map').addEventListener('click', function (ev) {
     var b = ev.target.closest('.stop'); if (!b) return;
     var k = +b.getAttribute('data-k'), ids = trailIds();
     if (b.classList.contains('lock')) { toast('Beat level ' + k + ' first!'); return; }
     openIntro({ list: 'trail', id: ids[k] });
+  });
+
+  // The world sign opens a list of its levels by stage; a playable one takes the map there. The filter
+  // keeps only the playable levels short of 3 stars (skipped ones included).
+  var worldFilter = false;
+  function renderWorld() {
+    var ids = trailIds(), prog = progress('trail'), cur = trailMap ? trailMap.cur : -1, html = '', any = false;
+    var got = ids.reduce(function (a, id) { return a + (prog[id] ? prog[id].stars : 0); }, 0);
+    $('world-title').textContent = 'World 1 · ' + WORLDS[0];
+    $('world-sub').innerHTML = '★ ' + got + ' / ' + ids.length * 3;
+    [].forEach.call($('world-filter').children, function (b) {
+      var on = (b.getAttribute('data-f') === '1') === worldFilter;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var s = -1, row = '';
+    function flush() { if (row) html += '<div class="wl-stage">' + (s + 1) + '. ' + LV.stages[s].name + '</div><div class="wl-row">' + row + '</div>'; row = ''; }
+    ids.forEach(function (id, k) {
+      var e = BY_ID[id], b = prog[id], st = b ? (b.skipped ? 'skip' : 'done') : k === cur ? 'cur' : 'lock';
+      if (e.s !== s) { flush(); s = e.s; }
+      if (worldFilter && (st === 'lock' || (b && b.stars >= 3))) return;
+      any = true;
+      row += '<button type="button" class="stop ' + st + (e.ch ? ' ch' : '') + '" data-k="' + k + '">' + (k + 1) + (e.ch ? CH_STAR : '') +
+        (b ? (b.skipped ? '<span class="chk skipped">»</span>' : '<span class="chk">✓</span>') + '<span class="stars">' + starText(b.stars) + '</span>' : '') + '</button>';
+    });
+    flush();
+    $('world-list').innerHTML = html;
+    $('world-none').classList.toggle('hidden', any || !worldFilter);
+  }
+  $('world-sign').addEventListener('click', function () { renderWorld(); $('world-dlg').classList.remove('hidden'); $('world-list').scrollTop = 0; });
+  $('world-filter').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    worldFilter = b.getAttribute('data-f') === '1'; renderWorld(); $('world-list').scrollTop = 0;
+  });
+  $('world-ok').addEventListener('click', function () { $('world-dlg').classList.add('hidden'); });
+  $('world-list').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.stop'); if (!b) return;
+    var k = +b.getAttribute('data-k');
+    if (b.classList.contains('lock')) { toast('Beat level ' + k + ' first!'); return; }
+    $('world-dlg').classList.add('hidden'); goToStop(k);
   });
   $('trail-back').addEventListener('click', function () { show('home'); });
   $('trail-to-beta').addEventListener('click', function () { show('beta'); });
@@ -936,7 +1002,7 @@
       el.lastChild.textContent = left ? left : '✓';
       el.classList.toggle('met', !left);
     });
-    if (!hasScoreGoal()) { var lbl = movesLabel(movesTarget(shownMoves)); if ($('hud-goal-lbl').innerHTML !== lbl) $('hud-goal-lbl').innerHTML = lbl; }
+    if (!hasScoreGoal()) { var lbl = movesLabel(game.won && !busy ? wonTarget() : movesTarget(shownMoves)); if ($('hud-goal-lbl').innerHTML !== lbl) $('hud-goal-lbl').innerHTML = lbl; }
   }
   function hasScoreGoal() { return game.goals.some(function (g) { return g.t === 'score'; }); }
   // A level whose stars go by moves left: the most stars still in reach (k = 0-2) and how many moves there
@@ -948,6 +1014,12 @@
   }
   // The label: when the rating drops and to what ("★★ in 3 moves": 3 stars now, 2 once 3 more moves are used
   // without finishing); just "Goal" once only the last star is left
+  // Once won, the countdown stops where it ended: the stars earned, with the moves to spare for them
+  // ("★★ in 0 moves" on a win with no move to spare for 3 stars)
+  function wonTarget() {
+    var n = levelStarsNow().n, t = BY_ID[meta.ctx.id].lv.stars;
+    return n > 1 ? { k: n - 1, m: shownMoves - t[n - 1] } : null;
+  }
   function movesLabel(mt) { return mt && mt.k > 0 ? '<span class="hud-star">' + '★★★'.slice(0, mt.k) + '</span> in ' + plural(mt.m, 'move') : 'Goal'; }
   // Many goals (like four) can be wider than the Goal box: then the Goal box takes just the room its goals
   // need, Moves and Score share the rest (never narrower than 2 digits and 5 digits, so they don't change

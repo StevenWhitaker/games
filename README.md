@@ -527,19 +527,30 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   CHALLENGE sash below it). A stage's first level shows a hint
   card once, and a level that teaches a move starts with that move glowing
   - **Sweet Tooth Beta**: the levels not yet on the Trail, all open, to try out while they're tuned (only the
-    levels scroll; the note and legend above them stay). Its regular levels are a little smaller than the
-    challenge stars, and each row's star pills line up. Options at the bottom of its page can reset its stars
+    levels scroll; the note and legend above them stay). Each stage's name heads a row of its levels, the
+    size of the Trail's stops, with the star pills lined up. Options at the bottom of its page can reset its stars
     (and show its tip cards again). The Trail and Beta each keep their own record of tip cards seen. A Beta
     level's stars (and a Beta game in progress) are dropped whenever the level changes in any way (each is
     saved with the level's fingerprint), and when it moves to the Trail
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. A piped-icing path runs through the center of every level, from level 1 to the last one.
     Past either end of the map (pulling it down or up), the wood's grain carries on in straight lines, so no
-    seam shows. Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
-    Trail keeps its own stars, so they're beaten again. Levels 1-30 moved here in v0.2.0, and the Trail
-    started over then (stars, tries, a level in progress and tip cards seen; `TRAIL_EPOCH` in `app.js`).
-    Trail levels are frozen: the tuner never retunes them. To preview the map with every level, open the
-    game with `?trail=all`
+    seam shows. Completed, skipped and current levels have a white edge all the way around, drawn over
+    their 3D edge, as the challenge stars do; a playable level dips when pressed. The current level gently
+    grows and glows (a pink halo for a circle, a gold one in a star's shape for a challenge)
+    - The map opens where it was left (kept across closing the app, measured from the map's bottom); the
+      first time, the current level is in the middle. While the current level isn't all on screen, a copy of
+      it (its star if a challenge) sits at the bottom right with an arrow toward it; tapping it scrolls there.
+    - The world sign (World 1 · The Bakery, with its stars) is lifted above the map with the Back button's
+      shadow. Tapping it lists the world's levels in rows by stage, as on the map; tapping a playable one
+      scrolls the map to it (the current level holds still there: the list is for seeing where each level
+      stands). A two-way switch at the top, **All levels | Under ★★★**, can narrow the list to playable levels short of 3 stars
+      (skipped ones and the current level included).
+    - Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
+      Trail keeps its own stars, so they're beaten again. Levels 1-30 moved here in v0.2.0, and the Trail
+      started over then (stars, tries, a level in progress, tip cards seen and the map's place;
+      `TRAIL_EPOCH` in `app.js`). Trail levels are frozen: the tuner never retunes them. To preview the map
+      with every level, open the game with `?trail=all`
     - After 10 losses on a level (15 on a challenge), the game offers once to skip ahead to the next level;
       after that, a Skip Level button stays on the level's intro and its loss screen. A skipped level opens
       the next one, shows on the map with a » and no stars, and can be beaten anytime for its stars. Not
@@ -570,7 +581,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   - On a score level, the Goal box shows the score for the next star once the first is earned (FOR ★★),
     and turns green with a ✓ after the third. On a level whose stars go by moves left, its label shows when
     the rating drops and to what ("★★ in 3 moves": 3 stars now, 2 once 3 more moves are used without
-    finishing), and reads GOAL once only the last star is left. When one move is left to keep a star, a light
+    finishing), and reads GOAL once only the last star is left. Once won, it stops where it ended ("★★ in 0
+    moves" for 3 stars with no move to spare). When one move is left to keep a star, a light
     pink note under the board says so ("Last move for ★★★"; not on a move where another star is lost)
   - The Goal box is sized once, as the level starts, for the widest its goals and label can get (the starting
     counts; a ✓ and the 3-star target for a score goal), so nothing in the top bar changes size in play. With
