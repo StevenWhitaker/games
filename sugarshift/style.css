@@ -3,6 +3,7 @@
   --muted: #8a5e48;
   --pink: #e8578a; --pink-d: #b8325f;
   --gold: #f2b12c; --gold-d: #c47d0e;
+  --sky: #3a9de0; --sky-d: #2272ad; /* Score Rush */
   --teal: #22b3a6; --teal-d: #137f75;
   --grape: #9a5bd0; --grape-d: #6c369e;
   --wood: #8a5028; --wood-d: #5e3217;
@@ -97,6 +98,7 @@ button { font-family: var(--font); color: inherit; }
 .mode.center-label { justify-content: center; padding: 13px; font-size: 20px; }
 .m-pink { background: linear-gradient(#f27aa3, var(--pink)); box-shadow: 0 5px 0 var(--pink-d); }
 .m-gold { background: linear-gradient(#f8c650, var(--gold)); box-shadow: 0 5px 0 var(--gold-d); }
+.m-sky { background: linear-gradient(#74c4f6, var(--sky)); box-shadow: 0 5px 0 var(--sky-d); }
 .m-teal { background: linear-gradient(#3fcabd, var(--teal)); box-shadow: 0 5px 0 var(--teal-d); }
 .m-grape { background: linear-gradient(#b37ee0, var(--grape)); box-shadow: 0 5px 0 var(--grape-d); }
 .mode.soon { opacity: 0.6; }
@@ -154,7 +156,7 @@ button { font-family: var(--font); color: inherit; }
   flex: 1; border: 0; background: transparent; padding: 8px 0; border-radius: 11px; cursor: pointer;
   font-weight: 900; font-size: 16px; color: var(--muted);
 }
-.seg button.on { color: #fff; background: var(--gold); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18); }
+.seg button.on { color: #fff; background: var(--sky); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18); }
 .tog {
   display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 0;
   font-size: 16px; font-weight: 800; cursor: pointer; text-align: left;
@@ -165,12 +167,12 @@ button { font-family: var(--font); color: inherit; }
   content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
   background: #fff; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.22); transition: left 0.15s;
 }
-.tog.on .sw { background: var(--gold); }
+.tog.on .sw { background: var(--sky); }
 .tog.on .sw::after { left: 23px; }
 /* A game in progress: a card in the mode's color, with a Resume button that gently pulses */
 .resume-card { --rc-a: #b37ee0; --rc: var(--grape); --rc-d: var(--grape-d); --rc-t: #fff;
   background: linear-gradient(var(--rc-a), var(--rc)); color: var(--rc-t); box-shadow: 0 4px 0 var(--rc-d); }
-#rush-resume { --rc-a: #f8c650; --rc: var(--gold); --rc-d: var(--gold-d); --rc-t: #5a3305; }
+#rush-resume { --rc-a: #74c4f6; --rc: var(--sky); --rc-d: var(--sky-d); }
 #clear-resume { --rc-a: #3fcabd; --rc: var(--teal); --rc-d: var(--teal-d); }
 .resume-card .label { color: var(--rc-t); opacity: 0.85; }
 .resume-row { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }

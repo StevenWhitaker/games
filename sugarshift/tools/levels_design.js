@@ -28,7 +28,7 @@
  */
 'use strict';
 
-// World 1 uses 4 sweets (easier: more matches and cascades), except its final level.
+// World 1 uses 4 sweets (easier: more matches and cascades), except level 30 and its final level (50).
 var FOUR = 'cookie donut mint cupcake';
 var FOUR_B = 'donut mint cotton bear';
 var FOUR_C = 'cookie cupcake cotton bear';
@@ -52,6 +52,21 @@ var D_CORNERS = ['11000011', '11000011', '00000000', '00000000', '00000000', '00
 // Two specials side by side in the middle of the board, for a combo shown at the start
 function pair(a, b) { return [{ i: 4 * 8 + 3, s: a }, { i: 4 * 8 + 4, s: b }]; }
 var D_RING = ['00000000', '01111110', '01000010', '01000010', '01000010', '01000010', '01111110', '00000000'];
+
+// Stages 7-10 (levels 31-50)
+var ARCH = ['########', '########', '########', '###..###', '##....##', '##....##', '##....##', '##....##'];
+var WINDOWS = ['########', '#..##..#', '#..##..#', '########', '########', '#..##..#', '#..##..#', '########'];
+var PILLARS = ['########', '##.##.##', '##.##.##', '########', '########', '##.##.##', '##.##.##', '########'];
+var FUNNEL = ['########', '########', '.######.', '.######.', '..####..', '..####..', '..####..', '..####..'];
+var BOWTIE = ['##....##', '###..###', '########', '########', '########', '########', '###..###', '##....##'];
+var D_THICK_BAND = ['00000000', '00000000', '00000000', '00000000', '22222222', '22222222', '00000000', '00000000'];
+var D_STRIPES = ['00000000', '00100100', '00100100', '00100100', '00200200', '00200200', '00200200', '00000000'];
+var D_X = ['20000002', '02000020', '00200200', '00022000', '00022000', '00200200', '02000020', '20000002'];
+var D_TOP = ['22222222', '11111111', '00000000', '00000000', '00000000', '00000000', '00000000', '00000000'];
+var D_FRAME2 = ['22222222', '20000002', '20000002', '20000002', '20000002', '20000002', '20000002', '22222222'];
+var D_FUNNEL = ['00000000', '00000000', '00000000', '00000000', '00111100', '00111100', '00222200', '00222200'];
+var D_BRIDGE = ['00000000', '00000000', '00000000', '11111111', '12222221', '00000000', '00000000', '00000000'];
+var D_CENTER2 = ['00000000', '00000000', '00222200', '00211200', '00211200', '00222200', '00000000', '00000000'];
 
 module.exports = [
   { name: 'First Bites', hint: 'swap', levels: [
@@ -97,5 +112,39 @@ module.exports = [
     { id: 'm1c', sweets: FOUR_C, goals: [{ t: 'dust' }, { t: 'make', s: 'bomb', n: 5 }], dust: D_MIDDLE, shape: CROSS },
     { id: 'm1d', sweets: FOUR_B, goals: [{ t: 'collect', k: 'cotton', n: 14 }, { t: 'collect', k: 'mint', n: 14 }], shape: RING, moves: 20, start: ['stick', 'bomb'] },
     { id: 'm1e', sweets: FIVE, goals: [{ t: 'dust' }, { t: 'collect', k: 'cupcake', n: 25 }], dust: D_MIDDLE, shape: HOURGLASS }
+  ] },
+  { name: 'Big Combos', hint: 'combo3', levels: [
+    { id: 'bc1', sweets: FOUR_D, goals: [{ t: 'score' }], moves: 18, specials: pair('bomb', 'bomb'), start: ['bomb'], boost: ['bomb'], teach: 'combo' },
+    { id: 'bc2', sweets: FOUR_E, goals: [{ t: 'collect', k: 'bear', n: 40 }, { t: 'use', s: 'crystal', n: 1 }], moves: 20, specials: pair('crystal', 'row'), teach: 'combo', hint: 'combo4' },
+    { id: 'bc3', sweets: FOUR_F, goals: [{ t: 'make', s: 'crystal', n: 2 }, { t: 'collect', k: 'cotton', n: 40 }], moves: 22, start: ['stick', 'bomb'] },
+    { id: 'bc4', sweets: FOUR_B, goals: [{ t: 'score' }], moves: 20, specials: pair('crystal', 'crystal'), start: ['crystal'], boost: ['crystal'], teach: 'combo' },
+    { id: 'bc5', sweets: FOUR_C, goals: [{ t: 'make', s: 'bomb', n: 4 }, { t: 'use', s: 'crystal', n: 2 }, { t: 'collect', k: 'bear', n: 40 }], moves: 24, start: ['bomb', 'bomb', 'crystal'] }
+  ] },
+  // Stage 8: specials and combos aimed at thick dust (no new mechanics in World 1)
+  { name: 'Sugar Sweep', hint: 'sweep', levels: [
+    { id: 'td1', sweets: FOUR, goals: [{ t: 'dust' }], dust: D_STRIPES, specials: [{ i: 7 * 8 + 2, s: 'col' }, { i: 7 * 8 + 5, s: 'col' }] },
+    { id: 'td2', sweets: FOUR_D, goals: [{ t: 'score' }, { t: 'dust' }], dust: D_THICK_BAND, specials: [{ i: 4 * 8 + 0, s: 'row' }, { i: 5 * 8 + 7, s: 'row' }] },
+    { id: 'td3', sweets: FOUR_E, goals: [{ t: 'dust' }, { t: 'collect', k: 'cupcake', n: 30 }], dust: D_X, start: ['bomb', 'bomb'] },
+    { id: 'td4', sweets: FOUR_B, goals: [{ t: 'dust' }], dust: D_TOP, start: ['stick', 'stick', 'stick'] },
+    { id: 'td5', sweets: FOUR_C, goals: [{ t: 'dust' }, { t: 'make', s: 'bomb', n: 3 }], dust: D_FRAME2 }
+  ] },
+  { name: 'Tricky Shapes', levels: [
+    { id: 'sh1', sweets: FOUR, goals: [{ t: 'collect', k: 'donut', n: 35 }], shape: ARCH, moves: 18 },
+    { id: 'sh2', sweets: FOUR_F, goals: [{ t: 'score' }], moves: 20, shape: WINDOWS },
+    { id: 'sh3', sweets: FOUR_B, goals: [{ t: 'collect', k: 'mint', n: 30 }, { t: 'make', s: 'stick', n: 3 }], shape: PILLARS, moves: 20 },
+    { id: 'sh4', sweets: FOUR_D, goals: [{ t: 'dust' }], dust: D_FUNNEL, shape: FUNNEL },
+    { id: 'sh5', sweets: FOUR_E, goals: [{ t: 'collect', k: 'gumdrop', n: 30 }, { t: 'collect', k: 'cookie', n: 30 }, { t: 'use', s: 'bomb', n: 2 }], shape: BOWTIE, moves: 24, start: ['bomb', 'bomb'] }
+  ] },
+  { name: 'Bakery Finale', levels: [
+    { id: 'bf1', sweets: FOUR, goals: [{ t: 'score' }], moves: 20, shape: DIAMOND, start: ['stick', 'bomb', 'crystal'], boost: ['stick', 'bomb', 'crystal'] },
+    { id: 'bf2', sweets: FOUR_C, goals: [{ t: 'dust' }, { t: 'collect', k: 'cotton', n: 25 }], dust: D_RING, shape: CROSS },
+    { id: 'bf3', sweets: FOUR_D, goals: [{ t: 'collect', k: 'cookie', n: 30 }, { t: 'collect', k: 'donut', n: 30 }, { t: 'collect', k: 'cupcake', n: 30 }, { t: 'make', s: 'crystal', n: 1 }], moves: 24, shape: STEPS },
+    { id: 'bf4', sweets: FOUR_B, goals: [{ t: 'score' }, { t: 'dust' }], dust: D_BRIDGE, shape: TWIN },
+    { id: 'bf5', sweets: FIVE, goals: [{ t: 'dust' }, { t: 'collect', k: 'cupcake', n: 25 }, { t: 'use', s: 'crystal', n: 1 }], dust: D_CENTER2, shape: BOWTIE, start: ['crystal'] }
   ] }
 ];
+
+// The levels on Sweet Tooth Trail, in order: moved there once tested in Beta. The tuner keeps them
+// exactly as they are in levels.js (it never retunes a Trail level), and Beta shows only the rest.
+module.exports.trail = ['fb1', 'fb2', 'fb3', 'fb4', 'fb5', 'ts1', 'ts2', 'ts3', 'ts4', 'ts5', 'fc1', 'fc2', 'fc3', 'fc4', 'fc5',
+  'sb1', 'sb2', 'sb3', 'sb4', 'sb5', 'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'm1a', 'm1b', 'm1c', 'm1d', 'm1e'];

@@ -19,6 +19,7 @@
  *   - other levels (dust, or teaching a move): the fewest moves where the bot wins at the 1-star
  *     chance; then the moves left for 2 and 3 stars
  *   - teach levels: a starting board (seed) where the taught move exists, and that move
+ * Trail levels (DESIGN.trail) are never retuned: they're kept exactly as they are in levels.js.
  * Run from the repository folder:  node sugarshift/tools/tune_levels.js   (a minute or two)
  */
 'use strict';
@@ -26,6 +27,10 @@ var path = require('path'), fs = require('fs'), os = require('os');
 var W = require('worker_threads');
 var E = require('../engine.js');
 var DESIGN = require('./levels_design.js');
+// Levels on Sweet Tooth Trail (moved there once tested in Beta), from levels_design.js, and the
+// current levels.js (Trail levels are copied from it as they are).
+var TRAIL = DESIGN.trail || [], OLD = {};
+try { require('../levels.js').stages.forEach(function (st) { st.levels.forEach(function (L) { OLD[L.id] = L; }); }); } catch (e) { /* first run */ }
 var GAMES = 400;
 var P = require('./player.js'), optsFor = P.optsFor;
 var PASS = { first: [0.95, 0.8, 0.6], normal: [0.7, 0.5, 0.3], challenge: [0.4, 0.2, 0.05] };
@@ -150,7 +155,8 @@ if (!W.isMainThread) {
   });
 } else {
   var jobs = [];
-  DESIGN.forEach(function (st, s) { st.levels.forEach(function (lv, l) { jobs.push({ s: s, l: l }); }); });
+  // Trail levels are frozen: kept as they are in levels.js, never retuned
+  DESIGN.forEach(function (st, s) { st.levels.forEach(function (lv, l) { if (!OLD[lv.id] || TRAIL.indexOf(lv.id) < 0) jobs.push({ s: s, l: l }); }); });
   var results = {}, left = jobs.length, threads = Math.min(jobs.length, Math.max(1, os.cpus().length - 2)), t0 = Date.now();
   var workers = [];
   for (var i = 0; i < threads; i++) {
@@ -169,6 +175,7 @@ if (!W.isMainThread) {
     workers.forEach(function (w) { w.terminate(); });
     var stages = DESIGN.map(function (st, s) {
       return { name: st.name, hint: st.hint, levels: st.levels.map(function (lv0, l) {
+        if (!results[s + ':' + l]) { console.log(('     ' + (s * 5 + l + 1)).slice(-3) + ' ' + lv0.id + ': on the Trail, kept as is'); return OLD[lv0.id]; }
         var r = results[s + ':' + l], lv = r.lv, o = r.out;
         var goals = o.goals.map(function (g) { var x = { t: g.t }; if (g.k) x.k = g.k; if (g.s) x.s = g.s; if (g.n) x.n = g.n; if (g.t === 'score') x.n = o.target; return x; });
         var L = { id: lv.id, sweets: lv.sweets, moves: o.moves, seed: o.seed, goals: goals, stars: o.stars };
@@ -192,7 +199,7 @@ if (!W.isMainThread) {
     }).join(',\n');
     var js = '/*\n * Sweet Tooth levels, written by tools/tune_levels.js from tools/levels_design.js (edit that, not this).\n' +
       ' * STAGES: 5 levels each; the 5th is the challenge. TRAIL lists the level ids on Sweet Tooth Trail,\n' +
-      ' * in order; every level is in Sweet Tooth Beta. firstTry: the player bot\'s chance of 1, 2 and 3 stars on a first try.\n */\n' +
+      ' * in order; Sweet Tooth Beta has the rest. firstTry: the player bot\'s chance of 1, 2 and 3 stars on a first try.\n */\n' +
       '(function (root) {\n  var STAGES = [\n' + body + '\n  ];\n' +
       '  var TRAIL = ' + JSON.stringify(TRAIL) + ';\n' +
       '  var Levels = { stages: STAGES, trail: TRAIL };\n' +
@@ -202,6 +209,3 @@ if (!W.isMainThread) {
   }
 }
 
-// Levels on Sweet Tooth Trail (moved there once tested in Beta). Kept from the current levels.js.
-var TRAIL = [];
-try { TRAIL = require('../levels.js').trail || []; } catch (e) { /* first run */ }

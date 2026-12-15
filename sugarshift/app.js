@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.1.12';
+  var APP_VERSION = '0.2.0';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -14,7 +14,8 @@
   var KEY = { setup: 'sugarshift.rush.setup', scores: 'sugarshift.rush.scores', save: 'sugarshift.rush.save',
     clearKinds: 'sugarshift.clear.kinds', clearDay: 'sugarshift.clear.day', clearMonth: 'sugarshift.clear.month', clearSave: 'sugarshift.clear.save',
     trailSave: 'sugarshift.trail.save', betaSave: 'sugarshift.beta.save', trailProgress: 'sugarshift.trail.progress', betaProgress: 'sugarshift.beta.progress',
-    trailTries: 'sugarshift.trail.tries', trailHints: 'sugarshift.trail.hints', betaHints: 'sugarshift.beta.hints' };
+    trailTries: 'sugarshift.trail.tries', trailHints: 'sugarshift.trail.hints', betaHints: 'sugarshift.beta.hints',
+    trailEpoch: 'sugarshift.trail.epoch' };
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function store(key, value) {
     try {
@@ -375,6 +376,31 @@
   // ?trail=all shows every level on the Trail (to preview the map before levels move there).
   var previewTrail = /[?&]trail=all(&|$)/.test(location.search);
   function trailIds() { return previewTrail ? LEVELS.map(function (e) { return e.lv.id; }) : LV.trail.filter(function (id) { return BY_ID[id]; }); }
+  // Beta: the levels not yet on the Trail
+  function betaIds() { return LEVELS.map(function (e) { return e.lv.id; }).filter(function (id) { return LV.trail.indexOf(id) < 0; }); }
+  // A level's fingerprint: any change to it (moves, goals, stars, board...) changes this
+  function levelHash(lv) {
+    var t = JSON.stringify(lv, function (k, v) { return k === 'firstTry' ? undefined : v; }), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  // When levels move to the Trail, it starts over, fresh: no stars, tries, level in progress or tip
+  // cards seen from before. (TRAIL_EPOCH goes up each time levels join the Trail with a reset.)
+  var TRAIL_EPOCH = 1;
+  if (load(KEY.trailEpoch) !== TRAIL_EPOCH) {
+    [KEY.trailProgress, KEY.trailTries, KEY.trailSave, KEY.trailHints].forEach(function (k) { store(k, null); });
+    store(KEY.trailEpoch, TRAIL_EPOCH);
+  }
+  // A Beta level's stars (and a Beta game in progress) last only while the level stays the same: once
+  // it changes in any way, or moves to the Trail, they're dropped.
+  (function () {
+    var prog = load(KEY.betaProgress), beta = betaIds(), changed = false;
+    function current(id, h) { return beta.indexOf(id) >= 0 && h === levelHash(BY_ID[id].lv); }
+    if (prog) Object.keys(prog).forEach(function (id) { if (!current(id, prog[id].h)) { delete prog[id]; changed = true; } });
+    if (changed) store(KEY.betaProgress, prog);
+    var save = load(KEY.betaSave);
+    if (save && !current(save.ctx.id, save.h)) store(KEY.betaSave, null);
+  })();
   var WORLDS = ['The Bakery', 'Chocolate River', 'Candy Cane Forest', 'Frosty Parlor'];
   var CROWN = '<svg class="crown" width="22" height="15" viewBox="0 0 22 15"><path d="M2 13 L1 3 L6.5 7 L11 1 L15.5 7 L21 3 L20 13 Z" fill="#ffd54a" stroke="#a8670a" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="9" r="1.7" fill="#e8578a"/></svg>';
   function starText(n) { return '★★★'.slice(0, n) + '<span class="off">' + '★★★'.slice(n) + '</span>'; }
@@ -421,7 +447,7 @@
 
   // The level after this one in the same list, if any.
   function nextCtx(ctx) {
-    var ids = ctx.list === 'trail' ? trailIds() : LEVELS.map(function (e) { return e.lv.id; });
+    var ids = ctx.list === 'trail' ? trailIds() : betaIds();
     var i = ids.indexOf(ctx.id);
     return i >= 0 && i + 1 < ids.length ? { list: ctx.list, id: ids[i + 1] } : null;
   }
@@ -555,7 +581,13 @@
     combo: { title: 'Combos', pics: ['row:donut', '@plus', 'col:donut'],
       text: 'Swap two specials together for a combo! Two Zip Drops fire a whole row and a whole column at once.' },
     combo2: { title: 'More Combos', pics: ['row:cupcake', '@plus', 'bomb:bear'],
-      text: 'A Zip Drop and a Flame Drop fire three rows and three columns at once. There are other combos as well; tap ? at the bottom of the screen for the full list.' }
+      text: 'A Zip Drop and a Flame Drop fire three rows and three columns at once. There are other combos as well; tap ? at the bottom of the screen for the full list.' },
+    combo3: { title: 'Big Combos', pics: ['bomb:cookie', '@plus', 'bomb:donut'],
+      text: 'Swap two Flame Drops together to clear the whole 5 × 5 around them, sugar dust and all!' },
+    sweep: { title: 'Sugar Sweep', pics: ['col:cupcake', '@dust', 'bomb:cookie'],
+      text: 'Specials make short work of thick dust: a Zip Drop clears a layer on every spot along its line, and a Flame Drop on every spot around it. Two Flame Drops together clear all of it in their 5 × 5!' },
+    combo4: { title: 'Crystal Combos', pics: ['crystal', '@plus', 'row:bear'],
+      text: 'Swap a Sugar Crystal with a Zip Drop or Flame Drop: every sweet of that kind turns into that special, and they all go off. Two Crystals together clear the whole board!' }
   };
   function showHint(name, list) {
     var h = HINTS[name], pics = $('hint-pics');
@@ -697,10 +729,12 @@
   // ---------- Sweet Tooth Beta: every level, all open ----------
 
   function renderBeta() {
-    var prog = progress('beta'), html = '';
+    var prog = progress('beta'), html = '', beta = betaIds();
     LV.stages.forEach(function (stg, s) {
+      var lvs = stg.levels.filter(function (lv) { return beta.indexOf(lv.id) >= 0; });
+      if (!lvs.length) return;
       html += '<div class="stg">' + (s + 1) + '. ' + stg.name + '</div>';
-      stg.levels.forEach(function (lv, l) {
+      lvs.forEach(function (lv) {
         var e = BY_ID[lv.id], b = prog[lv.id];
         html += '<button type="button" class="lv' + (e.ch ? ' ch' : '') + (b ? ' done' : '') + '" data-id="' + lv.id + '">' + (e.ch ? CROWN : '') + e.n +
           (b ? '<span class="stars">' + starText(b.stars) + '</span><span class="chk">✓</span>' : '') + '</button>';
@@ -814,7 +848,9 @@
   function saveKey() { return saveKeyOf(meta.mode); }
   function isLevel() { return meta.mode === 'trail' || meta.mode === 'beta'; }
   // Saved after every move; a game with no move made yet isn't kept (nothing to resume)
-  function saveGame() { store(saveKey(), game.over || !game.movesUsed ? null : { state: game, ctx: meta.ctx }); }
+  function saveGame() {
+    store(saveKey(), game.over || !game.movesUsed ? null : { state: game, ctx: meta.ctx, h: isLevel() ? levelHash(BY_ID[meta.ctx.id].lv) : undefined });
+  }
 
   function startGame(st, m) {
     game = st; meta = m;
@@ -1320,7 +1356,7 @@
     if (isLevel()) return finishLevel();
     $('end-stars').classList.add('hidden');
     $('end-again').textContent = 'Play Again';
-    $('end-again').className = 'mode m-gold center-label';
+    $('end-again').className = 'mode m-sky center-label';
     var place = addScore(gameSetup, game.score);
     lastAt = place ? scoresFor(gameSetup)[place - 1].at : 0;
     $('end-score').textContent = fmt(game.score);
@@ -1342,7 +1378,7 @@
     var ctx = meta.ctx, e = BY_ID[ctx.id], won = !!game.won, stars = E.starsFor(game, e.lv.stars);
     var all = progress(ctx.list), old = all[ctx.id];
     if (won && (!old || stars > old.stars || (stars === old.stars && game.score > old.score))) {
-      all[ctx.id] = { stars: Math.max(stars, old ? old.stars : 0), score: Math.max(game.score, old ? old.score : 0) };
+      all[ctx.id] = { stars: Math.max(stars, old ? old.stars : 0), score: Math.max(game.score, old ? old.score : 0), h: levelHash(e.lv) };
       store(progressKey(ctx.list), all);
     }
     // Count losses toward the offer to skip; a win clears them.
@@ -1501,7 +1537,7 @@
 
   document.querySelectorAll('.head[data-color]').forEach(drips);
   $('home').style.backgroundImage = A.sprinkles('#fff1f4', 0.35, 4);
-  $('rush').style.backgroundImage = A.sprinkles('#fff6e4', 0.3, 5);
+  $('rush').style.backgroundImage = A.sprinkles('#eaf5fd', 0.3, 5);
   $('clear').style.backgroundImage = A.sprinkles('#eaf8f5', 0.3, 6);
   $('beta').style.backgroundImage = A.sprinkles('#f5effb', 0.3, 7);
   buildLogo();
