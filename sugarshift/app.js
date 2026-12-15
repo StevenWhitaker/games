@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.0';
+  var APP_VERSION = '0.2.1';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -770,8 +770,11 @@
     var got = ids.reduce(function (a, id) { return a + (prog[id] ? prog[id].stars : 0); }, 0);
     $('world-sign').innerHTML = 'World 1 · ' + WORLDS[0] + (ids.length ? '<small>★ ' + got + ' / ' + ids.length * 3 + '</small>' : '');
     map.innerHTML = '';
-    // BOTTOM leaves room under level 1 for the pinned Back button
-    var W = Math.min(window.innerWidth, 480), STEP = 70, GAP = 44, TOP = 150, BOTTOM = 130, xs = [0.28, 0.5, 0.72, 0.5];
+    // The map runs down under the home bar (the page has no bottom padding), so the path can leave
+    // through the bottom of the screen. BOTTOM leaves room under level 1 for the pinned Back button.
+    var probe = document.createElement('div'); probe.style.height = 'env(safe-area-inset-bottom)'; map.appendChild(probe);
+    var safeB = probe.offsetHeight; map.removeChild(probe);
+    var W = Math.min(window.innerWidth, 480), STEP = 70, GAP = 44, TOP = 150, BOTTOM = 130 + safeB, xs = [0.28, 0.5, 0.72, 0.5];
     // Where each stop goes, bottom to top; a little extra room where a stage starts.
     var pts = [], y = 0, stagesAt = [];
     ids.forEach(function (id, k) {
@@ -783,10 +786,19 @@
     var H = Math.max($('map-scroll').clientHeight || 600, TOP + y + BOTTOM - STEP);
     pts.forEach(function (p) { p.y = H - BOTTOM - p.dy; });
     map.style.height = H + 'px';
+    // The same wood behind the map, so pulling past either end (and the strip by the home bar) isn't plain brown
+    var page = $('trail');
+    if (page.woodW !== W) {
+      var TH = 503, t = document.createElement('canvas'); t.width = Math.round(W * dpr); t.height = Math.round(TH * dpr);
+      var tx = t.getContext('2d'); tx.scale(dpr, dpr); A.bakery(tx, W, TH, 21, { spots: false });
+      page.style.backgroundImage = 'url(' + t.toDataURL('image/jpeg', 0.85) + ')';
+      page.style.backgroundSize = W + 'px ' + TH + 'px';
+      page.woodW = W;
+    }
     var c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     c.style.width = W + 'px'; c.style.height = H + 'px'; map.appendChild(c);
     var x = c.getContext('2d'); x.scale(dpr, dpr);
-    A.bakery(x, W, H, 21);
+    A.bakery(x, W, H, 21, { inside: true }); // so its edges meet the wood behind it cleanly
     // Props along the edges, clear of the path
     var R = A.rand(5), props = ['cookie', 'donut', 'cupcake', 'mint', 'gumdrop', 'cotton', 'bear'];
     for (var py = H - 110, n = 0; py > 40; py -= 150 + R() * 60, n++) {
@@ -795,7 +807,8 @@
       else if (n % 5 === 4) A.rollingPin(x, left ? 20 : W - 20, py, left ? 1.2 : -1.2, 110);
       else { var sz = 38 + R() * 10, img = A.baked(props[n % props.length], sz, dpr); x.save(); x.translate(px, py); x.rotate((R() - 0.5) * 0.6); x.drawImage(img, -sz * 0.75, -sz * 0.75, sz * 1.5, sz * 1.5); x.restore(); }
     }
-    if (pts.length) A.icingPath(x, [[pts[0].x, H + 20]].concat(pts.map(function (p) { return [p.x, p.y]; })).concat([[pts[pts.length - 1].x + 60, pts[pts.length - 1].y - 60]]));
+    // The path comes in from the bottom middle of the screen, clear of the Back button
+    if (pts.length) A.icingPath(x, [[W * 0.5, H + 30], [W * 0.5, H - 40]].concat(pts.map(function (p) { return [p.x, p.y]; })).concat([[pts[pts.length - 1].x + 60, pts[pts.length - 1].y - 60]]));
     // The stops
     var cur = -1;
     ids.forEach(function (id, k) { if (cur < 0 && !prog[id]) cur = k; });

@@ -378,7 +378,11 @@
   }
 
   // World 1, The Bakery: a wooden counter dusted with flour, with a tea towel.
-  function bakery(x, W, H, seed) {
+  // opts.inside: the light spots stay inside, so the edges can meet more of the same wood cleanly.
+  // opts.spots === false: no light spots (a strip to repeat top to bottom; with H a multiple of 80π
+  // the grain repeats seamlessly). The same W and seed give the same planks either way.
+  function bakery(x, W, H, seed, opts) {
+    opts = opts || {};
     var R = rand(seed), pw = 62;
     for (var px = 0; px < W; px += pw) {
       var t = R(), g = x.createLinearGradient(px, 0, px + pw, 0);
@@ -387,14 +391,16 @@
       x.strokeStyle = 'rgba(110,60,25,0.22)'; x.lineWidth = 1.2;
       for (var l = 0; l < 6; l++) {
         var gx = px + 6 + R() * (pw - 12), ph = R() * 6; x.beginPath();
-        for (var y = 0; y <= H; y += 8) x.lineTo(gx + Math.sin(y / 40 + ph) * 2.5, y);
+        for (var y = 0; y <= H + 8; y += 8) x.lineTo(gx + Math.sin(y / 40 + ph) * 2.5, y);
         x.stroke();
       }
       if (R() < 0.7) { var kx = px + 10 + R() * (pw - 20), ky = R() * H; x.fillStyle = 'rgba(100,50,20,0.25)'; x.beginPath(); x.ellipse(kx, ky, 3, 7, 0, 0, 7); x.fill(); }
       x.fillStyle = 'rgba(80,40,15,0.45)'; x.fillRect(px, 0, 2, H);
     }
-    for (var f = 0; f < 5 * Math.ceil(H / 650); f++) {
-      var fx = R() * W, fy = R() * H, fr = 40 + R() * 50, fg = x.createRadialGradient(fx, fy, 0, fx, fy, fr);
+    for (var f = 0; opts.spots !== false && f < 5 * Math.ceil(H / 650); f++) {
+      var fx = R() * W, fy = R() * H, fr = 40 + R() * 50, fg;
+      if (opts.inside) fy = fr + (fy / H) * (H - 2 * fr);
+      fg = x.createRadialGradient(fx, fy, 0, fx, fy, fr);
       fg.addColorStop(0, 'rgba(255,250,240,0.5)'); fg.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = fg; x.beginPath(); x.arc(fx, fy, fr, 0, 7); x.fill();
     }
   }

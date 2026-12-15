@@ -289,7 +289,7 @@ button { font-family: var(--font); color: inherit; }
 
 /* ---------- Sweet Tooth Trail ---------- */
 
-#trail { background: #b87a48; }
+#trail { background: #b87a48 repeat-y center top; padding-bottom: 0; }
 #trail .head { z-index: 4; }
 .map-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: -26px; }
 .map { position: relative; width: 100%; max-width: 480px; margin: 0 auto; }
