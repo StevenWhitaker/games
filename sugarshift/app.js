@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.2';
+  var APP_VERSION = '0.2.3';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -892,7 +892,7 @@
     $('hud-moves-lbl').textContent = clear ? 'Left' : 'Moves';
     $('hud-score-lbl').textContent = clear ? 'Moves' : 'Score';
     $('hud-best-lbl').textContent = 'Best'; $('hud-best-lbl').style.fontSize = ''; $('hud-best').classList.remove('met');
-    starsShown = -1; rushRank = -1; shownMoves = st.movesLeft;
+    starsShown = -1; rushRank = -1; shownMoves = st.movesLeft; lastMoveWarned = -1;
     // A new game: the star pill and note start still (no leftover pop or shake from the last level)
     $('hud-stars').classList.remove('pop', 'drop'); clearTimeout(starNoteTimer); $('star-note').className = 'star-note';
     // Points can get big, so the score is in smaller digits; Clear-out's moves don't, so they match LEFT
@@ -936,7 +936,19 @@
       el.lastChild.textContent = left ? left : '✓';
       el.classList.toggle('met', !left);
     });
+    if (!hasScoreGoal()) { var lbl = movesLabel(movesTarget(shownMoves)); if ($('hud-goal-lbl').innerHTML !== lbl) $('hud-goal-lbl').innerHTML = lbl; }
   }
+  function hasScoreGoal() { return game.goals.some(function (g) { return g.t === 'score'; }); }
+  // A level whose stars go by moves left: the most stars still in reach (k = 0-2) and how many moves there
+  // are to finish in for them (finishing within m moves earns them), or null
+  function movesTarget(L) {
+    var t = BY_ID[meta.ctx.id].lv.stars;
+    for (var k = 2; k >= 0; k--) if (L - t[k] >= 1) return { k: k, m: L - t[k] };
+    return null;
+  }
+  // The label: when the rating drops and to what ("★★ in 3 moves": 3 stars now, 2 once 3 more moves are used
+  // without finishing); just "Goal" once only the last star is left
+  function movesLabel(mt) { return mt && mt.k > 0 ? '<span class="hud-star">' + '★★★'.slice(0, mt.k) + '</span> in ' + plural(mt.m, 'move') : 'Goal'; }
   // Many goals (like four) can be wider than the Goal box: then the Goal box takes just the room its goals
   // need, Moves and Score share the rest (never narrower than 2 digits and 5 digits, so they don't change
   // size during play), and if that's still not enough, the goals are drawn a little smaller to fit.
@@ -953,6 +965,15 @@
       else if (el.lastChild) el.lastChild.textContent = String(goal.n);
     });
     var room = box.clientWidth - 16, need = g.offsetWidth;
+    // ...and on a level whose stars go by moves, the label at its widest (as the game starts)
+    if (!hasScoreGoal()) {
+      var lb = $('hud-goal-lbl'), st = lv.stars;
+      [0, 1, 2].forEach(function (k) {
+        if (game.movesLeft - st[k] < 1) return;
+        lb.innerHTML = '<span>' + movesLabel({ k: k, m: game.movesLeft - st[k] }) + '</span>';
+        need = Math.max(need, lb.firstChild.offsetWidth + 12); // + the chevron
+      });
+    }
     if (box.clientWidth && need > room) { // (not measurable while the game screen is hidden)
       hud.classList.add('tight');
       room = box.clientWidth - 16;
@@ -1008,7 +1029,7 @@
     var now = levelStarsNow(), box = $('hud-goal-box');
     if (pill.parentNode !== box) box.appendChild(pill);
     pill.classList.remove('hidden');
-    if (now.n === starsShown) return;
+    if (now.n === starsShown) { lastMoveCheck(now, false); return; }
     pill.innerHTML = starText(now.n);
     if (starsShown >= 0) {
       var good = now.scored && now.n > starsShown, bad = !now.scored && now.n < starsShown && now.n > 0;
@@ -1017,7 +1038,19 @@
         starNote(good ? now.n - 1 : starsShown - 1, good);
       }
     }
+    var lost = starsShown >= 0 && now.n < starsShown;
     starsShown = now.n;
+    lastMoveCheck(now, lost);
+  }
+  // A star by moves left with one move to go: a heads-up (not just as another star slips away)
+  function lastMoveCheck(now, lost) {
+    if (now.scored || game.over || busy || lost) return;
+    var mt = movesTarget(shownMoves);
+    if (mt && mt.m === 1 && lastMoveWarned !== mt.k) { lastMoveWarned = mt.k; lastMoveNote(mt.k); }
+  }
+  var lastMoveWarned = -1;
+  function lastMoveNote(k) {
+    showNote('<div class="sn-card"><span class="sn-text">Last move for</span><span class="sn-stars">' + '★★★'.slice(0, k + 1) + '</span></div>', 'warn');
   }
   // The note for star k (0-2): its line from the Goals box, then a check or a cross
   // A new note replaces one still showing.

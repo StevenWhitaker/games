@@ -498,8 +498,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   candy), Score Rush sky blue (Sugar Crystal), Clear-out teal (gumdrop), Beta lavender (peppermint)
 - After 8 seconds without a move, a possible move gently pulses for 16 seconds, then nothing for 8 seconds,
   then another, showing each possible move once (in a random order) before repeating. A level's opening hint
-  (the move it teaches) stays until the first move. Tapping off the board drops a
-  selected sweet
+  (the move it teaches) stays until the first move. Tapping off the board drops a selected sweet
 - The **?** button while playing shows the specials: how to make each, what it does, and every combo
 - **Clear-out**: an 8 x 8 board with no refills and no move limit: cleared spots stay empty (sweets above
   still fall), and the game ends when no move is left. The fewer sweets left the better; a tie goes to fewer
@@ -528,12 +527,15 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   CHALLENGE sash below it). A stage's first level shows a hint
   card once, and a level that teaches a move starts with that move glowing
   - **Sweet Tooth Beta**: the levels not yet on the Trail, all open, to try out while they're tuned (only the
-    levels scroll; the note and legend above them stay). Options at the bottom of its page can reset its stars
+    levels scroll; the note and legend above them stay). Its regular levels are a little smaller than the
+    challenge stars, and each row's star pills line up. Options at the bottom of its page can reset its stars
     (and show its tip cards again). The Trail and Beta each keep their own record of tip cards seen. A Beta
     level's stars (and a Beta game in progress) are dropped whenever the level changes in any way (each is
     saved with the level's fingerprint), and when it moves to the Trail
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
-    is beaten. A piped-icing path runs through the center of every level, from level 1 to the last one. Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
+    is beaten. A piped-icing path runs through the center of every level, from level 1 to the last one.
+    Past either end of the map (pulling it down or up), the wood's grain carries on in straight lines, so no
+    seam shows. Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
     Trail keeps its own stars, so they're beaten again. Levels 1-30 moved here in v0.2.0, and the Trail
     started over then (stars, tries, a level in progress and tip cards seen; `TRAIL_EPOCH` in `app.js`).
     Trail levels are frozen: the tuner never retunes them. To preview the map with every level, open the
@@ -545,7 +547,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   - World 1's 50 levels, in ten stages: First Bites, Zip Drops, Flame Drops & Crystals, Shaped Boards, Sugar
     Dust, Mix 1 (levels 1-30, on the Trail), then Big Combos, Sugar Sweep (specials aimed at thick dust, with
     its own tip card), Tricky Shapes, Bakery Finale (levels 31-50, in Beta). World 1 adds no new obstacles
-    after Sugar Dust; later worlds bring new ones a few at a time, each followed by a stage to practice it. World 1 uses 4 kinds of sweets, except levels 30 and 50 (5). Moves, goal counts and star
+    after Sugar Dust; later worlds bring new ones a few at a time, each followed by a stage to practice it.
+    World 1 uses 4 kinds of sweets, except levels 30 and 50 (5). Moves, goal counts and star
     targets are set by a bot that plays like a casual person on a first try (it judges moves only by what's on
     the board, picks the best-looking one 15% of the time, and sets off a Sugar Crystal half the time it has
     one). It plays each level a few hundred times, and
@@ -565,7 +568,14 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     still go by points
   - A win with fewer than 3 stars offers Replay Level under Next Level (even if an earlier play got 3)
   - On a score level, the Goal box shows the score for the next star once the first is earned (FOR ★★),
-    and turns green with a ✓ after the third
+    and turns green with a ✓ after the third. On a level whose stars go by moves left, its label shows when
+    the rating drops and to what ("★★ in 3 moves": 3 stars now, 2 once 3 more moves are used without
+    finishing), and reads GOAL once only the last star is left. When one move is left to keep a star, a light
+    pink note under the board says so ("Last move for ★★★"; not on a move where another star is lost)
+  - The Goal box is sized once, as the level starts, for the widest its goals and label can get (the starting
+    counts; a ✓ and the 3-star target for a score goal), so nothing in the top bar changes size in play. With
+    many goals (level 48), Moves and Score keep room for 2 and 5 digits and the goals are drawn a little
+    smaller if they still don't fit
   - While playing, a pill of stars hangs under the Goal box: on a score level the stars earned so far, otherwise
     the stars still in reach. When one is earned or slips out of reach, the pill pops or shakes, and a note
     under the board shows that star's line as the Goals box words it ("★★ 10,400 points", "★★★ Within 13

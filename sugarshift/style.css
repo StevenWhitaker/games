@@ -469,6 +469,7 @@ button { font-family: var(--font); color: inherit; }
 .star-note.show .sn-card { opacity: 1; transform: none; }
 .star-note.good.show .sn-card { background: #e2f5e4; color: #2f9e3c; }
 .star-note.good .sn-mark { background: #3cb44a; }
+.star-note.warn.show .sn-card { background: #ffe0ea; color: #c23a6b; } /* a heads-up: pink, the stars still gold */
 .star-note.bad.show .sn-text { color: #a8968e; transition: color 0.3s 0.4s; }
 .star-note.bad.show .sn-text::after { width: calc(100% + 4px); transition: width 0.35s 0.35s ease-out; }
 .star-note.bad.show .sn-stars { color: #cdbfb8; }
