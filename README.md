@@ -539,13 +539,15 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     their 3D edge, as the challenge stars do; a playable level dips when pressed. The current level gently
     grows and glows (a pink halo for a circle, a gold one in a star's shape for a challenge)
     - The map opens where it was left (kept across closing the app, measured from the map's bottom); the
-      first time, the current level is in the middle. While the current level isn't all on screen, a copy of
+      first time, the current level is in the middle. After playing a level (or choosing Next after a win), it
+      comes back with that level in the middle, so a run of levels doesn't leave the map behind. While the current level isn't all on screen, a copy of
       it (its star if a challenge) sits at the bottom right with an arrow toward it; tapping it scrolls there.
     - The world sign (World 1 · The Bakery, with its stars) is lifted above the map with the Back button's
       shadow. Tapping it lists the world's levels in rows by stage, as on the map; tapping a playable one
       scrolls the map to it (the current level holds still there: the list is for seeing where each level
       stands). A two-way switch at the top, **All levels | Under ★★★**, can narrow the list to playable levels short of 3 stars
-      (skipped ones and the current level included).
+      (skipped ones and the current level included). The dialog keeps the same height either way, so the switch
+      and Close don't move.
     - Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
       Trail keeps its own stars, so they're beaten again. Levels 1-30 moved here in v0.2.0, and the Trail
       started over then (stars, tries, a level in progress, tip cards seen and the map's place;

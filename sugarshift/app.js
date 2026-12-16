@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.4';
+  var APP_VERSION = '0.2.5';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -556,6 +556,7 @@
   })();
   function startLevel(ctx, state) {
     var e = BY_ID[ctx.id];
+    centerTrailOn(ctx);
     startGame(state || levelGame(e.lv), { mode: ctx.list, ctx: ctx });
     if (game.movesUsed === 0 && e.lv.teachMove) { hint = e.lv.teachMove; hintKeep = true; kick(); }
     var seen = load(hintsKey(ctx.list)) || {};
@@ -849,10 +850,16 @@
     // or the first time, with the current stop in the middle
     trailMap = { pts: pts, cur: cur, H: H };
     var sc = $('map-scroll'), saved = load(KEY.trailScroll);
-    sc.scrollTop = typeof saved === 'number' ? H - saved : stopTop(cur < 0 ? pts.length - 1 : cur);
+    var go = saved && saved.id ? ids.indexOf(saved.id) : -1;
+    sc.scrollTop = go >= 0 ? stopTop(go) : typeof saved === 'number' ? H - saved : stopTop(cur < 0 ? pts.length - 1 : cur);
     trailScrolled();
   }
   var trailMap = null, trailSaveTimer = 0;
+  // A Trail level chosen to play: the map comes back with it in the middle (not wherever it was left)
+  function centerTrailOn(ctx) {
+    if (ctx.list !== 'trail') return;
+    clearTimeout(trailSaveTimer); store(KEY.trailScroll, { id: ctx.id });
+  }
   // The scroll that puts stop k in the middle of what shows of the map (it runs 26px up under the header);
   // near either end of the map it can't, and stops there
   function stopTop(k) {
@@ -863,8 +870,13 @@
   // After any scroll: remember it, and offer a way back to the current stop while it isn't all on screen
   function trailScrolled() {
     var sc = $('map-scroll'), btn = $('go-cur'), m = trailMap;
+    // Only while the map is showing: hidden, it reads as scrolled to the top, and Safari can still send
+    // a late scroll event after leaving (that once saved the top as the place). The place is taken now,
+    // not when the save runs, for the same reason.
+    if (!m || current !== 'trail' || !sc.clientHeight) return;
+    var at = m.H - sc.scrollTop;
     clearTimeout(trailSaveTimer);
-    trailSaveTimer = setTimeout(function () { if (trailMap) store(KEY.trailScroll, trailMap.H - sc.scrollTop); }, 150);
+    trailSaveTimer = setTimeout(function () { store(KEY.trailScroll, at); }, 150);
     if (!m || m.cur < 0) { btn.classList.add('hidden'); return; }
     var p = m.pts[m.cur], top = sc.scrollTop + 26, bottom = sc.scrollTop + sc.clientHeight - 8;
     var r = BY_ID[trailIds()[m.cur]].ch ? 46 : 36, above = p.y - r < top, below = p.y + r > bottom;
@@ -907,8 +919,18 @@
     flush();
     $('world-list').innerHTML = html;
     $('world-none').classList.toggle('hidden', any || !worldFilter);
+    $('world-list').classList.toggle('hidden', !any);
   }
-  $('world-sign').addEventListener('click', function () { renderWorld(); $('world-dlg').classList.remove('hidden'); $('world-list').scrollTop = 0; });
+  // The box keeps the height of the full list, whichever list shows, so the switch and Close don't move
+  // as it changes (the shorter list leaves room below it)
+  $('world-sign').addEventListener('click', function () {
+    var box = $('world-dlg').querySelector('.world-box'), f = worldFilter;
+    box.style.height = ''; worldFilter = false; renderWorld();
+    $('world-dlg').classList.remove('hidden');
+    var h = box.offsetHeight;
+    worldFilter = f; if (f) renderWorld();
+    box.style.height = h + 'px'; $('world-list').scrollTop = 0;
+  });
   $('world-filter').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
     worldFilter = b.getAttribute('data-f') === '1'; renderWorld(); $('world-list').scrollTop = 0;
@@ -1586,7 +1608,7 @@
     $('end').classList.add('hidden');
     if (isLevel()) {
       var next = game && game.won && nextCtx(meta.ctx);
-      if (next) { show(meta.mode); openIntro(next); } else startLevel(meta.ctx);
+      if (next) { centerTrailOn(next); show(meta.mode); openIntro(next); } else startLevel(meta.ctx);
       return;
     }
     if (meta.mode !== 'clear') { newRushSame(); return; }
