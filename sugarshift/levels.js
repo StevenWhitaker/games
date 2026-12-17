@@ -76,7 +76,7 @@
       {"id":"bf5","sweets":"cookie donut mint gumdrop cupcake","moves":22,"seed":5753,"goals":[{"t":"dust"},{"t":"collect","k":"cupcake","n":25},{"t":"use","s":"crystal","n":1}],"stars":[0,4,8],"shape":["##....##","###..###","########","########","########","########","###..###","##....##"],"dust":["00000000","00000000","00222200","00211200","00211200","00222200","00000000","00000000"],"start":["crystal"],"firstTry":[0.48,0.2,0.04]}
     ] }
   ];
-  var TRAIL = ["fb1","fb2","fb3","fb4","fb5","ts1","ts2","ts3","ts4","ts5","fc1","fc2","fc3","fc4","fc5","sb1","sb2","sb3","sb4","sb5","sd1","sd2","sd3","sd4","sd5","m1a","m1b","m1c","m1d","m1e"];
+  var TRAIL = ["fb1","fb2","fb3","fb4","fb5","ts1","ts2","ts3","ts4","ts5","fc1","fc2","fc3","fc4","fc5","sb1","sb2","sb3","sb4","sb5","sd1","sd2","sd3","sd4","sd5","m1a","m1b","m1c","m1d","m1e","bc1","bc2","bc3","bc4","bc5","td1","td2","td3","td4","td5","sh1","sh2","sh3","sh4","sh5","bf1","bf2","bf3","bf4","bf5"];
   var Levels = { stages: STAGES, trail: TRAIL };
   if (typeof module !== 'undefined' && module.exports) module.exports = Levels; else root.Levels = Levels;
 })(this);

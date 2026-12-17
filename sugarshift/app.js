@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.5';
+  var APP_VERSION = '0.3.0';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -15,7 +15,8 @@
     clearKinds: 'sugarshift.clear.kinds', clearDay: 'sugarshift.clear.day', clearMonth: 'sugarshift.clear.month', clearSave: 'sugarshift.clear.save',
     trailSave: 'sugarshift.trail.save', betaSave: 'sugarshift.beta.save', trailProgress: 'sugarshift.trail.progress', betaProgress: 'sugarshift.beta.progress',
     trailTries: 'sugarshift.trail.tries', trailHints: 'sugarshift.trail.hints', betaHints: 'sugarshift.beta.hints',
-    trailEpoch: 'sugarshift.trail.epoch', trailScroll: 'sugarshift.trail.scroll' };
+    trailEpoch: 'sugarshift.trail.epoch', trailScroll: 'sugarshift.trail.scroll',
+    freshProgress: 'sugarshift.fresh.progress', freshSave: 'sugarshift.fresh.save', freshAnnounced: 'sugarshift.fresh.announced' };
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function store(key, value) {
     try {
@@ -107,12 +108,14 @@
   var dpr = window.devicePixelRatio || 1;
   var current = 'home';
   function show(name) {
-    ['home', 'rush', 'clear', 'trail', 'beta', 'game'].forEach(function (s) { $(s).classList.toggle('hidden', s !== name); });
+    ['home', 'rush', 'clear', 'trail', 'fresh', 'beta', 'game'].forEach(function (s) { $(s).classList.toggle('hidden', s !== name); });
     current = name;
     if (name === 'rush') renderRush();
     if (name === 'clear') renderClear();
     if (name === 'beta') renderBeta();
+    if (name === 'fresh') renderFresh();
     if (name === 'trail') renderTrail();
+    if (name === 'home') { freshButton(); fitHome(); announceFresh(); }
     if (name === 'game') { layout(); drawScene(); }
   }
 
@@ -193,6 +196,23 @@
   $('go-clear').addEventListener('click', function () { show('clear'); });
   $('go-trail').addEventListener('click', function () { show('trail'); });
   $('go-beta').addEventListener('click', function () { show('beta'); });
+  $('go-fresh').addEventListener('click', function () {
+    if (freshOpen()) show('fresh'); else toast('Beat World 1 of Sweet Tooth Trail to open Fresh Batch!');
+  });
+
+  // The modes below the Trail are all as tall as the tallest of them; when they don't all fit on the
+  // screen (like the iPhone 7 with Beta showing), they get a little shorter and closer (#home.tight).
+  function fitHome() {
+    var home = $('home'), page = home.querySelector('.page'), bs = [].slice.call(page.querySelectorAll('.mode:not(.big)'));
+    if (!page.clientHeight) return; // (not measurable while hidden)
+    function even() {
+      bs.forEach(function (b) { b.style.minHeight = ''; });
+      var h = Math.max.apply(null, bs.map(function (b) { return b.offsetHeight; }));
+      bs.forEach(function (b) { b.style.minHeight = h + 'px'; });
+    }
+    home.classList.remove('tight'); even();
+    if (page.scrollHeight > page.clientHeight) { home.classList.add('tight'); even(); }
+  }
 
   // ---------- Score Rush setup ----------
 
@@ -404,9 +424,17 @@
   var WORLDS = ['The Bakery', 'Chocolate River', 'Candy Cane Forest', 'Frosty Parlor'];
   function starText(n) { return '★★★'.slice(0, n) + '<span class="off">' + '★★★'.slice(n) + '</span>'; }
 
-  function progressKey(list) { return list === 'trail' ? KEY.trailProgress : KEY.betaProgress; }
+  function progressKey(list) { return { trail: KEY.trailProgress, beta: KEY.betaProgress, fresh: KEY.freshProgress }[list]; }
   function progress(list) { return load(progressKey(list)) || {}; }
   function levelNumber(ctx) { return ctx.list === 'trail' ? trailIds().indexOf(ctx.id) + 1 : BY_ID[ctx.id].n; }
+  // A level's name: "Level 12", "Beta Level 34", "Batch 7 · Level 3" or "Baker's Dozen Challenge"
+  function levelTitle(ctx) {
+    var e = BY_ID[ctx.id];
+    if (ctx.list === 'fresh') return e.dozen ? 'Baker\'s Dozen Challenge' : freshName(e);
+    return (ctx.list === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(ctx);
+  }
+  // Each list's color for its Play and Next buttons
+  function listColor(list) { return { trail: 'm-pink', beta: 'm-slate', fresh: 'm-grape' }[list]; }
   function kindIdx(name) { return E.KINDS.indexOf(name); }
   function levelGame(lv) {
     return E.newGame({
@@ -446,7 +474,7 @@
 
   // The level after this one in the same list, if any.
   function nextCtx(ctx) {
-    var ids = ctx.list === 'trail' ? trailIds() : betaIds();
+    var ids = ctx.list === 'trail' ? trailIds() : ctx.list === 'fresh' ? freshOpenIds() : betaIds();
     var i = ids.indexOf(ctx.id);
     return i >= 0 && i + 1 < ids.length ? { list: ctx.list, id: ids[i + 1] } : null;
   }
@@ -508,9 +536,9 @@
     if (canSkip(ctx) && !triesFor(ctx.id).asked) { offerSkip(ctx, function () { openIntro(ctx); }); return; }
     var e = BY_ID[ctx.id], lv = e.lv;
     introCtx = ctx;
-    $('intro-title').textContent = (ctx.list === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(ctx);
+    $('intro-title').textContent = levelTitle(ctx);
     $('intro-ch').classList.toggle('hidden', !e.ch);
-    $('intro-stage').textContent = 'Stage ' + (e.s + 1) + ' · ' + e.stage.name;
+    $('intro-stage').textContent = ctx.list === 'fresh' ? freshWhen(e) : 'Stage ' + (e.s + 1) + ' · ' + e.stage.name;
     var box = $('intro-goals'); box.innerHTML = '';
     lv.goals.forEach(function (g) {
       var line = document.createElement('div'); line.className = 'goal-line';
@@ -525,7 +553,7 @@
     $('intro-best').innerHTML = starText(best ? best.stars : 0);
     var save = load(saveKeyOf(ctx.list)), same = save && save.ctx.id === ctx.id;
     $('intro-play').textContent = same ? 'Resume' : 'Play';
-    $('intro-play').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
+    $('intro-play').className = 'mode center-label ' + listColor(ctx.list);
     $('intro-restart').classList.toggle('hidden', !same);
     $('intro-skip').classList.toggle('hidden', !canSkip(ctx));
     $('intro').classList.remove('hidden');
@@ -537,7 +565,7 @@
     $('intro').classList.add('hidden');
     if (save && save.ctx.id === ctx.id) { startLevel(ctx, save.state); return; }
     if (save) {
-      confirmBox('Start this level?', 'Your game on ' + (ctx.list === 'beta' ? 'Beta ' : '') + 'Level ' + levelNumber(save.ctx) + ' will be lost.', 'Start', function () { startLevel(ctx); });
+      confirmBox('Start this level?', 'Your game on ' + levelTitle(save.ctx) + ' will be lost.', 'Start', function () { startLevel(ctx); });
     } else startLevel(ctx);
   });
   $('intro-skip').addEventListener('click', function () { skipLevel(introCtx); });
@@ -763,17 +791,152 @@
     var save = load(KEY.betaSave); if (save) startLevel(save.ctx, save.state);
   });
 
+  // ---------- Fresh Batch: a new level every day ----------
+
+  // Day 0 is Fresh.start; days change at local midnight. Batch k comes on day 6k with one level open,
+  // and one more opens each day; it leaves when batch k + 2 comes, so two batches are out at a time (the
+  // older one all open). A baker's dozen (the 13th level) comes every 12 days, open the whole time.
+  // The levels repeat on a cycle (fresh.js), but each time around has its own ids, so stars don't carry over.
+  var FR = window.Fresh, WORLD1 = 50; // World 1 is the first 50 levels
+  function freshDay() {
+    var s = FR.start.split('-'), d = new Date();
+    return Math.max(0, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(+s[0], +s[1] - 1, +s[2])) / 86400000));
+  }
+  function wrap(a, n) { return ((a % n) + n) % n; }
+  // The date of the cycle's day d, as "Dec 16"
+  function freshDate(d) {
+    var s = FR.start.split('-');
+    return new Date(+s[0], +s[1] - 1, +s[2] + d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function dateSpan(from) { return freshDate(from) + ' – ' + freshDate(from + 11); }
+  // Numbered by place, not for good: the older batch out is Batch 1 (levels 1-6), the newer Batch 2 (levels
+  // 7-12), and the Baker's Dozen Challenge is 13. So when a new batch comes, Batch 2 becomes Batch 1 (its
+  // levels 1-6), keeping its stars. "Batch 2 · Level 9" (a batch no longer out keeps its last place)
+  function freshName(e) {
+    var p = Math.max(0, Math.min(1, e.batch - Math.floor(freshDay() / 6) + 1));
+    return 'Batch ' + (p + 1) + ' · Level ' + (p * 6 + e.l + 1);
+  }
+  // A level's entry (made the first time it's needed, then kept): like the Trail's, plus where it's from
+  function freshEntry(id, lv, batch, slot) {
+    if (!BY_ID[id]) {
+      var dozen = batch === null;
+      BY_ID[id] = { lv: Object.assign({ id: id }, lv), s: -1, l: slot, n: dozen ? 13 : slot + 1, ch: dozen || slot === 5, dozen: dozen,
+        stage: { name: 'Fresh Batch' }, batch: batch };
+    }
+    return BY_ID[id];
+  }
+  // What's out today: the baker's dozen, then the two batches (the one leaving first), each with how many
+  // of its levels are open and how many days it has left
+  function freshNow() {
+    var day = freshDay(), k = Math.floor(day / 6), into = day % 6, dz = Math.floor(day / 12);
+    var now = { day: day, into: into, dozen: freshEntry('fd' + dz, FR.dozens[wrap(dz, FR.dozens.length)], null, 12), dozenLeft: 12 - day % 12, batches: [] };
+    [k - 1, k].forEach(function (b) {
+      var list = FR.batches[wrap(b, FR.batches.length)].map(function (lv, i) { return freshEntry('fb' + b + '.' + i, lv, b, i); });
+      now.batches.push({ k: b, list: list, open: b < k ? 6 : into + 1, left: b < k ? 6 - into : 12 - into });
+    });
+    return now;
+  }
+  // The open levels, in the page's order
+  function freshOpenIds() {
+    var now = freshNow(), ids = [now.dozen.lv.id];
+    now.batches.forEach(function (bt) { bt.list.slice(0, bt.open).forEach(function (e) { ids.push(e.lv.id); }); });
+    return ids;
+  }
+  function days(n) { return n === 1 ? 'tomorrow' : 'in ' + n + ' days'; }
+  // Under a level's name on its intro: how long it's out for
+  // The intro's line under the title: when the level is out, as the Fresh Batch page shows it
+  function freshWhen(e) {
+    var now = freshNow();
+    return 'Fresh Batch · ' + dateSpan(e.dozen ? now.day - now.day % 12 : e.batch * 6);
+  }
+
+  // Stars and a level in progress last only while the level is out (and unchanged)
+  function freshTidy() {
+    var ids = freshOpenIds(), prog = load(KEY.freshProgress), changed = false;
+    function current(id, h) { return ids.indexOf(id) >= 0 && h === levelHash(BY_ID[id].lv); }
+    if (prog) Object.keys(prog).forEach(function (id) { if (!current(id, prog[id].h)) { delete prog[id]; changed = true; } });
+    if (changed) store(KEY.freshProgress, prog);
+    var save = load(KEY.freshSave);
+    if (save && !current(save.ctx.id, save.h)) store(KEY.freshSave, null);
+  }
+  // Opens once World 1 of the Trail is beaten
+  function world1Done() {
+    var last = LEVELS[WORLD1 - 1], p = last && progress('trail')[last.lv.id];
+    return !!(p && !p.skipped && LV.trail.indexOf(last.lv.id) >= 0);
+  }
+  function freshOpen() { return world1Done(); }
+  // Once, on the home page after World 1 is beaten: Fresh Batch is open
+  function announceFresh() {
+    if (!world1Done() || load(KEY.freshAnnounced)) return;
+    store(KEY.freshAnnounced, true);
+    confirmBox('World 1 complete!', 'You\'ve finished World 1 of the Sweet Tooth Trail. Congratulations! Fresh Batch is now open!',
+      'Go to Fresh Batch', function () { show('fresh'); }, { safe: true, cancel: 'Not Now', stack: true });
+  }
+  function freshButton() {
+    $('go-fresh').querySelector('.sub').textContent = freshOpen() ? 'New levels baked fresh daily' : 'Opens once you beat World 1 of Sweet Tooth Trail';
+  }
+  function renderFresh() {
+    freshTidy();
+    var now = freshNow(), prog = progress('fresh'), html = '', got = 0;
+    function stop(e, open, num) {
+      var b = open && prog[e.lv.id], perfect = e.dozen && b && b.stars === 3;
+      if (b) got += b.stars;
+      return '<button type="button" class="lv' + (e.ch ? ' ch' : '') + (e.dozen ? ' bd' : '') + (b ? ' done' : '') + (perfect ? ' perfect' : '') + (open ? '' : ' lock') + '" data-id="' + e.lv.id + '">' +
+        (e.ch ? CH_STAR : '') + (perfect ? BD_SHINE : '') + num + (b ? '<span class="stars">' + (perfect ? '<b>★★★</b>' : starText(b.stars)) + '</span><span class="chk">✓</span>' : '') + '</button>';
+    }
+    now.batches.forEach(function (bt, i) {
+      html += '<div class="stg">Batch ' + (i + 1) + ' <span class="when">· ' + dateSpan(bt.k * 6) + '</span></div><div class="lv-row">' +
+        bt.list.map(function (e, j) { return stop(e, j < bt.open, i * 6 + j + 1); }).join('') + '</div>';
+    });
+    html += '<div class="bdc"><div class="stg">Baker\'s Dozen Challenge</div><div class="when">' + dateSpan(now.day - now.day % 12) + '</div>' +
+      '<div class="lv-row">' + stop(now.dozen, true, 13) + '</div></div>';
+    $('fresh-grid').innerHTML = html;
+    var batchLeft = 6 - now.into;
+    $('fresh-times').innerHTML = [['Next level', untilMidnight()], ['Next batch', batchLeft === 1 ? untilMidnight() : 'in ' + batchLeft + ' days'],
+      ['Next Baker\'s Dozen Challenge', now.dozenLeft === 1 ? untilMidnight() : 'in ' + now.dozenLeft + ' days']]
+      .map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('');
+    $('fresh-total').textContent = '★ ' + got + ' / 39';
+    var save = load(KEY.freshSave);
+    $('fresh-resume').classList.toggle('hidden', !save);
+    if (save) $('fresh-resume-info').textContent = levelTitle(save.ctx) + ' — ' + save.state.movesLeft + ' moves left';
+  }
+  // "in 9 h" or "in 40 min": till the next level opens
+  function untilMidnight() {
+    var d = new Date(), m = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 60000);
+    return m >= 120 ? 'in ' + Math.round(m / 60) + ' h' : 'in ' + m + ' min';
+  }
+  $('fresh-grid').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.lv'); if (!b) return;
+    var e = BY_ID[b.getAttribute('data-id')];
+    if (b.classList.contains('lock')) { toast('Opens ' + days(e.batch * 6 + e.l - freshDay()) + '!'); return; }
+    openIntro({ list: 'fresh', id: e.lv.id });
+  });
+  $('fresh-resume-btn').addEventListener('click', function () {
+    var save = load(KEY.freshSave); if (save) startLevel(save.ctx, save.state);
+  });
+  $('fresh-back').addEventListener('click', function () { show('home'); });
+  // Back to the app the next day: today's levels
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && current === 'fresh') renderFresh(); });
+
   // ---------- Sweet Tooth Trail: the map ----------
 
   // A challenge level: a star, colored by its state in the CSS (the gold is #ch-gold in index.html). On the
   // Trail it also gets a CHALLENGE sash below it.
-  var CH_STAR = (function () {
+  var STAR_D = (function () {
     var d = '';
     for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 23 : 40; d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2); }
-    d += 'Z';
+    return d + 'Z';
+  })();
+  var CH_STAR = (function () {
+    var d = STAR_D;
     return '<svg class="ch-star" viewBox="-42 -42 84 84" aria-hidden="true">' +
       '<path class="glow" d="' + d + '"/><path class="sh" d="' + d + '" transform="translate(0 4)"/><path class="fill" d="' + d + '"/><path class="ring" d="' + d + '" transform="scale(0.9)"/></svg>';
   })();
+  // A 3-star Baker's Dozen Challenge: a streak of light sweeps across the crystal now and then, and
+  // sparkles twinkle around it
+  var BD_SHINE = '<svg class="ch-star shine" viewBox="-42 -42 84 84" aria-hidden="true"><clipPath id="bd-clip"><path d="' + STAR_D + '"/></clipPath>' +
+    '<g clip-path="url(#bd-clip)"><g transform="rotate(25)"><rect class="streak" x="-8" y="-70" width="12" height="140"/></g></g></svg>' +
+    '<i class="tw t1">✦</i><i class="tw t2">✦</i><i class="tw t3">✦</i>';
   var CH_SASH = '<span class="sash"><i class="l"></i><i class="r"></i><b>CHALLENGE</b></span>';
 
   function renderTrail() {
@@ -943,7 +1106,6 @@
     $('world-dlg').classList.add('hidden'); goToStop(k);
   });
   $('trail-back').addEventListener('click', function () { show('home'); });
-  $('trail-to-beta').addEventListener('click', function () { show('beta'); });
 
   // ---------- The game ----------
 
@@ -955,9 +1117,9 @@
 
   function setupOf(st) { return { moves: st.moves, kinds: st.kindSet.length, shaped: st.shaped, dust: st.dustOn }; }
 
-  function saveKeyOf(mode) { return { rush: KEY.save, clear: KEY.clearSave, trail: KEY.trailSave, beta: KEY.betaSave }[mode]; }
+  function saveKeyOf(mode) { return { rush: KEY.save, clear: KEY.clearSave, trail: KEY.trailSave, beta: KEY.betaSave, fresh: KEY.freshSave }[mode]; }
   function saveKey() { return saveKeyOf(meta.mode); }
-  function isLevel() { return meta.mode === 'trail' || meta.mode === 'beta'; }
+  function isLevel() { return meta.mode === 'trail' || meta.mode === 'beta' || meta.mode === 'fresh'; }
   // Saved after every move; a game with no move made yet isn't kept (nothing to resume)
   function saveGame() {
     store(saveKey(), game.over || !game.movesUsed ? null : { state: game, ctx: meta.ctx, h: isLevel() ? levelHash(BY_ID[meta.ctx.id].lv) : undefined });
@@ -971,7 +1133,7 @@
     shownScore = st.score; shownLeft = E.piecesLeft(st);
     saveGame();
     var clear = meta.mode === 'clear', level = isLevel();
-    $('game-title').textContent = clear ? titleFor(meta.ctx) : level ? (meta.mode === 'beta' ? 'Beta Level ' : 'Level ') + levelNumber(meta.ctx) : 'Score Rush' + (DIFF[gameSetup.kinds] ? ' · ' + DIFF[gameSetup.kinds][0] : '');
+    $('game-title').textContent = clear ? titleFor(meta.ctx) : level ? levelTitle(meta.ctx) : 'Score Rush' + (DIFF[gameSetup.kinds] ? ' · ' + DIFF[gameSetup.kinds][0] : '');
     $('hud-best-box').classList.toggle('hidden', level || clear);
     $('hud-goal-box').classList.toggle('hidden', !level && !clear);
     $('hud-goal-lbl').textContent = 'Goal';
@@ -1228,7 +1390,7 @@
     draw();
     fitHudGoals();
   }
-  window.addEventListener('resize', function () { if (current === 'game') { layout(); drawScene(); } });
+  window.addEventListener('resize', function () { if (current === 'game') { layout(); drawScene(); } if (current === 'home') fitHome(); });
 
   function drawScene() {
     var c = $('scene'), w = c.clientWidth, h = c.clientHeight;
@@ -1569,18 +1731,22 @@
       mercy = canSkip(ctx) && !t.asked;
     }
     $('end-skip').classList.toggle('hidden', won || !canSkip(ctx));
-    $('end-title').textContent = won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : game.endedEarly ? 'Game ended' : 'Out of moves';
+    // 3 stars on a Baker's Dozen Challenge shines like a Clear-out all clear
+    var perfect = won && e.dozen && stars === 3;
+    $('end').classList.toggle('all-clear', perfect);
+    $('end-title').classList.toggle('long', perfect);
+    $('end-title').textContent = perfect ? 'Perfect clear!' : won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : game.endedEarly ? 'Game ended' : 'Out of moves';
     $('end-stars').innerHTML = starText(stars);
     $('end-stars').classList.toggle('hidden', !won);
     $('end-score').textContent = fmt(game.score);
-    $('end-note').textContent = won ? (game.bonus ? 'Includes ' + fmt(game.bonus) + ' bonus points for ' + game.movesLeft + ' move' + (game.movesLeft === 1 ? '' : 's') + ' left.' : '') +
+    $('end-note').textContent = perfect ? '' : won ? (game.bonus ? 'Includes ' + fmt(game.bonus) + ' bonus points for ' + game.movesLeft + ' move' + (game.movesLeft === 1 ? '' : 's') + ' left.' : '') +
       (old && !old.skipped && stars > old.stars ? ' More stars than before!' : '') : lostNote();
     var next = won && nextCtx(ctx);
     // Won with fewer than 3 stars this time (even if an earlier play got 3): Next Level comes first,
     // with a way to replay this one
     $('end-replay').classList.toggle('hidden', !next || stars >= 3);
     $('end-again').textContent = next ? 'Next Level' : won ? 'Play Again' : 'Try Again';
-    $('end-again').className = 'mode center-label ' + (ctx.list === 'trail' ? 'm-pink' : 'm-grape');
+    $('end-again').className = 'mode center-label ' + listColor(ctx.list);
     setTimeout(function () {
       $('end').classList.remove('hidden');
       if (mercy) offerSkip(ctx);
@@ -1594,6 +1760,7 @@
     $('end-stars').classList.remove('hidden');
     // A full clear is the real prize: rainbow stars and a shining dialog
     $('end').classList.toggle('all-clear', left === 0);
+    $('end-title').classList.remove('long');
     $('end-title').textContent = res.left === 0 ? 'All clear!' : game.endedEarly ? 'Game ended' : 'No moves left';
     $('end-score').textContent = res.left === 0 ? plural(res.turns, 'move') : res.left + ' left';
     $('end-note').textContent = (res.left === 0 ? 'Every sweet cleared. ' : 'in ' + plural(res.turns, 'move') + '. ') +
@@ -1735,11 +1902,13 @@
   $('home').style.backgroundImage = A.sprinkles('#fff1f4', 0.35, 4);
   $('rush').style.backgroundImage = A.sprinkles('#eaf5fd', 0.3, 5);
   $('clear').style.backgroundImage = A.sprinkles('#eaf8f5', 0.3, 6);
-  $('beta').style.backgroundImage = A.sprinkles('#f5effb', 0.3, 7);
+  $('beta').style.backgroundImage = A.sprinkles('#eef1f5', 0.3, 7);
+  $('fresh').style.backgroundImage = A.sprinkles('#f5effb', 0.3, 8);
   buildLogo();
   plateIcons();
   gimmickIcons();
   ttlIcons();
+  $('go-beta').classList.toggle('hidden', !betaIds().length); // only while there are levels to try out
   $('version').textContent = 'v' + APP_VERSION;
   show('home');
 

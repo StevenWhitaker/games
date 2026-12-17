@@ -147,4 +147,5 @@ module.exports = [
 // The levels on Sweet Tooth Trail, in order: moved there once tested in Beta. The tuner keeps them
 // exactly as they are in levels.js (it never retunes a Trail level), and Beta shows only the rest.
 module.exports.trail = ['fb1', 'fb2', 'fb3', 'fb4', 'fb5', 'ts1', 'ts2', 'ts3', 'ts4', 'ts5', 'fc1', 'fc2', 'fc3', 'fc4', 'fc5',
-  'sb1', 'sb2', 'sb3', 'sb4', 'sb5', 'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'm1a', 'm1b', 'm1c', 'm1d', 'm1e'];
+  'sb1', 'sb2', 'sb3', 'sb4', 'sb5', 'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'm1a', 'm1b', 'm1c', 'm1d', 'm1e',
+  'bc1', 'bc2', 'bc3', 'bc4', 'bc5', 'td1', 'td2', 'td3', 'td4', 'td5', 'sh1', 'sh2', 'sh3', 'sh4', 'sh5', 'bf1', 'bf2', 'bf3', 'bf4', 'bf5'];

@@ -495,7 +495,10 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   setup (difficulty x moves x gimmicks) keeps its own top-10 high scores. Scores from before difficulties
   (always 6 kinds) count as Hard
 - Each mode has its color and sweet on the home screen, used through its pages: the Trail pink (cotton
-  candy), Score Rush sky blue (Sugar Crystal), Clear-out teal (gumdrop), Beta lavender (peppermint)
+  candy), Fresh Batch lavender (star cookie), Score Rush sky blue (Sugar Crystal), Clear-out
+  teal (peppermint), Beta slate gray (cupcake). The Beta button shows only while there are Beta levels. The
+  buttons below the Trail are all the same height; when they don't all fit on the screen (like the iPhone 7
+  with Beta showing), they get a little shorter and closer together
 - After 8 seconds without a move, a possible move gently pulses for 16 seconds, then nothing for 8 seconds,
   then another, showing each possible move once (in a random order) before repeating. A level's opening hint
   (the move it teaches) stays until the first move. Tapping off the board drops a selected sweet
@@ -531,7 +534,38 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     size of the Trail's stops, with the star pills lined up. Options at the bottom of its page can reset its stars
     (and show its tip cards again). The Trail and Beta each keep their own record of tip cards seen. A Beta
     level's stars (and a Beta game in progress) are dropped whenever the level changes in any way (each is
-    saved with the level's fingerprint), and when it moves to the Trail
+    saved with the level's fingerprint), and when it moves to the Trail. All 50 of World 1's levels are on
+    the Trail now (v0.3.0), so Beta and its home button are hidden until the next levels come
+  - **Fresh Batch** (opens once the last level of World 1 is beaten on Sweet Tooth Trail; until then its
+    button says so, and the next time the home page shows after that, a one-time dialog says Fresh Batch is
+    open, with a button to go there): a new level every day.
+    Levels come in batches of 6 (5 regular levels and a challenge). A new batch comes every 6 days, and its
+    levels open one a day (days change at local midnight); two batches are out at a time, and when a new one
+    comes, the older one leaves. A **Baker's Dozen Challenge** (an extra-hard 13th level) comes every 12 days
+    and is open the whole time. A level's stars (and a game in progress) last while it's out. The levels
+    repeat on a two-year cycle (122 batches and 61 Baker's Dozen Challenges in `fresh.js`, from the day the
+    mode shipped), but each time around starts with no stars
+    - The page: the note and the star total (★ x / 39); a card with when the next level, batch and Baker's
+      Dozen Challenge come ("in 8 h", "in 2 days"); then the two batches in order, each headed with the dates
+      it's out ("Batch 1 · Dec 10 – Dec 21"), its 6 levels spread across the width; levels not out yet are
+      grayed out. Numbering goes by place, not for good: the older batch is always Batch 1 (levels 1-6) and
+      the newer Batch 2 (levels 7-12), so when a new batch comes, Batch 2's levels become Batch 1's, keeping
+      their stars. A level's intro says "Fresh Batch" and its batch's dates
+    - The Baker's Dozen Challenge comes last, centered under its name and dates: a star numbered 13, a third
+      of the screen wide, drawn as a sugar crystal (rainbow facets around a center pentagon) with a rainbow
+      edge, pale until beaten. With 3 stars it shines like a Clear-out all clear: rainbow stars in its pill,
+      a soft rainbow glow that breathes, sparkles that twinkle around it, and a streak of light that sweeps
+      across it now and then; the win shows "Perfect clear!" in Clear-out's all-clear dialog
+    - The levels are made at random and tuned by `tools/make_fresh.js`, with the player bot at 30% skill
+      (a player who has finished World 1), so they're harder than World 1. Each batch's regular levels
+      cover every goal type (score, collect, make specials, clear dust), and at least one has two goals; a
+      challenge has 1 to 3 goals, a Baker's Dozen Challenge 3 or 4. First-try chances of 1 / 2 / 3 stars: one easier
+      regular level per batch (75% / 50% / 30%), three standard (65% / 40% / 20%) and one harder (55% /
+      30% / 15%), in a random order so no day is always the hard one; 40% / 20% / 5% for the challenge and
+      30% / 12% / 3% for the Baker's Dozen Challenge. 4 to 6 kinds of sweets (a Baker's Dozen Challenge 5 or
+      6, about half each); at least 3 full
+      boards and 1 shaped one per batch; sugar dust in pieces that look placed (a corner block, a band, a
+      frame, a patch...), not always even. No tip cards
   - **Sweet Tooth Trail**: levels in order on a map (World 1 is The Bakery), each opening when the one before
     is beaten. A piped-icing path runs through the center of every level, from level 1 to the last one.
     Past either end of the map (pulling it down or up), the wood's grain carries on in straight lines, so no
@@ -550,7 +584,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
       and Close don't move.
     - Levels move here from Beta once tested (the `trail` list in `tools/levels_design.js`); the
       Trail keeps its own stars, so they're beaten again. Levels 1-30 moved here in v0.2.0, and the Trail
-      started over then (stars, tries, a level in progress, tip cards seen and the map's place;
+      started over then; levels 31-50 joined in v0.3.0 without a reset (stars, tries, a level in progress, tip cards seen and the map's place;
       `TRAIL_EPOCH` in `app.js`). Trail levels are frozen: the tuner never retunes them. To preview the map
       with every level, open the game with `?trail=all`
     - After 10 losses on a level (15 on a challenge), the game offers once to skip ahead to the next level;
@@ -558,8 +592,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
       the next one, shows on the map with a » and no stars, and can be beaten anytime for its stars. Not
       offered on the last level out, on levels already beaten, or in Beta.
   - World 1's 50 levels, in ten stages: First Bites, Zip Drops, Flame Drops & Crystals, Shaped Boards, Sugar
-    Dust, Mix 1 (levels 1-30, on the Trail), then Big Combos, Sugar Sweep (specials aimed at thick dust, with
-    its own tip card), Tricky Shapes, Bakery Finale (levels 31-50, in Beta). World 1 adds no new obstacles
+    Dust, Mix 1 (levels 1-30), then Big Combos, Sugar Sweep (specials aimed at thick dust, with
+    its own tip card), Tricky Shapes, Bakery Finale (levels 31-50), all on the Trail. World 1 adds no new obstacles
     after Sugar Dust; later worlds bring new ones a few at a time, each followed by a stage to practice it.
     World 1 uses 4 kinds of sweets, except levels 30 and 50 (5). Moves, goal counts and star
     targets are set by a bot that plays like a casual person on a first try (it judges moves only by what's on
@@ -604,7 +638,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   that setup: the two rows, styled as in the high scores with this game's highlighted, trade places and
   take their new ranks. Passing several at once shows only the highest, with this game's row jumping from
   its old place
-- A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail and Beta.
+- A game in progress is saved after every move, one each for Score Rush, Clear-out, the Trail, Fresh Batch and Beta.
   A game with no move made yet isn't kept. Resume is offered on that mode's screen (or the level's intro);
   starting another game asks first. In a game, Back (bottom left) leaves at once if no move has been made;
   otherwise it offers Continue Later (back to the mode's page, with the game kept to resume), End Game, or
@@ -629,6 +663,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
 | `boards.js` | Clear-out's monthly boards (made by `tools/make_boards.js`) |
 | `dailies.js` | Clear-out's Daily boards: 730 days x 3 difficulties, each proven clearable (made by `tools/make_boards.js daily`) |
 | `levels.js` | The levels and which are on the Trail (made by `tools/tune_levels.js`; edit `tools/levels_design.js`) |
+| `fresh.js` | Fresh Batch's levels: 122 batches and 61 Baker's Dozen Challenges (made by `tools/make_fresh.js`) |
 | `sw.js` | Service worker: caches the game so it works offline |
 | `manifest.webmanifest`, `icons/` | Home-screen app metadata and icons |
 | `tools/make_icons.js` | Regenerates the icons (a sugar crystal with a cupcake and a star cookie) with the game's own drawing, using Playwright (`node sugarshift/tools/make_icons.js`) |
@@ -637,8 +672,11 @@ Note: This game was created by AI, with a lot of human prompting and design disc
 | `tools/make_boards.js` | Picks the 720 monthly boards with the solver, about 12 minutes on many cores (`node sugarshift/tools/make_boards.js`); with `daily`, the 2,190 Daily boards (about 30 minutes); with `fix`, after a rule change, new solutions for the boards it broke (same boards), and new boards only where one can't be cleared anymore (a couple of minutes) |
 | `tools/boards-solutions.json`, `tools/dailies-solutions.json` | A clearing path for each monthly and Daily board (not part of the app) |
 | `tools/levels_design.js` | The levels as designed: sweets, goals, board shapes, dust, moves; and which are on the Trail |
-| `tools/player.js` | The player bot: plays like a casual person on a first try (used by the two tools below) |
+| `tools/player.js` | The player bot: plays like a casual person on a first try (used by the tools below) |
 | `tools/tune_levels.js` | Plays each level with the player bot to set its moves, goals and stars, and writes `levels.js` (`node sugarshift/tools/tune_levels.js`, under a minute) |
+| `tools/tune_core.js` | The tuner itself, shared by `tune_levels.js` and `make_fresh.js` |
+| `tools/make_fresh.js` | Makes Fresh Batch's levels at random within its rules, tunes them, and writes `fresh.js` (`node sugarshift/tools/make_fresh.js`, about 45 minutes on many cores; a run that stops partway picks up where it left off; with `dozens`, it remakes some Baker's Dozen Challenges with 6 kinds of sweets and keeps the rest, about 10 minutes) |
+| `tools/test_fresh.js` | Fresh Batch checks: each batch follows the rules, and every level is well formed and winnable (`node sugarshift/tools/test_fresh.js`) |
 | `tools/crucial.js` | How forgiving each level is: finds positions with a must-make move (`node sugarshift/tools/crucial.js`, a few minutes) |
 | `tools/test_levels.js` | Level checks, including that the bot can win each one (`node sugarshift/tools/test_levels.js`) |
 | `tools/test_boards.js` | Replays each monthly and Daily board's path to prove it still clears (`node sugarshift/tools/test_boards.js`) |

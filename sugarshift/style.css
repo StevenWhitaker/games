@@ -5,7 +5,8 @@
   --gold: #f2b12c; --gold-d: #c47d0e;
   --sky: #3a9de0; --sky-d: #2272ad; /* Score Rush */
   --teal: #22b3a6; --teal-d: #137f75;
-  --grape: #9a5bd0; --grape-d: #6c369e;
+  --grape: #9a5bd0; --grape-d: #6c369e; /* Fresh Batch */
+  --slate: #7d8ba0; --slate-d: #56627a; /* Sweet Tooth Beta */
   --wood: #8a5028; --wood-d: #5e3217;
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
@@ -75,6 +76,11 @@ button { font-family: var(--font); color: inherit; }
 .title .b { color: var(--teal); }
 .tag { margin: 0 0 4px; color: var(--muted); font-size: 15px; font-weight: 700; }
 .version { margin: auto 0 0; padding-top: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+/* The modes below the Trail all the same height (fitHome sets it: the tallest of them). When they don't
+   all fit on the screen (like the iPhone 7 with Beta showing), the buttons get shorter and a little closer. */
+#home.tight .page { gap: 10px; }
+#home.tight .mode { padding-top: 5px; padding-bottom: 5px; }
+#home.tight .mode.big { padding-top: 9px; padding-bottom: 9px; }
 
 /* Big candy buttons (home, Play, dialogs) */
 .mode {
@@ -103,6 +109,7 @@ button { font-family: var(--font); color: inherit; }
 .m-sky { background: linear-gradient(#74c4f6, var(--sky)); box-shadow: 0 5px 0 var(--sky-d); }
 .m-teal { background: linear-gradient(#3fcabd, var(--teal)); box-shadow: 0 5px 0 var(--teal-d); }
 .m-grape { background: linear-gradient(#b37ee0, var(--grape)); box-shadow: 0 5px 0 var(--grape-d); }
+.m-slate { background: linear-gradient(#a3afc0, var(--slate)); box-shadow: 0 5px 0 var(--slate-d); }
 .mode.soon { opacity: 0.6; }
 .mode.soon .soon-tag { opacity: 1; }
 .soon-tag {
@@ -172,10 +179,11 @@ button { font-family: var(--font); color: inherit; }
 .tog.on .sw { background: var(--sky); }
 .tog.on .sw::after { left: 23px; }
 /* A game in progress: a card in the mode's color, with a Resume button that gently pulses */
-.resume-card { --rc-a: #b37ee0; --rc: var(--grape); --rc-d: var(--grape-d); --rc-t: #fff;
+.resume-card { --rc-a: #a3afc0; --rc: var(--slate); --rc-d: var(--slate-d); --rc-t: #fff; /* Beta's; other modes set their own */
   background: linear-gradient(var(--rc-a), var(--rc)); color: var(--rc-t); box-shadow: 0 4px 0 var(--rc-d); }
 #rush-resume { --rc-a: #74c4f6; --rc: var(--sky); --rc-d: var(--sky-d); }
 #clear-resume { --rc-a: #3fcabd; --rc: var(--teal); --rc-d: var(--teal-d); }
+#fresh-resume { --rc-a: #b37ee0; --rc: var(--grape); --rc-d: var(--grape-d); }
 .resume-card .label { color: var(--rc-t); opacity: 0.85; }
 .resume-row { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
 .resume-row span { flex: 1; }
@@ -261,7 +269,7 @@ button { font-family: var(--font); color: inherit; }
 
 /* ---------- Sweet Tooth Beta ---------- */
 
-#beta { background-color: #f5effb; }
+#beta { background-color: #eef1f5; }
 .beta-intro { margin: 0; font-size: 13px; font-weight: 800; color: var(--muted); line-height: 1.3; }
 .legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--muted); line-height: 1.25; }
 .legend .lg-star { flex: none; width: 26px; height: 26px; overflow: visible; }
@@ -271,20 +279,20 @@ button { font-family: var(--font); color: inherit; }
   -webkit-mask-image: linear-gradient(transparent, #000 12px); mask-image: linear-gradient(transparent, #000 12px); }
 /* Each stage: its name, then a row of its levels, the size of the Trail's stops (as in the World list) */
 .beta-grid { margin-top: 4px; padding: 0 12px 12px; }
-.stg { font-size: 13px; font-weight: 900; color: var(--grape-d); margin: 16px 0 12px; }
+.stg { font-size: 13px; font-weight: 900; color: var(--slate-d); margin: 16px 0 12px; }
 .stg:first-child { margin-top: 4px; }
 .lv-row { display: flex; flex-wrap: wrap; gap: 26px 18px; align-items: center; margin: 0 0 26px 6px; }
-/* Like the Trail's stops in lavender: bright means beaten */
+/* Like the Trail's stops in slate: filled in means beaten */
 .lv {
   aspect-ratio: 1; border: 0; padding: 0; border-radius: 50%; cursor: pointer; position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font: 900 18px var(--font); line-height: 1; color: var(--grape-d);
-  background: radial-gradient(circle at 40% 32%, #fff, #f1e7fa 60%, #dcc8ef); box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #a98cc4;
+  font: 900 18px var(--font); line-height: 1; color: var(--slate-d);
+  background: radial-gradient(circle at 40% 32%, #fff, #eceff4 60%, #d3d9e2); box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #9aa5b5;
 }
 .lv:active { transform: translateY(2px); }
 /* Regular levels are a bit smaller than their space, so the challenge stars stand out */
 .lv { flex: none; width: 46px; }
-.lv.done { background: radial-gradient(circle at 40% 32%, #d4b0f2, #9a5bd0); color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px var(--grape-d); }
+.lv.done { background: radial-gradient(circle at 40% 32%, #c3ccd9, var(--slate)); color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px var(--slate-d); }
 .lv.ch, .lv.ch.done { background: none; box-shadow: none; z-index: 1; color: #8a5a00; --st-fill: #fdeec4; --st-edge: #fff; --st-sh: #d3a54a; }
 .lv.ch.done { color: #6b3a05; --st-fill: url(#ch-gold); --st-sh: #c47d0e; }
 .lv.ch { width: 50px; margin: 0 2px; font-size: 19px; }
@@ -292,6 +300,64 @@ button { font-family: var(--font); color: inherit; }
 .lv.ch .chk { right: -9px; top: -8px; }
 .lv.ch .stars { z-index: 3; bottom: -11px; } /* level with the circles' pills (the star is 4px taller) */
 .lv .chk { right: -6px; top: -6px; }
+/* Fresh Batch: the Beta page's rows in lavender, a row per batch, its levels opening one a day */
+#fresh { background-color: #f5effb; }
+.fresh-top { display: flex; align-items: center; gap: 12px; }
+.fresh-top .beta-intro { flex: 1; }
+.fresh-total { flex: none; font-size: 15px; font-weight: 900; color: var(--grape-d); }
+#fresh .stg { color: var(--grape-d); }
+#fresh .stg .when { color: var(--muted); font-weight: 800; }
+/* When the next level, batch and Baker's Dozen Challenge come */
+.fresh-times { padding: 10px 16px; margin: 0 0 4px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.fresh-times div { display: flex; justify-content: space-between; gap: 12px; }
+.fresh-times b { color: var(--grape-d); font-weight: 900; white-space: nowrap; }
+/* 6 to a row (the Beta page has 5), so a little smaller and closer */
+/* Spread across the width: the circles' white edge (3px) lines up with the headings, the star's tips with the right */
+#fresh .lv-row { gap: 24px 6px; justify-content: space-between; margin: 0 9px 24px 3px; }
+#fresh .lv { width: 40px; font-size: 16px; }
+#fresh .lv.ch { width: 44px; font-size: 17px; }
+#fresh .lv.ch .ch-star { width: 62px; height: 62px; margin: -31px 0 0 -31px; }
+#fresh .lv .stars { bottom: -12px; font-size: 9px; }
+#fresh .lv.ch .stars { bottom: -10px; }
+#fresh .lv .chk { width: 18px; height: 18px; font-size: 11px; }
+#fresh .lv { color: var(--grape-d); background: radial-gradient(circle at 40% 32%, #fff, #f1e7fa 60%, #dcc8ef); box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #a98cc4; }
+#fresh .lv.done { background: radial-gradient(circle at 40% 32%, #d4b0f2, var(--grape)); color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px var(--grape-d); }
+/* Not out yet: grayed out, like the Trail's levels not reached */
+#fresh .lv.lock { background: #ebe5ef; color: #b5a8bf; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #cfc4d8; }
+#fresh .lv.lock:active { transform: none; }
+#fresh .lv.ch, #fresh .lv.ch.done, #fresh .lv.ch.lock { background: none; box-shadow: none; }
+#fresh .lv.ch.lock { color: #b5a8bf; --st-fill: #efe9f2; --st-sh: #cfc4d8; }
+/* The baker's dozen: a berry star, so it's never taken for a batch's challenge */
+/* The Baker's Dozen Challenge: a sugar crystal (#ch-crystal in index.html) with a rainbow edge, pale until beaten */
+#fresh .lv.bd { color: #7a5aa8; text-shadow: 0 0 4px #fff, 0 0 8px #fff; --st-fill: url(#ch-crystal-pale); --st-edge: url(#ch-rainbow-pale); --st-sh: #c3b0e0; }
+#fresh .lv.bd.done { color: #4b2386; --st-fill: url(#ch-crystal); --st-edge: url(#ch-rainbow); --st-sh: #7a55c0; }
+#fresh .lv.bd .stars { text-shadow: none; }
+/* 3 stars: rainbow stars (as on a Clear-out all clear), a streak of light now and then, and sparkles */
+#fresh .lv.bd .shine { pointer-events: none; }
+#fresh .lv.bd.perfect .stars b { font-weight: inherit; }
+#fresh .lv.bd .shine path { stroke: none; }
+#fresh .lv.bd .streak { fill: #fff; opacity: 0.7; animation: streak 4s ease-in-out infinite; }
+@keyframes streak { 0% { transform: translateX(-60px); } 45%, 100% { transform: translateX(60px); } }
+/* Sparkles in the star's notches, placed from its center (a third of --bd in from the button's corner) */
+#fresh .lv.bd .tw { position: absolute; width: 1em; line-height: 1; text-align: center; font-style: normal; color: #fff; text-shadow: 0 0 6px #ffcf3a, 0 0 2px #e8a317; animation: twinkle 1.8s ease-in-out infinite; pointer-events: none; }
+#fresh .lv.bd .t1 { font-size: 26px; left: calc(var(--bd) * (0.333 - 0.33) - 0.5em); top: calc(var(--bd) * (0.333 - 0.25) - 0.5em); }
+#fresh .lv.bd .t2 { font-size: 22px; left: calc(var(--bd) * (0.333 + 0.36) - 0.5em); top: calc(var(--bd) * (0.333 + 0.1) - 0.5em); animation-delay: 0.6s; }
+#fresh .lv.bd .t3 { font-size: 18px; left: calc(var(--bd) * (0.333 - 0.27) - 0.5em); top: calc(var(--bd) * (0.333 + 0.34) - 0.5em); animation-delay: 1.2s; }
+/* and a soft rainbow glow that breathes */
+#fresh .lv.bd.perfect .ch-star .glow { display: inline; stroke: url(#ch-rainbow); animation: bdglow 2.4s ease-in-out infinite; }
+@keyframes bdglow { 0%, 100% { stroke-width: 12px; stroke-opacity: 0.55; } 50% { stroke-width: 22px; stroke-opacity: 0.25; } }
+/* The Baker's Dozen Challenge: last, centered, a bigger star */
+#fresh .bdc { text-align: center; margin-top: 26px; }
+#fresh .bdc .stg { margin: 0; font-size: 15px; }
+#fresh .bdc .when { font-size: 13px; font-weight: 800; color: var(--muted); margin: 2px 0 18px; }
+#fresh .bdc .lv-row { justify-content: center; margin: 0; }
+/* The star is a third of the screen's width */
+#fresh .lv.bd { --bd: min(33.333vw, 170px); width: calc(var(--bd) * 0.667); height: calc(var(--bd) * 0.667); font-size: calc(var(--bd) * 0.24); }
+#fresh .lv.bd .ch-star { width: var(--bd); height: var(--bd); margin: calc(var(--bd) / -2) 0 0 calc(var(--bd) / -2); }
+/* The pill twice the batch stars' (the star is twice as wide), across the star's bottom points as theirs */
+#fresh .lv.bd .stars { bottom: calc(var(--bd) * -0.185); font-size: 18px; padding: 0.1em 0.4em 0.2em; border-radius: 0.8em; }
+#fresh .lv.bd .chk { right: calc(var(--bd) * -0.12); top: calc(var(--bd) * -0.1); width: 26px; height: 26px; font-size: 15px; }
+#fresh .bdc .when { margin-bottom: 30px; }
 .lv .stars { position: absolute; bottom: -13px; font-size: 10px; background: rgba(74, 36, 20, 0.78); border-radius: 8px; padding: 1px 4px 2px; letter-spacing: 0; color: #ffc93c; margin: 0; }
 .lv .stars .off { color: rgba(255, 255, 255, 0.3); }
 .text-btn { display: block; margin: 10px auto 0; border: 0; background: none; padding: 8px 14px; cursor: pointer; font: 800 14px var(--font); color: var(--muted); text-decoration: underline; }
@@ -584,7 +650,7 @@ button { font-family: var(--font); color: inherit; }
 /* Clear-out stars */
 .hud .lbl .hud-star { color: #e8a317; letter-spacing: 0; }
 .fb .stars { font-size: 11px; margin-top: 1px; }
-.fb.clear .stars, .end-stars.rainbow, #end.all-clear .end-stars {
+.fb.clear .stars, .end-stars.rainbow, #end.all-clear .end-stars, #fresh .lv.bd.perfect .stars b {
   background: linear-gradient(90deg, #ff5fa2, #ffb21e, #49c96a, #3aa7f0, #a067e8, #ff5fa2); background-size: 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
   animation: shimmer2 3s linear infinite;
@@ -595,6 +661,9 @@ button { font-family: var(--font); color: inherit; }
 #end.all-clear h3 { background: linear-gradient(90deg, #e8457e, #f08c1a, #2fae5a, #2f8fd8, #8a55d6); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; font-size: 28px; }
 #end.all-clear h3::before, #end.all-clear h3::after { content: '✦'; -webkit-text-fill-color: #ffc93c; color: #ffc93c; display: inline-block; margin: 0 8px; animation: twinkle 1.6s ease-in-out infinite; }
 #end.all-clear h3::after { animation-delay: 0.8s; }
+/* "Perfect clear!" (a Baker's Dozen Challenge) is longer: keep it and its sparkles on one line */
+#end.all-clear h3.long { font-size: 25px; white-space: nowrap; }
+#end.all-clear h3.long::before, #end.all-clear h3.long::after { margin: 0 5px; }
 @keyframes glowpulse { 0%, 100% { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffcf3a, 0 0 22px 6px rgba(255, 200, 80, 0.6), 0 10px 30px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffb3d9, 0 0 34px 14px rgba(255, 170, 210, 0.75), 0 10px 30px rgba(0, 0, 0, 0.3); } }
 .clear-badge {
   display: inline-block; padding: 0 6px; border-radius: 8px; font-weight: 900; color: #7a3b12;
