@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.3.1';
+  var APP_VERSION = '0.3.2';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -880,6 +880,7 @@
   function freshButton() {
     $('go-fresh').querySelector('.sub').textContent = freshOpen() ? 'New levels baked fresh daily' : 'Opens once you beat World 1 of Sweet Tooth Trail';
     $('go-fresh').classList.toggle('locked', !freshOpen()); // grayed out until then
+    $('go-fresh').classList.remove('pending'); // hidden until the code knows whether it's open
   }
   function renderFresh() {
     freshTidy();
