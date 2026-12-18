@@ -435,7 +435,8 @@
       x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
       for (var i = 0; i < pts.length - 1; i++) {
         var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-        x.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+        // A point flagged straight (third value) is passed through heading straight up or down
+        x.bezierCurveTo(p1[2] ? p1[0] : p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[2] ? p2[0] : p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
       }
     }
     x.lineCap = 'round'; x.lineJoin = 'round';

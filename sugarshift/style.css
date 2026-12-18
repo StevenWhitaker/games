@@ -111,6 +111,9 @@ button { font-family: var(--font); color: inherit; }
 .m-grape { background: linear-gradient(#b37ee0, var(--grape)); box-shadow: 0 5px 0 var(--grape-d); }
 .m-slate { background: linear-gradient(#a3afc0, var(--slate)); box-shadow: 0 5px 0 var(--slate-d); }
 .mode.soon { opacity: 0.6; }
+/* A mode not open yet (Fresh Batch before World 1 is beaten): gray, its sweet faded; a tap says how to open it */
+.mode.locked { background: linear-gradient(#c4c0ca, #a8a3b0); box-shadow: 0 5px 0 #847f8c; }
+.mode.locked .plate { filter: grayscale(1); opacity: 0.75; }
 .mode.soon .soon-tag { opacity: 1; }
 .soon-tag {
   position: absolute; right: 14px; top: -9px; font-size: 11px; font-weight: 900; text-transform: uppercase;
@@ -457,6 +460,17 @@ button { font-family: var(--font); color: inherit; }
 .sash i { position: absolute; top: 4px; width: 13px; height: 100%; background: #d18f14; }
 .sash i.l { left: -8px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
 .sash i.r { right: -8px; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
+/* A world's finale: a star 1.4 times a challenge's, with a pink FINALE sash */
+.stop.ch.fin { width: 80px; height: 80px; font-size: 27px; }
+.stop.ch.fin .ch-star { width: 116px; height: 116px; margin: -58px 0 0 -58px; }
+.stop.ch.fin .chk { right: -14px; top: -10px; width: 26px; height: 26px; font-size: 15px; }
+.stop.ch.fin .stars { bottom: -16px; font-size: 14px; }
+.stop.ch.fin .sash { bottom: auto; top: -40px; }
+.sash.fin b { background: linear-gradient(#ff9cc2, #e8578a); color: #fff; font-size: 11px; padding: 3px 10px; box-shadow: 0 1px 0 #a8285a; letter-spacing: 1px; }
+.sash.fin i { background: #b8335f; top: 5px; width: 16px; }
+.sash.fin i.l { left: -10px; }
+.sash.fin i.r { right: -10px; }
+.intro-ribbon.fin { background: linear-gradient(#ff9cc2, #e8578a); box-shadow: 0 2px 0 #a8285a; }
 .sash i::after { content: ""; position: absolute; bottom: 0; width: 5px; height: 4px; background: #8f5a06; }
 .sash i.l::after { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .sash i.r::after { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }

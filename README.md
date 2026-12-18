@@ -495,7 +495,8 @@ Note: This game was created by AI, with a lot of human prompting and design disc
   setup (difficulty x moves x gimmicks) keeps its own top-10 high scores. Scores from before difficulties
   (always 6 kinds) count as Hard
 - Each mode has its color and sweet on the home screen, used through its pages: the Trail pink (cotton
-  candy), Fresh Batch lavender (star cookie), Score Rush sky blue (Sugar Crystal), Clear-out
+  candy), Fresh Batch lavender (star cookie; gray, with its cookie faded, until World 1 is beaten, and a tap
+  then says how to open it for 3.6 s), Score Rush sky blue (Sugar Crystal), Clear-out
   teal (peppermint), Beta slate gray (cupcake). The Beta button shows only while there are Beta levels. The
   buttons below the Trail are all the same height; when they don't all fit on the screen (like the iPhone 7
   with Beta showing), they get a little shorter and closer together
@@ -572,6 +573,11 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     seam shows. Completed, skipped and current levels have a white edge all the way around, drawn over
     their 3D edge, as the challenge stars do; a playable level dips when pressed. The current level gently
     grows and glows (a pink halo for a circle, a gold one in a star's shape for a challenge)
+    - A world is 10 stages, and its last level is the world's finale (level 50 in World 1). The last stage
+      climbs straight up the middle of the map, spaced out a little more, to the finale: a bigger gold star
+      with a pink FINALE sash above it. Its intro shows a pink FINALE tag and "World 1 Finale". It's tuned
+      like any other challenge. When the finale is the map's last level, the map leaves more room at its top
+      so the world sign doesn't cover the sash
     - The map opens where it was left (kept across closing the app, measured from the map's bottom); the
       first time, the current level is in the middle. After playing a level (or choosing Next after a win), it
       comes back with that level in the middle, so a run of levels doesn't leave the map behind. While the current level isn't all on screen, a copy of

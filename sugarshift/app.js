@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.3.0';
+  var APP_VERSION = '0.3.1';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -119,11 +119,11 @@
     if (name === 'game') { layout(); drawScene(); }
   }
 
-  function toast(text) {
+  function toast(text, ms) { // shows for ms (1.6 s by default)
     var t = $('toast');
     t.textContent = text; t.classList.remove('hidden');
     clearTimeout(toast.timer);
-    toast.timer = setTimeout(function () { t.classList.add('hidden'); }, 1600);
+    toast.timer = setTimeout(function () { t.classList.add('hidden'); }, ms || 1600);
   }
 
   var confirmOk = null;
@@ -197,7 +197,7 @@
   $('go-trail').addEventListener('click', function () { show('trail'); });
   $('go-beta').addEventListener('click', function () { show('beta'); });
   $('go-fresh').addEventListener('click', function () {
-    if (freshOpen()) show('fresh'); else toast('Beat World 1 of Sweet Tooth Trail to open Fresh Batch!');
+    if (freshOpen()) show('fresh'); else toast('Beat World 1 of Sweet Tooth Trail to open Fresh Batch!', 3600);
   });
 
   // The modes below the Trail are all as tall as the tallest of them; when they don't all fit on the
@@ -397,6 +397,9 @@
   var previewTrail = /[?&]trail=all(&|$)/.test(location.search);
   function trailIds() { return previewTrail ? LEVELS.map(function (e) { return e.lv.id; }) : LV.trail.filter(function (id) { return BY_ID[id]; }); }
   // Beta: the levels not yet on the Trail
+  // A world is 10 stages; its last level is the world's finale
+  function lastStage(e) { return e.s >= 0 && e.s % 10 === 9; }
+  function isFinale(e) { return lastStage(e) && e.l === 4; }
   function betaIds() { return LEVELS.map(function (e) { return e.lv.id; }).filter(function (id) { return LV.trail.indexOf(id) < 0; }); }
   // A level's fingerprint: any change to it (moves, goals, stars, board...) changes this
   function levelHash(lv) {
@@ -538,7 +541,9 @@
     introCtx = ctx;
     $('intro-title').textContent = levelTitle(ctx);
     $('intro-ch').classList.toggle('hidden', !e.ch);
-    $('intro-stage').textContent = ctx.list === 'fresh' ? freshWhen(e) : 'Stage ' + (e.s + 1) + ' · ' + e.stage.name;
+    var finale = ctx.list === 'trail' && isFinale(e);
+    $('intro-ch').textContent = finale ? 'Finale' : 'Challenge'; $('intro-ch').classList.toggle('fin', finale);
+    $('intro-stage').textContent = ctx.list === 'fresh' ? freshWhen(e) : finale ? 'World ' + (Math.floor(e.s / 10) + 1) + ' Finale' : 'Stage ' + (e.s + 1) + ' · ' + e.stage.name;
     var box = $('intro-goals'); box.innerHTML = '';
     lv.goals.forEach(function (g) {
       var line = document.createElement('div'); line.className = 'goal-line';
@@ -874,6 +879,7 @@
   }
   function freshButton() {
     $('go-fresh').querySelector('.sub').textContent = freshOpen() ? 'New levels baked fresh daily' : 'Opens once you beat World 1 of Sweet Tooth Trail';
+    $('go-fresh').classList.toggle('locked', !freshOpen()); // grayed out until then
   }
   function renderFresh() {
     freshTidy();
@@ -937,6 +943,8 @@
   var BD_SHINE = '<svg class="ch-star shine" viewBox="-42 -42 84 84" aria-hidden="true"><clipPath id="bd-clip"><path d="' + STAR_D + '"/></clipPath>' +
     '<g clip-path="url(#bd-clip)"><g transform="rotate(25)"><rect class="streak" x="-8" y="-70" width="12" height="140"/></g></g></svg>' +
     '<i class="tw t1">✦</i><i class="tw t2">✦</i><i class="tw t3">✦</i>';
+  // A world's last level, its finale: a bigger star with a pink FINALE sash
+  var FIN_SASH = '<span class="sash fin"><i class="l"></i><i class="r"></i><b>FINALE</b></span>';
   var CH_SASH = '<span class="sash"><i class="l"></i><i class="r"></i><b>CHALLENGE</b></span>';
 
   function renderTrail() {
@@ -956,8 +964,13 @@
       var e = BY_ID[id];
       if (k > 0 && e.l === 0) y += GAP;
       if (k === 0 || e.l === 0) stagesAt.push(k);
-      pts.push({ x: W * xs[k % 4], dy: y }); y += STEP;
+      // A world's last stage climbs straight up the middle, spaced out, to its finale's bigger star
+      var last = lastStage(e);
+      if (isFinale(e)) y += 28;
+      pts.push({ x: last ? W / 2 : W * xs[k % 4], dy: y, straight: last }); y += last ? STEP + 14 : STEP;
     });
+    // A finale at the very top has its banner above it, so the world sign needs to sit higher
+    if (isFinale(BY_ID[ids[ids.length - 1]])) TOP += 46;
     var H = Math.max($('map-scroll').clientHeight || 600, TOP + y + BOTTOM - STEP);
     pts.forEach(function (p) { p.y = H - BOTTOM - p.dy; });
     map.style.height = H + 'px';
@@ -988,16 +1001,16 @@
       else { var sz = 38 + R() * 10, img = A.baked(props[n % props.length], sz, dpr); x.save(); x.translate(px, py); x.rotate((R() - 0.5) * 0.6); x.drawImage(img, -sz * 0.75, -sz * 0.75, sz * 1.5, sz * 1.5); x.restore(); }
     }
     // The path starts at level 1 and ends at the last level on the Trail
-    if (pts.length > 1) A.icingPath(x, pts.map(function (p) { return [p.x, p.y]; }));
+    if (pts.length > 1) A.icingPath(x, pts.map(function (p) { return [p.x, p.y, p.straight]; }));
     // The stops
     var cur = -1;
     ids.forEach(function (id, k) { if (cur < 0 && !prog[id]) cur = k; });
     ids.forEach(function (id, k) {
       var e = BY_ID[id], p = pts[k], b = prog[id], st = b ? (b.skipped ? 'skip' : 'done') : k === cur ? 'cur' : 'lock';
-      var sz = e.ch ? 58 : st === 'cur' ? 54 : 46, el = document.createElement('button');
-      el.type = 'button'; el.className = 'stop ' + st + (e.ch ? ' ch' : ''); el.setAttribute('data-k', k);
+      var fin = isFinale(e), sz = fin ? 80 : e.ch ? 58 : st === 'cur' ? 54 : 46, el = document.createElement('button');
+      el.type = 'button'; el.className = 'stop ' + st + (e.ch ? ' ch' : '') + (fin ? ' fin' : ''); el.setAttribute('data-k', k);
       el.style.left = (p.x - sz / 2) + 'px'; el.style.top = (p.y - sz / 2) + 'px';
-      el.innerHTML = (k + 1) + (e.ch ? CH_STAR + CH_SASH : '') + (b ? (b.skipped ? '<span class="chk skipped">»</span>' : '<span class="chk">✓</span>') + '<span class="stars">' + starText(b.stars) + '</span>' : '');
+      el.innerHTML = (k + 1) + (e.ch ? CH_STAR + (fin ? FIN_SASH : CH_SASH) : '') + (b ? (b.skipped ? '<span class="chk skipped">»</span>' : '<span class="chk">✓</span>') + '<span class="stars">' + starText(b.stars) + '</span>' : '');
       map.appendChild(el);
     });
     // Stage labels: in the gap below each stage's first stop, on the side away from the path.
@@ -1042,7 +1055,7 @@
     trailSaveTimer = setTimeout(function () { store(KEY.trailScroll, at); }, 150);
     if (!m || m.cur < 0) { btn.classList.add('hidden'); return; }
     var p = m.pts[m.cur], top = sc.scrollTop + 26, bottom = sc.scrollTop + sc.clientHeight - 8;
-    var r = BY_ID[trailIds()[m.cur]].ch ? 46 : 36, above = p.y - r < top, below = p.y + r > bottom;
+    var r = isFinale(BY_ID[trailIds()[m.cur]]) ? 62 : BY_ID[trailIds()[m.cur]].ch ? 46 : 36, above = p.y - r < top, below = p.y + r > bottom;
     btn.classList.toggle('hidden', !above && !below);
     var ch = !!BY_ID[trailIds()[m.cur]].ch, html = (m.cur + 1) + (ch ? CH_STAR : '') + '<span class="gc-arrow">' + (above ? '↑' : '↓') + '</span>';
     btn.classList.toggle('ch', ch);
