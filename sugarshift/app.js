@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.3.2';
+  var APP_VERSION = '0.3.3';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -1746,7 +1746,7 @@
     }
     $('end-skip').classList.toggle('hidden', won || !canSkip(ctx));
     // 3 stars on a Baker's Dozen Challenge shines like a Clear-out all clear
-    var perfect = won && e.dozen && stars === 3;
+    var perfect = !!(won && e.dozen && stars === 3); // a real true or false: toggle() with undefined flips the class instead
     $('end').classList.toggle('all-clear', perfect);
     $('end-title').classList.toggle('long', perfect);
     $('end-title').textContent = perfect ? 'Perfect clear!' : won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : game.endedEarly ? 'Game ended' : 'Out of moves';
