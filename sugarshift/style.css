@@ -680,6 +680,14 @@ button { font-family: var(--font); color: inherit; }
 /* "Perfect clear!" (a Baker's Dozen Challenge) is longer: keep it and its sparkles on one line */
 #end.all-clear h3.long { font-size: 25px; white-space: nowrap; }
 #end.all-clear h3.long::before, #end.all-clear h3.long::after { margin: 0 5px; }
+/* A world's finale won: the FINALE tag, a pink title and ring; with 3 stars the ring glows gold and pink
+   (as an all clear's does) and the title twinkles gold, but the rainbow stays an all clear's */
+#end-fin { margin: 0 0 4px; }
+#end.finale h3 { color: #c93c74; white-space: nowrap; }
+#end.finale .modal-box { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff9cc2, 0 10px 30px rgba(0, 0, 0, 0.3); }
+#end.finale.gold .modal-box { animation: glowpulse 2s ease-in-out infinite; }
+#end.finale.gold h3::before, #end.finale.gold h3::after { content: '✦'; color: #ffc93c; display: inline-block; margin: 0 7px; animation: twinkle 1.6s ease-in-out infinite; }
+#end.finale.gold h3::after { animation-delay: 0.8s; }
 @keyframes glowpulse { 0%, 100% { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffcf3a, 0 0 22px 6px rgba(255, 200, 80, 0.6), 0 10px 30px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffb3d9, 0 0 34px 14px rgba(255, 170, 210, 0.75), 0 10px 30px rgba(0, 0, 0, 0.3); } }
 .clear-badge {
   display: inline-block; padding: 0 6px; border-radius: 8px; font-weight: 900; color: #7a3b12;

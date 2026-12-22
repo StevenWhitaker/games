@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.3.3';
+  var APP_VERSION = '0.3.4';
   var E = window.Engine, A = window.Art;
   function $(id) { return document.getElementById(id); }
 
@@ -1706,8 +1706,9 @@
 
   function finish() {
     store(saveKey(), null);
-    $('end').classList.remove('all-clear');
+    $('end').classList.remove('all-clear', 'finale', 'gold'); $('end-fin').classList.add('hidden');
     $('end-replay').classList.add('hidden'); $('end-skip').classList.add('hidden'); // only levels show these
+    $('end-again').classList.remove('hidden');
     if (meta.mode === 'clear') return finishClear();
     if (isLevel()) return finishLevel();
     $('end-stars').classList.add('hidden');
@@ -1749,7 +1750,11 @@
     var perfect = !!(won && e.dozen && stars === 3); // a real true or false: toggle() with undefined flips the class instead
     $('end').classList.toggle('all-clear', perfect);
     $('end-title').classList.toggle('long', perfect);
-    $('end-title').textContent = perfect ? 'Perfect clear!' : won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : game.endedEarly ? 'Game ended' : 'Out of moves';
+    // Winning a world's finale: its FINALE tag and a pink ring, turning gold and glowing for 3 stars
+    var finale = won && ctx.list === 'trail' && isFinale(e);
+    $('end').classList.toggle('finale', finale); $('end').classList.toggle('gold', finale && stars === 3);
+    $('end-fin').classList.toggle('hidden', !finale);
+    $('end-title').textContent = perfect ? 'Perfect clear!' : finale ? 'World ' + (Math.floor(e.s / 10) + 1) + ' complete!' : won ? (e.ch ? 'Challenge beaten!' : 'Level complete!') : game.endedEarly ? 'Game ended' : 'Out of moves';
     $('end-stars').innerHTML = starText(stars);
     $('end-stars').classList.toggle('hidden', !won);
     $('end-score').textContent = fmt(game.score);
@@ -1761,6 +1766,8 @@
     $('end-replay').classList.toggle('hidden', !next || stars >= 3);
     $('end-again').textContent = next ? 'Next Level' : won ? 'Play Again' : 'Try Again';
     $('end-again').className = 'mode center-label ' + listColor(ctx.list);
+    // 3 stars on the last level there is: nothing left to earn, so just Done
+    $('end-again').classList.toggle('hidden', won && !next && stars >= 3);
     setTimeout(function () {
       $('end').classList.remove('hidden');
       if (mercy) offerSkip(ctx);

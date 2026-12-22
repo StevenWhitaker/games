@@ -575,7 +575,7 @@ Note: This game was created by AI, with a lot of human prompting and design disc
     grows and glows (a pink halo for a circle, a gold one in a star's shape for a challenge)
     - A world is 10 stages, and its last level is the world's finale (level 50 in World 1). The last stage
       climbs straight up the middle of the map, spaced out a little more, to the finale: a bigger gold star
-      with a pink FINALE sash above it. Its intro shows a pink FINALE tag and "World 1 Finale". It's tuned
+      with a pink FINALE sash above it. Its intro shows a pink FINALE tag and "World 1 Finale". Winning it shows "World 1 complete!" under the same tag, in pink, with a pink ring around the dialog; with 3 stars the ring glows gold and pink and the title twinkles (the rainbow stays for an all clear). It's tuned
       like any other challenge. When the finale is the map's last level, the map leaves more room at its top
       so the world sign doesn't cover the sash
     - The map opens where it was left (kept across closing the app, measured from the map's bottom); the
